@@ -214,15 +214,12 @@
 /* ---------------- Materials page ---------------- */
 
 .guidance-price-link {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
   flex: 0 0 auto;
+  margin-left: 4px;
   color: var(--color-accent);
-  font-size: 24px;
+  font-size: var(--type-section);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -572,7 +569,7 @@
   .cost-metric-card + .cost-metric-card, .dashboard-stat + .dashboard-stat { border-top: 1px solid var(--color-line); }
   .transport-stats { display: grid; grid-template-columns: minmax(0, 1fr); }
   .material-table-heading { padding-inline: 16px; }
-  .material-table-heading .guidance-price-link { position: static; transform: none; margin-left: auto; }
+  .material-table-heading .guidance-price-link { margin-left: 4px; }
   .surface-card, .material-table-card, .construction-energy-card, .dashboard-panel,
   .material-stats, .analysis-summary-grid, .cost-analysis-summary { border-radius: 12px; }
   .project-card, .analysis-card, .cost-chart-card, .construction-energy-card { padding: 16px; }

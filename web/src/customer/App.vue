@@ -1119,7 +1119,7 @@ async function createProject(event) {
             <header class="material-table-heading">
               <h2>材料清单</h2>
               <span>{{ filteredMaterials.length }} 条</span>
-              <a class="guidance-price-link" href="https://www.zjzj.net/" target="_blank" rel="noopener noreferrer">指导价格</a>
+              <a class="guidance-price-link" href="https://www.zjzj.net/" target="_blank" rel="noopener noreferrer">市场指导价格</a>
             </header>
             <div class="material-table-scroll">
               <table class="material-table build-material-table">
