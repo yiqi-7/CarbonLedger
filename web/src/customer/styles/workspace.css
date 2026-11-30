@@ -1199,6 +1199,26 @@ body { color: var(--cloud-text); background: var(--cloud-canvas); }
 .sidebar-toggle { border: 1px solid var(--cloud-line); background: var(--cloud-surface); color: var(--cloud-accent-hover); box-shadow: var(--shadow-sm); }
 .sidebar-toggle:hover { background: var(--cloud-tint); border-color: #C5D1EE; }
 
+/* Material guidance link lives in the list header with the section title. */
+.material-table-heading { position: relative; }
+.material-table-heading .guidance-price-link {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  flex: 0 0 auto;
+  color: var(--cloud-accent);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.material-table-heading .guidance-price-link:hover {
+  color: var(--cloud-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
 /* Analysis and cost summaries keep a white reading surface without card frames. */
 .analysis-summary-grid,
 .cost-analysis-summary,
@@ -1217,11 +1237,13 @@ body { color: var(--cloud-text); background: var(--cloud-canvas); }
 @media (max-width: 760px) {
   .sidebar { width: 64px; padding: 20px 8px 14px; }
   .main-content { margin-left: 64px; }
+  .material-table-heading .guidance-price-link { font-size: 20px; }
 }
 @media (max-width: 520px) {
   .sidebar { width: 56px; padding-inline: 6px; }
   .main-content { margin-left: 56px; }
   .top-header { background: rgba(255,255,255,.98); }
+  .material-table-heading .guidance-price-link { position: static; transform: none; margin-left: auto; font-size: 18px; }
   .surface-card, .material-table-card, .construction-energy-card, .dashboard-panel, .material-stats, .construction-stats, .cost-analysis-summary, .analysis-summary-grid { border-radius: 12px; }
 }
 @media (prefers-reduced-transparency: reduce) {

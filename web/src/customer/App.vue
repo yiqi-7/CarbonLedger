@@ -1096,7 +1096,6 @@ async function createProject(event) {
               <Search class="action-icon" aria-hidden="true" />
               <input v-model="materialSearch" type="search" placeholder="搜索建材名称（完整名称匹配）..." />
             </label>
-            <a class="guidance-price-link" href="https://www.zjzj.net/" target="_blank" rel="noopener noreferrer">指导价格</a>
             <div class="material-filters build-material-filters" aria-label="按材料类型筛选">
               <button
                 v-for="category in ['全部', ...buildMaterialCategories]"
@@ -1112,6 +1111,7 @@ async function createProject(event) {
             <header class="material-table-heading">
               <h2>材料清单</h2>
               <span>{{ filteredMaterials.length }} 条</span>
+              <a class="guidance-price-link" href="https://www.zjzj.net/" target="_blank" rel="noopener noreferrer">指导价格</a>
             </header>
             <div class="material-table-scroll">
               <table class="material-table build-material-table">
