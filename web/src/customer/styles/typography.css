@@ -1,22 +1,44 @@
-/* Type roles shared by the customer workspace — Liquid Glass system UI scale. */
+/* Type roles. Every size resolves through tokens.css. */
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --type-page: 40px;
-  --type-section: 24px;
-  --type-body: 16px;
-  --type-table: 15px;
-  --type-caption: 14px;
-  --type-label: 13px;
-  --type-metric: 34px;
+  --type-page: var(--font-size-page);
+  --type-section: var(--font-size-section);
+  --type-body: var(--font-size-body);
+  --type-table: var(--font-size-table);
+  --type-th: var(--font-size-th);
+  --type-caption: var(--font-size-caption);
+  --type-label: var(--font-size-label);
+  --type-metric: var(--font-size-metric);
+  --type-button: var(--font-size-button);
 }
 
-body { font-size: var(--type-body); line-height: 1.55; text-rendering: optimizeLegibility; }
-h1, h2 { text-wrap: balance; }
-h1 { letter-spacing: -0.025em; line-height: 1.2; }
-h2 { letter-spacing: -0.015em; line-height: 1.35; }
-button, input, select, textarea { font-family: inherit; }
-p { text-wrap: pretty; }
-.material-table, .analysis-detail-table, .analysis-compact-table, .cost-detail-table,
-.material-stat-card, .cost-metric-card, .analysis-metric-card, .dashboard-stat {
+body {
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  line-height: 1.55;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+small {
+  font-size: var(--type-caption);
+}
+
+/* Numeric data should line up in columns. */
+.material-table td,
+.analysis-compact-table td,
+.analysis-detail-table td,
+.cost-detail-table td,
+.material-stat-card strong,
+.cost-metric-card strong,
+.analysis-metric-card strong,
+.dashboard-stat > strong {
   font-variant-numeric: tabular-nums;
 }

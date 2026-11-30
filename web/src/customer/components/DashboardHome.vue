@@ -87,10 +87,10 @@ const constructionPriceTotal = computed(() =>
   constructionPriceItems.value.reduce((total, item) => total + item.value, 0)
 )
 const lifecycleItems = computed(() => [
-  { label: '建材生产', value: props.buildEmission, color: '#0071E3' },
-  { label: '运输', value: props.transportEmission, color: '#86868B' },
-  { label: '施工', value: props.constructionEmission, color: '#6E6E73' },
-  { label: '回收', value: -props.recyclingEmission, color: '#34C759' }
+  { label: '建材生产', value: props.buildEmission, color: '#526DDF' },
+  { label: '运输', value: props.transportEmission, color: '#718198' },
+  { label: '施工', value: props.constructionEmission, color: '#51637A' },
+  { label: '回收', value: -props.recyclingEmission, color: '#2F8F68' }
 ])
 const lifecycleScale = computed(() => createChartScale(lifecycleItems.value.map(item => item.value), 28, 155))
 const recyclingCategories = computed(() =>
@@ -101,7 +101,7 @@ const recyclingTotal = computed(() =>
   recyclingCategories.value.reduce((total, item) => total + item.value, 0)
 )
 const recyclingGradient = computed(() => createPieGradient(recyclingCategories.value, item => item.value))
-const dashboardColors = ['#0071E3', '#86868B', '#6E6E73', '#34C759', '#A1A1A6', '#5E5E63']
+const dashboardColors = ['#526DDF', '#718198', '#51637A', '#2F8F68', '#93A1B3', '#425BC8']
 
 function createPieGradient(items, valueFor) {
   const total = items.reduce((sum, item) => sum + Math.max(0, valueFor(item)), 0)
@@ -340,108 +340,76 @@ function format(value, digits = 2) {
 </template>
 
 <style scoped>
-.dashboard-workbench {
-  width: 100%;
-  max-width: 1360px;
-  min-height: 0;
-  margin: 0 auto;
-  padding: 32px 32px 48px;
-  overflow: visible;
-  color: var(--text);
-  background: transparent;
-}
+/* Layout-only rules. Theme, typography, surfaces, and chart colours live in workspace.css. */
+.dashboard-workbench { width: 100%; min-height: 0; overflow: visible; }
 .dashboard-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
-.dashboard-heading h1 { margin: 0; color: var(--text); font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.025em; }
-.dashboard-heading p { margin: 7px 0 0; color: var(--muted); font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
-.dashboard-project-link, .dashboard-image-link { border: 0; padding: 4px 0; color: var(--primary); background: transparent; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; text-underline-offset: 4px; transition: color 0.16s ease; }
-.dashboard-project-link:hover, .dashboard-image-link:hover { color: var(--primary-hover); text-decoration: underline; }
-.dashboard-project-link:focus-visible, .dashboard-image-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.dashboard-heading h1 { margin: 0; }
+.dashboard-heading p { margin: 7px 0 0; overflow-wrap: anywhere; }
+.dashboard-project-link, .dashboard-image-link { cursor: pointer; text-align: left; }
 .dashboard-heading > .dashboard-project-link { flex-shrink: 0; margin-top: 6px; }
-.dashboard-workbench .dashboard-top { width: 100%; max-width: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0 0 28px; padding: 24px 0; border: 1px solid var(--line); border-radius: var(--radius-card, 24px); background: var(--panel); box-shadow: var(--shadow-sm); }
-.dashboard-workbench .dashboard-stat { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 0 22px; border: 0; border-radius: 0; background: transparent; box-shadow: none; text-align: left; }
-.dashboard-workbench .dashboard-stat + .dashboard-stat { border-left: 1px solid var(--line); }
-.dashboard-workbench .dashboard-stat > span { color: var(--muted); font-size: 14px; font-weight: 500; line-height: 1.5; white-space: normal; text-wrap: balance; }
-.dashboard-workbench .dashboard-stat > strong { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; max-width: 100%; color: var(--text); font-size: 30px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.dashboard-workbench .dashboard-stat:first-child > strong { color: var(--emission); font-size: 32px; }
-.dashboard-workbench .dashboard-stat:last-child > strong { color: var(--green); }
-.dashboard-workbench .dashboard-stat small { color: var(--muted); font-size: 13px; font-weight: 400; white-space: nowrap; }
 .dashboard-overview-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .dashboard-overview-row.has-model-image { grid-template-columns: minmax(0, 1fr) 260px; }
-.dashboard-workbench .dashboard-panel { min-width: 0; min-height: 0; margin: 0; grid-column: auto; grid-row: auto; border: 1px solid var(--line); border-radius: var(--radius-card, 24px); background: var(--panel); box-shadow: var(--shadow-sm); overflow: hidden; }
-.dashboard-workbench .dashboard-panel-title { min-height: 54px; height: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px; border-bottom: 1px solid var(--line); background: transparent; }
-.dashboard-panel-title h2 { margin: 0; color: var(--text); font-size: 20px; line-height: 1.35; font-weight: 500; letter-spacing: -0.015em; }
-.dashboard-panel-title > span { color: var(--muted); font-size: 13px; line-height: 1.6; }
-.dashboard-workbench .dashboard-lifecycle-chart { height: auto; display: flex; padding: 10px 24px 16px; }
+.dashboard-workbench .dashboard-top { width: 100%; max-width: none; }
+.dashboard-workbench .dashboard-stat { display: flex; flex-direction: column; align-items: flex-start; }
+.dashboard-workbench .dashboard-panel { min-width: 0; min-height: 0; margin: 0; overflow: hidden; }
+.dashboard-workbench .dashboard-panel-title { min-height: 54px; height: auto; justify-content: space-between; padding: 18px 24px; }
+.dashboard-workbench .dashboard-lifecycle-chart { height: auto; padding: 10px 24px 16px; }
 .dashboard-workbench .dashboard-lifecycle-chart svg { flex: none; width: 100%; height: 240px; }
-.dashboard-model { min-width: 0; margin: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius-card, 24px); overflow: hidden; background: var(--panel); box-shadow: var(--shadow-sm); }
-.dashboard-model img { width: 100%; height: 252px; padding: 12px; object-fit: contain; background: var(--canvas); }
-.dashboard-model figcaption { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; color: var(--muted); font-size: 13px; }
-.dashboard-image-link { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.dashboard-model { min-width: 0; margin: 0; display: flex; flex-direction: column; overflow: hidden; }
+.dashboard-model img { width: 100%; height: 252px; padding: 12px; object-fit: contain; }
+.dashboard-model figcaption { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
+.dashboard-image-link { margin: 12px 0 0; }
 .dashboard-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
-.dashboard-workbench .dashboard-construction-charts, .dashboard-workbench .dashboard-build-charts { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
+.dashboard-workbench .dashboard-construction-charts,
+.dashboard-workbench .dashboard-build-charts { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
 .dashboard-workbench .dashboard-transport-charts { display: block; height: auto; }
-.dashboard-workbench .dashboard-mini-chart { min-height: 0; height: auto; padding: 20px; background: transparent; overflow-x: auto; }
-.dashboard-workbench .dashboard-mini-chart + .dashboard-mini-chart { border-top: 1px solid var(--line); }
-.dashboard-workbench .dashboard-mini-chart > header { height: auto; min-height: 20px; justify-content: flex-start; gap: 6px; color: var(--muted); font-size: 13px; line-height: 1.6; flex-wrap: wrap; white-space: normal; }
+.dashboard-workbench .dashboard-mini-chart { min-height: 0; height: auto; padding: 20px; overflow-x: auto; }
+.dashboard-workbench .dashboard-mini-chart > header { height: auto; min-height: 20px; justify-content: flex-start; flex-wrap: wrap; white-space: normal; }
 .dashboard-workbench .dashboard-mini-chart > svg { width: 100%; min-width: 360px; height: 220px; margin-top: 8px; }
-.dashboard-workbench svg .dashboard-grid-tick text,
-.dashboard-workbench svg .dashboard-value-label,
-.dashboard-workbench svg .dashboard-category-label,
-.dashboard-workbench svg .dashboard-market-label,
-.dashboard-workbench svg .dashboard-deal-label { font-size: 10px; }
-.dashboard-workbench svg .dashboard-empty-label { font-size: 12px; }
-.dashboard-workbench .dashboard-transport svg .dashboard-category-label { font-size: 10px; }
 .dashboard-workbench .dashboard-pie-row { height: 214px; justify-content: flex-start; gap: 24px; padding: 12px 8px; }
-.dashboard-workbench .dashboard-pie, .dashboard-workbench .dashboard-donut { width: 150px; height: 150px; max-width: none; flex-shrink: 0; aspect-ratio: 1; }
-.dashboard-workbench .dashboard-pie > div, .dashboard-workbench .dashboard-donut > div { gap: 4px; background: var(--panel); }
-.dashboard-workbench .dashboard-pie strong, .dashboard-workbench .dashboard-donut strong { color: var(--text); font-size: 24px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
-.dashboard-workbench .dashboard-donut strong { color: var(--green); }
-.dashboard-workbench .dashboard-pie small, .dashboard-workbench .dashboard-donut small { color: var(--muted); font-size: 13px; }
-.dashboard-workbench .dashboard-pie-legend, .dashboard-workbench .dashboard-recycling-legend { min-width: 0; flex: 1; gap: 9px; }
-.dashboard-workbench .dashboard-pie-legend > span, .dashboard-workbench .dashboard-recycling-legend > span { color: var(--muted); font-size: 14px; line-height: 1.6; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 8px; overflow-wrap: anywhere; }
-.dashboard-workbench .dashboard-pie-legend b, .dashboard-workbench .dashboard-recycling-legend b { color: var(--text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.dashboard-workbench .dashboard-pie-legend > small, .dashboard-workbench .dashboard-recycling-legend > small { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.dashboard-workbench .dashboard-pie,
+.dashboard-workbench .dashboard-donut { width: 150px; height: 150px; max-width: none; flex-shrink: 0; aspect-ratio: 1; }
 .dashboard-workbench .dashboard-recycling-content { min-height: 266px; height: auto; justify-content: flex-start; gap: 24px; padding: 24px; }
+
 @media (max-width: 1000px) {
-  .dashboard-workbench { padding: 28px 24px 40px; }
+  .dashboard-workbench { padding-inline: 24px; }
   .dashboard-workbench .dashboard-stat { padding-inline: 14px; }
-  .dashboard-workbench .dashboard-stat > strong { font-size: 26px; }
   .dashboard-detail-grid { grid-template-columns: minmax(0, 1fr); }
   .dashboard-overview-row.has-model-image { grid-template-columns: minmax(0, 1fr) 220px; }
-  .dashboard-workbench .dashboard-pie-row, .dashboard-workbench .dashboard-recycling-content { gap: 16px; padding-inline: 12px; }
-  .dashboard-workbench .dashboard-pie, .dashboard-workbench .dashboard-donut { width: 120px; height: 120px; }
+  .dashboard-workbench .dashboard-pie-row,
+  .dashboard-workbench .dashboard-recycling-content { gap: 16px; padding-inline: 12px; }
+  .dashboard-workbench .dashboard-pie,
+  .dashboard-workbench .dashboard-donut { width: 120px; height: 120px; }
 }
+
 @media (max-width: 760px) {
-  .dashboard-workbench { padding: 24px 18px 36px; }
-  .dashboard-heading h1 { font-size: 24px; }
-  .dashboard-workbench .dashboard-top { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; padding: 18px 0; }
-  .dashboard-workbench .dashboard-stat:first-child { grid-column: 1 / -1; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .dashboard-workbench { padding-inline: 18px; }
+  .dashboard-workbench .dashboard-top { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
+  .dashboard-workbench .dashboard-stat:first-child { grid-column: 1 / -1; padding-bottom: 18px; }
   .dashboard-workbench .dashboard-stat:nth-child(even) { border-left: 0; }
   .dashboard-workbench .dashboard-stat:last-child { grid-column: auto; }
-  .dashboard-overview-row.has-model-image, .dashboard-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-overview-row.has-model-image,
+  .dashboard-detail-grid { grid-template-columns: minmax(0, 1fr); }
   .dashboard-model { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; }
   .dashboard-model img { height: 100px; }
-  .dashboard-model figcaption { gap: 12px; }
   .dashboard-workbench .dashboard-panel-title { flex-wrap: wrap; padding: 14px 16px; }
-  .dashboard-workbench .dashboard-lifecycle-chart { padding-inline: 8px; }
-  .dashboard-workbench .dashboard-lifecycle-chart { overflow-x: auto; }
+  .dashboard-workbench .dashboard-lifecycle-chart { padding-inline: 8px; overflow-x: auto; }
   .dashboard-workbench .dashboard-lifecycle-chart svg { min-width: 400px; height: 190px; }
   .dashboard-workbench .dashboard-mini-chart { padding: 14px 12px; overflow-x: auto; }
   .dashboard-workbench .dashboard-mini-chart > svg { min-width: 360px; height: 190px; }
-  .dashboard-workbench svg .dashboard-grid-tick text,
-  .dashboard-workbench svg .dashboard-value-label,
-  .dashboard-workbench svg .dashboard-category-label,
-  .dashboard-workbench svg .dashboard-market-label,
-  .dashboard-workbench svg .dashboard-deal-label { font-size: 11px; }
-  .dashboard-workbench svg .dashboard-empty-label { font-size: 12px; }
-  .dashboard-workbench .dashboard-pie, .dashboard-workbench .dashboard-donut { width: 140px; height: 140px; }
+  .dashboard-workbench .dashboard-pie,
+  .dashboard-workbench .dashboard-donut { width: 140px; height: 140px; }
 }
+
 @media (max-width: 400px) {
   .dashboard-workbench { padding-inline: 12px; }
   .dashboard-heading { flex-direction: column; align-items: flex-start; gap: 8px; }
   .dashboard-heading > .dashboard-project-link { max-width: none; margin-top: 0; white-space: nowrap; }
-  .dashboard-workbench .dashboard-pie, .dashboard-workbench .dashboard-donut { width: 110px; height: 110px; }
-  .dashboard-workbench .dashboard-pie-row, .dashboard-workbench .dashboard-recycling-content { gap: 12px; flex-wrap: wrap; height: auto; justify-content: center; }
-  .dashboard-workbench .dashboard-pie-legend, .dashboard-workbench .dashboard-recycling-legend { flex-basis: 100%; }
+  .dashboard-workbench .dashboard-pie,
+  .dashboard-workbench .dashboard-donut { width: 110px; height: 110px; }
+  .dashboard-workbench .dashboard-pie-row,
+  .dashboard-workbench .dashboard-recycling-content { gap: 12px; flex-wrap: wrap; height: auto; justify-content: center; }
+  .dashboard-workbench .dashboard-pie-legend,
+  .dashboard-workbench .dashboard-recycling-legend { flex-basis: 100%; }
 }
 </style>

@@ -65,53 +65,20 @@ const labels = { '首页': '项目概览', '回收碳计算': '回收减碳', '�
 
 <style scoped>
 .brand-icon { width: 20px; height: 20px; }
+/* Only positioning lives here; surface, colour and size come from workspace tokens. */
 .sidebar-toggle {
   position: fixed !important;
   left: 212px !important;
   top: 42% !important;
   bottom: auto !important;
   z-index: 1001 !important;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
   margin: 0 !important;
-  padding: 0;
-  border: 1px solid rgba(37, 65, 74, 0.14);
-  border-radius: 999px;
-  background: #F5F5F7;
-  color: #3D4E4E;
-  box-shadow: 0 4px 14px rgba(19, 37, 41, 0.16);
   pointer-events: auto;
 }
-.sidebar-toggle:hover { background: #E8F2FC; border-color: rgba(0, 113, 227, 0.30); color: #0071E3; }
-.sidebar-toggle:focus-visible { outline: 2px solid #0071E3; outline-offset: 3px; }
 .sidebar-toggle.sidebar-toggle-collapsed { left: 14px !important; top: 42% !important; bottom: auto !important; }
 .sidebar-toggle-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-
 .nav-icon svg, .sidebar-toggle-icon svg { width: 1em; height: 1em; }
 .directory-icon { width: 16px; height: 16px; flex-shrink: 0; }
-.project-directory-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-top: 18px;
-  padding: 7px 14px;
-  border: 1px solid rgba(37, 65, 74, 0.12);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.56);
-  color: var(--muted, #566666);
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 500ms cubic-bezier(0.25, 0.1, 0.25, 1);
-}
-.project-directory-link:hover { background: rgba(255, 255, 255, 0.90); color: var(--primary, #25414A); border-color: rgba(85, 123, 121, 0.35); }
-.project-directory-link:focus-visible { outline: 2px solid var(--color-focus, #557B79); outline-offset: 3px; }
 .sidebar-collapsed .project-directory-link {
   position: fixed;
   top: 12px;
@@ -123,17 +90,10 @@ const labels = { '首页': '项目概览', '回收碳计算': '回收减碳', '�
   .sidebar-toggle:not(.sidebar-toggle-collapsed) { left: 180px !important; }
 }
 @media (max-width: 760px) {
-  .sidebar:not(.sidebar-collapsed) .project-directory-label { display: none; }
-  .sidebar-collapsed .project-directory-link { top: 9px; left: 8px; font-size: 12px; }
+  .sidebar-collapsed .project-directory-link { top: 9px; left: 8px; }
   .sidebar-toggle:not(.sidebar-toggle-collapsed) { left: 50px !important; }
 }
 @media (max-width: 520px) {
   .sidebar-toggle:not(.sidebar-toggle-collapsed) { left: 42px !important; }
 }
-/* Apple style sidebar refinements */
-.brand-mark { background: #000000; border-radius: 50%; box-shadow: none; }
-.project-directory-link { background: #F5F5F7; border: 0; border-radius: 999px; color: #6E6E73; transition: transform 500ms cubic-bezier(0.25, 0.1, 0.25, 1), background-color 500ms cubic-bezier(0.25, 0.1, 0.25, 1); }
-.project-directory-link:hover { background: #E8F2FC; color: #0071E3; border: 0; }
-.project-directory-link:active { transform: scale(0.96); transition-duration: 110ms; }
-.project-directory-link:focus-visible { outline-color: #0071E3; }
 </style>
