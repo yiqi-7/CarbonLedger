@@ -702,8 +702,10 @@ async function createProject(event) {
                 <label class="upload-zone">
                   <input type="file" accept="image/png,image/jpeg,image/webp" @change="handleFileChange" />
                   <Upload class="upload-icon" aria-hidden="true" />
-                  <strong>{{ draft.modelImageName || '点击选择项目图片' }}</strong>
-                  <small>支持 JPG、PNG、WebP，单张不超过 10MB</small>
+                  <span class="upload-copy">
+                    <strong>{{ draft.modelImageName || '选择图片' }}</strong>
+                    <small>支持 JPG、PNG、WebP，单张不超过 10MB</small>
+                  </span>
                 </label>
                 <div v-if="uploadedImageUrl" class="project-image-preview">
                   <img :src="uploadedImageUrl" :alt="draft.modelImageName || '项目图片'" />

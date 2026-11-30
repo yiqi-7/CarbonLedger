@@ -307,12 +307,11 @@ fieldset.field legend { margin-bottom: 8px; padding: 0; }
 /* ---------------- Upload & project image ---------------- */
 
 .upload-zone {
-  min-height: 112px;
+  min-height: 64px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 12px;
+  padding: 12px 14px;
   border: 1px dashed var(--color-line-strong);
   border-radius: var(--radius-field);
   background: var(--color-surface-soft);
@@ -320,10 +319,13 @@ fieldset.field legend { margin-bottom: 8px; padding: 0; }
   cursor: pointer;
   transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
 }
-.upload-zone:hover { border-color: var(--color-accent); background: var(--color-accent-tint); }
+.upload-zone:hover,
+.upload-zone:focus-within { border-color: var(--color-accent); background: var(--color-accent-tint); }
+.upload-zone:focus-within { outline: 0; box-shadow: 0 0 0 3px var(--focus-ring); }
 .upload-zone input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-.upload-icon { color: var(--color-accent); font-size: 22px; }
-.upload-zone strong { font-size: var(--type-table); font-weight: 600; }
+.upload-icon { flex: 0 0 auto; color: var(--color-accent); font-size: 20px; }
+.upload-copy { min-width: 0; display: grid; gap: 2px; }
+.upload-zone strong { overflow: hidden; font-size: var(--type-table); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .upload-zone small { color: var(--color-text-muted); font-size: var(--type-label); }
 
 .architecture-preview {
