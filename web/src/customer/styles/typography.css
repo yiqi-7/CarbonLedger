@@ -4,10 +4,10 @@
   --type-page: 40px;
   --type-section: 24px;
   --type-body: 17px;
-  --type-table: 14px;
-  --type-caption: 14px;
-  --type-label: 12px;
-  --type-metric: 30px;
+  --type-table: 15px;
+  --type-caption: 15px;
+  --type-label: 13px;
+  --type-metric: 32px;
 }
 
 body { font-size: var(--type-body); line-height: 1.55; text-rendering: optimizeLegibility; }

@@ -1230,6 +1230,64 @@ body { color: var(--cloud-text); background: var(--cloud-canvas); }
   box-shadow: none;
 }
 
+/* Readable density pass: one step more data type and tighter vertical rhythm. */
+.page-container,
+.dashboard-workbench {
+  padding: 40px clamp(24px, 3vw, 52px) 64px;
+}
+.project-layout,
+.project-main-column,
+.project-side-column {
+  gap: 24px;
+}
+.project-card { padding: 28px; }
+.section-title { margin-bottom: 24px; }
+
+.breadcrumb,
+.material-page-title p,
+.page-subtitle { font-size: 15px; }
+.nav-item { font-size: 15px; }
+.brand-copy strong { font-size: 18px; }
+.material-page-title h1 { font-size: 26px; }
+
+.field,
+.field legend { font-size: 15px; }
+.material-filters button { font-size: 15px; }
+
+.material-stats,
+.construction-stats,
+.cost-analysis-summary,
+.analysis-summary-grid {
+  padding: 26px;
+  margin-bottom: 24px;
+  gap: 22px;
+}
+.material-stat-card > span,
+.cost-metric-card > span,
+.analysis-metric-card span,
+.dashboard-stat > span { font-size: 15px; }
+.material-stat-card strong,
+.cost-metric-card > strong,
+.analysis-metric-card strong,
+.dashboard-stat > strong { font-size: 32px; }
+
+.material-toolbar { margin-bottom: 20px; gap: 18px; }
+
+.material-table-heading { min-height: 58px; padding: 16px 28px; }
+.material-table th { height: 46px; font-size: 13px; }
+.material-table td { height: 52px; font-size: 15px; }
+.analysis-compact-table th,
+.analysis-detail-table th,
+.cost-detail-table th { font-size: 13px; }
+.analysis-compact-table td,
+.analysis-detail-table td,
+.cost-detail-table td { font-size: 15px; }
+
+.analysis-card,
+.cost-chart-card { padding: 26px; }
+.construction-energy-card { padding: 26px; margin-bottom: 24px; }
+.dashboard-detail-grid { gap: 24px; margin-top: 24px; }
+
 @media (max-width: 1000px) {
   .sidebar { width: 196px; }
   .main-content { margin-left: 196px; }
@@ -1237,12 +1295,17 @@ body { color: var(--cloud-text); background: var(--cloud-canvas); }
 @media (max-width: 760px) {
   .sidebar { width: 64px; padding: 20px 8px 14px; }
   .main-content { margin-left: 64px; }
+  .page-container, .dashboard-workbench { padding: 32px 20px 56px; }
+  .material-stats, .construction-stats, .cost-analysis-summary, .analysis-summary-grid { padding: 20px; gap: 18px; }
+  .material-table td { height: 50px; }
   .material-table-heading .guidance-price-link { font-size: 20px; }
 }
 @media (max-width: 520px) {
   .sidebar { width: 56px; padding-inline: 6px; }
   .main-content { margin-left: 56px; }
   .top-header { background: rgba(255,255,255,.98); }
+  .material-stats, .construction-stats, .cost-analysis-summary, .analysis-summary-grid { padding: 18px 16px; gap: 16px 12px; }
+  .analysis-card, .cost-chart-card, .project-card { padding: 18px; }
   .material-table-heading .guidance-price-link { position: static; transform: none; margin-left: auto; font-size: 18px; }
   .surface-card, .material-table-card, .construction-energy-card, .dashboard-panel, .material-stats, .construction-stats, .cost-analysis-summary, .analysis-summary-grid { border-radius: 12px; }
 }
