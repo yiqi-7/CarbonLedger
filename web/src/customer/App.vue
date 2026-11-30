@@ -700,7 +700,7 @@ async function createProject(event) {
                 <div class="section-title"><h2>项目图片</h2></div>
                 <p>用于项目概览，可选。</p>
                 <label class="upload-zone">
-                  <input type="file" accept="image/png,image/jpeg,image/webp" @change="handleFileChange" />
+                  <input class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" @change="handleFileChange" />
                   <Upload class="upload-icon" aria-hidden="true" />
                   <span class="upload-copy">
                     <strong>{{ draft.modelImageName || '选择图片' }}</strong>
