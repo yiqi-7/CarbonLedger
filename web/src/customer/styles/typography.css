@@ -3,11 +3,11 @@
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --type-page: 40px;
   --type-section: 24px;
-  --type-body: 17px;
+  --type-body: 16px;
   --type-table: 15px;
-  --type-caption: 15px;
+  --type-caption: 14px;
   --type-label: 13px;
-  --type-metric: 32px;
+  --type-metric: 34px;
 }
 
 body { font-size: var(--type-body); line-height: 1.55; text-rendering: optimizeLegibility; }
