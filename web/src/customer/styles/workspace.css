@@ -535,7 +535,6 @@
   .dashboard-stat:nth-child(3n + 1) { padding-left: 18px; border-left: 1px solid var(--color-line); }
   .dashboard-stat:nth-child(odd) { padding-left: 0; border-left: 0; }
   .dashboard-grid { grid-template-rows: 280px; grid-auto-rows: 240px; }
-  .material-table-heading .guidance-price-link { font-size: 20px; }
 }
 
 @media (max-width: 520px) {
@@ -549,7 +548,7 @@
   .cost-metric-card + .cost-metric-card, .dashboard-stat + .dashboard-stat { border-top: 1px solid var(--color-line); }
   .transport-stats { display: grid; grid-template-columns: minmax(0, 1fr); }
   .material-table-heading { padding-inline: 16px; }
-  .material-table-heading .guidance-price-link { position: static; transform: none; margin-left: auto; font-size: 18px; }
+  .material-table-heading .guidance-price-link { position: static; transform: none; margin-left: auto; }
   .surface-card, .material-table-card, .construction-energy-card, .dashboard-panel,
   .material-stats, .analysis-summary-grid, .cost-analysis-summary { border-radius: 12px; }
   .project-card, .analysis-card, .cost-chart-card, .construction-energy-card { padding: 16px; }
