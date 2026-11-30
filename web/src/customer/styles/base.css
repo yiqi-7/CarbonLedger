@@ -238,7 +238,9 @@ h2 { margin-bottom: 0; font-size: var(--type-section); letter-spacing: -0.01em; 
   box-shadow: var(--shadow-card);
 }
 .project-card { padding: var(--card-pad); }
-.upload-card { background: var(--color-surface); }
+.upload-card { padding: 16px 18px 18px; background: var(--color-surface); }
+.upload-card .section-title { margin-bottom: 8px; }
+.upload-card > p { margin-bottom: 10px; color: var(--color-text-muted); font-size: var(--type-caption); }
 
 .project-layout {
   display: grid;
@@ -307,11 +309,11 @@ fieldset.field legend { margin-bottom: 8px; padding: 0; }
 /* ---------------- Upload & project image ---------------- */
 
 .upload-zone {
-  min-height: 64px;
+  min-height: 54px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 10px;
+  padding: 9px 12px;
   border: 1px dashed var(--color-line-strong);
   border-radius: var(--radius-field);
   background: var(--color-surface-soft);
@@ -323,7 +325,7 @@ fieldset.field legend { margin-bottom: 8px; padding: 0; }
 .upload-zone:focus-within { border-color: var(--color-accent); background: var(--color-accent-tint); }
 .upload-zone:focus-within { outline: 0; box-shadow: 0 0 0 3px var(--focus-ring); }
 .upload-zone input { position: absolute; }
-.upload-icon { flex: 0 0 auto; color: var(--color-accent); font-size: 20px; }
+.upload-icon { flex: 0 0 auto; color: var(--color-accent); font-size: 18px; }
 .upload-copy { min-width: 0; display: grid; gap: 2px; }
 .upload-zone strong { overflow: hidden; font-size: var(--type-table); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .upload-zone small { color: var(--color-text-muted); font-size: var(--type-label); }
