@@ -92,6 +92,7 @@ const lifecycleItems = computed(() => [
   { label: '施工', value: props.constructionEmission, color: '#51637A' },
   { label: '回收', value: -props.recyclingEmission, color: '#2F8F68' }
 ])
+const hasLifecycleData = computed(() => lifecycleItems.value.some(item => Math.abs(item.value) > 0))
 const lifecycleScale = computed(() => createChartScale(lifecycleItems.value.map(item => item.value), 28, 155))
 const recyclingCategories = computed(() =>
   aggregate(props.recyclingMaterials, item => item.materialType, item => item.reductionAmount)
@@ -189,8 +190,7 @@ function format(value, digits = 2) {
     <section class="dashboard-overview-row" :class="{ 'has-model-image': hasModelImage }" aria-label="阶段总览">
       <article class="dashboard-panel dashboard-lifecycle">
         <header class="dashboard-panel-title"><h2>阶段碳排放</h2><span>回收减碳以负值计入 · tCO₂e</span></header>
-        <div class="dashboard-lifecycle-chart">
-
+        <div v-if="hasLifecycleData" class="dashboard-lifecycle-chart">
           <svg viewBox="0 0 440 190" role="img" aria-label="建造阶段碳排放与回收减碳柱状图">
             <g v-for="tick in lifecycleScale.ticks" :key="tick.value" class="dashboard-grid-tick">
               <line x1="42" x2="430" :y1="tick.y" :y2="tick.y" />
@@ -204,6 +204,7 @@ function format(value, digits = 2) {
             </g>
           </svg>
         </div>
+        <p v-else class="module-empty-state dashboard-module-empty">暂无阶段数据，添加建材、运输、施工或回收记录后显示。</p>
       </article>
       <figure v-if="hasModelImage" class="dashboard-model">
         <img :src="projectInfo.modelImage" :alt="`${projectInfo.projectName}项目图片`" />
@@ -216,9 +217,9 @@ function format(value, digits = 2) {
       <article class="dashboard-panel dashboard-build">
         <header class="dashboard-panel-title"><h2>建材生产</h2></header>
         <div class="dashboard-build-charts">
-          <section class="dashboard-mini-chart">
+          <section class="dashboard-mini-chart" :class="{ 'dashboard-chart-empty': buildItems.length === 0 }">
             <header><i class="dashboard-legend-emission"></i>碳排放量（tCO₂e）</header>
-            <svg viewBox="0 0 360 170" role="img" aria-label="建材碳排放柱状图">
+            <svg v-if="buildItems.length" viewBox="0 0 360 170" role="img" aria-label="建材碳排放柱状图">
               <g v-for="tick in buildScale.ticks" :key="tick.value" class="dashboard-grid-tick">
                 <line x1="36" x2="350" :y1="tick.y" :y2="tick.y" />
                 <text x="29" :y="tick.y + 3">{{ format(tick.value, 3) }}</text>
@@ -228,12 +229,12 @@ function format(value, digits = 2) {
                 <text class="dashboard-value-label" :x="chartX(index, buildVisibleItems.length, 55, 335)" :y="buildScale.y(item.value) - 5">{{ format(item.value, 1) }}</text>
                 <text class="dashboard-category-label" :x="chartX(index, buildVisibleItems.length, 55, 335)" y="158">{{ item.label }}</text>
               </g>
-              <text v-if="buildItems.length === 0" class="dashboard-empty-label" x="180" y="90">暂无建材数据</text>
             </svg>
+            <p v-else class="module-empty-state dashboard-chart-empty-copy">暂无建材数据。</p>
           </section>
-          <section class="dashboard-mini-chart dashboard-line-chart">
+          <section class="dashboard-mini-chart dashboard-line-chart" :class="{ 'dashboard-chart-empty': buildPriceItems.length === 0 }">
             <header><i class="dashboard-legend-market"></i>市场价（元） <i class="dashboard-legend-deal"></i>成交价（元）</header>
-            <svg viewBox="0 0 360 170" role="img" aria-label="建材市场价与成交价折线图">
+            <svg v-if="buildPriceItems.length" viewBox="0 0 360 170" role="img" aria-label="建材市场价与成交价折线图">
               <g v-for="tick in buildPriceScale.ticks" :key="tick.value" class="dashboard-grid-tick">
                 <line x1="36" x2="350" :y1="tick.y" :y2="tick.y" />
               </g>
@@ -248,8 +249,8 @@ function format(value, digits = 2) {
                   <text class="dashboard-category-label" :x="chartX(index, buildPriceItems.length)" y="158">{{ item.label }}</text>
                 </g>
               </template>
-              <text v-else class="dashboard-empty-label" x="180" y="90">暂无建材价格数据</text>
             </svg>
+            <p v-else class="module-empty-state dashboard-chart-empty-copy">暂无建材价格数据。</p>
           </section>
         </div>
       </article>
@@ -257,9 +258,9 @@ function format(value, digits = 2) {
       <article class="dashboard-panel dashboard-construction">
         <header class="dashboard-panel-title"><h2>施工</h2></header>
         <div class="dashboard-construction-charts">
-          <section class="dashboard-mini-chart">
+          <section class="dashboard-mini-chart" :class="{ 'dashboard-chart-empty': constructionItems.length === 0 }">
             <header><i class="dashboard-legend-emission"></i>碳排放量（tCO₂e）</header>
-            <svg viewBox="0 0 360 170" role="img" aria-label="施工机械碳排放柱状图">
+            <svg v-if="constructionItems.length" viewBox="0 0 360 170" role="img" aria-label="施工机械碳排放柱状图">
               <g v-for="tick in constructionScale.ticks" :key="tick.value" class="dashboard-grid-tick">
                 <line x1="36" x2="350" :y1="tick.y" :y2="tick.y" />
                 <text x="29" :y="tick.y + 3">{{ format(tick.value, 3) }}</text>
@@ -269,12 +270,12 @@ function format(value, digits = 2) {
                 <text class="dashboard-value-label" :x="chartX(index, constructionVisibleItems.length, 55, 335)" :y="constructionScale.y(item.value) - 5">{{ format(item.value, 1) }}</text>
                 <text class="dashboard-category-label" :x="chartX(index, constructionVisibleItems.length, 55, 335)" y="158">{{ item.label }}</text>
               </g>
-              <text v-if="constructionItems.length === 0" class="dashboard-empty-label" x="180" y="90">暂无施工数据</text>
             </svg>
+            <p v-else class="module-empty-state dashboard-chart-empty-copy">暂无施工数据。</p>
           </section>
-          <section class="dashboard-mini-chart dashboard-construction-pie">
+          <section class="dashboard-mini-chart dashboard-construction-pie" :class="{ 'dashboard-chart-empty': constructionPriceItems.length === 0 }">
             <header><i class="dashboard-legend-price"></i>台班总价（万元）</header>
-            <div class="dashboard-pie-row">
+            <div v-if="constructionPriceItems.length" class="dashboard-pie-row">
               <div class="dashboard-pie" :style="{ backgroundImage: constructionPieGradient }">
                 <div><strong>{{ format(constructionPriceTotal, 2) }}</strong><small>万元</small></div>
               </div>
@@ -282,9 +283,9 @@ function format(value, digits = 2) {
                 <span v-for="(item, index) in constructionPieItems" :key="item.label">
                   <i :style="{ background: dashboardColors[index % dashboardColors.length] }"></i>{{ item.label }} <b>{{ formatPrice(item.value) }}</b>
                 </span>
-                <small v-if="constructionPriceItems.length === 0">暂无台班总价数据</small>
               </div>
             </div>
+            <p v-else class="module-empty-state dashboard-chart-empty-copy">暂无台班总价数据。</p>
           </section>
         </div>
       </article>
@@ -292,9 +293,9 @@ function format(value, digits = 2) {
       <article class="dashboard-panel dashboard-transport">
         <header class="dashboard-panel-title"><h2>运输</h2></header>
         <div class="dashboard-transport-charts">
-          <section class="dashboard-mini-chart">
+          <section class="dashboard-mini-chart" :class="{ 'dashboard-chart-empty': transportItems.length === 0 }">
             <header><i class="dashboard-legend-emission"></i>碳排放量（左轴 tCO₂e） <i class="dashboard-legend-deal"></i>运输总价（右轴 万元）</header>
-            <svg viewBox="0 0 360 190" role="img" aria-label="运输碳排放柱状图与运输总价折线图">
+            <svg v-if="transportItems.length" viewBox="0 0 360 190" role="img" aria-label="运输碳排放柱状图与运输总价折线图">
               <g v-for="(tick, index) in transportScale.ticks" :key="tick.value" class="dashboard-grid-tick">
                 <line x1="36" x2="329" :y1="tick.y" :y2="tick.y" />
                 <text x="29" :y="tick.y + 3">{{ format(tick.value, 3) }}</text>
@@ -315,15 +316,15 @@ function format(value, digits = 2) {
                   <text class="dashboard-deal-label dashboard-transport-price-label" :x="chartX(index, transportPriceItems.length, 55, 310)" :y="transportPriceLabelY(item.value, index)">{{ formatPrice(item.value) }}</text>
                 </g>
               </template>
-              <text v-if="transportItems.length === 0" class="dashboard-empty-label" x="180" y="90">暂无运输数据</text>
             </svg>
+            <p v-else class="module-empty-state dashboard-chart-empty-copy">暂无运输数据。</p>
           </section>
         </div>
       </article>
 
-      <article class="dashboard-panel dashboard-recycling">
+      <article class="dashboard-panel dashboard-recycling" :class="{ 'dashboard-panel-empty': recyclingCategories.length === 0 }">
         <header class="dashboard-panel-title"><h2>回收减碳</h2></header>
-        <div class="dashboard-recycling-content">
+        <div v-if="recyclingCategories.length" class="dashboard-recycling-content">
           <div class="dashboard-donut" :style="{ backgroundImage: recyclingGradient }">
             <div><strong>{{ format(recyclingTotal) }}</strong><small>tCO₂e</small></div>
           </div>
@@ -331,9 +332,9 @@ function format(value, digits = 2) {
             <span v-for="(item, index) in recyclingCategories" :key="item.label">
               <i :style="{ background: dashboardColors[index % dashboardColors.length] }"></i>{{ item.label }} <b>{{ format(item.value) }}</b>
             </span>
-            <small v-if="recyclingCategories.length === 0">暂无回收数据</small>
           </div>
         </div>
+        <p v-else class="module-empty-state dashboard-panel-empty-copy">暂无回收数据。</p>
       </article>
     </section>
   </div>

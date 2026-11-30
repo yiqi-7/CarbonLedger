@@ -96,6 +96,11 @@
 .dashboard-bar-item > small { width: 100%; overflow: hidden; color: var(--color-text-muted); font-size: 12px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-panel > footer { padding: 8px 20px; color: var(--color-text-muted); font-size: var(--type-label); text-align: right; }
 .dashboard-empty { align-self: center; margin: 0; color: var(--color-text-muted); font-size: var(--type-table); }
+.module-empty-state { margin: 0; padding: 18px 20px; color: var(--color-text-muted); font-size: var(--type-table); line-height: 1.5; text-align: center; }
+.dashboard-chart-empty { min-height: 0; }
+.dashboard-chart-empty-copy { padding: 18px 12px 20px; }
+.dashboard-panel-empty { min-height: 0; }
+.dashboard-panel-empty-copy { padding: 20px 24px 24px; }
 
 .dashboard-hero .dashboard-panel-title { flex: 0 0 46px; }
 .dashboard-image { min-height: 0; flex: 1; display: grid; place-items: center; overflow: hidden; }
@@ -353,7 +358,7 @@
 }
 .analysis-card-heading select:focus { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--focus-ring); }
 
-.analysis-pie-layout { min-height: 220px; display: grid; grid-template-columns: minmax(160px, 0.8fr) minmax(0, 1fr); align-items: center; gap: var(--space-5); padding: var(--space-4) var(--space-2); }
+.analysis-pie-layout { min-height: 0; display: grid; grid-template-columns: minmax(160px, 0.8fr) minmax(0, 1fr); align-items: center; gap: var(--space-5); padding: var(--space-4) var(--space-2); }
 .analysis-donut { width: 172px; height: 172px; display: grid; place-items: center; justify-self: center; border-radius: 50%; }
 .analysis-donut-center { width: 114px; height: 114px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-surface); }
 .analysis-donut-center strong { max-width: 100px; overflow: hidden; color: var(--color-text); font-size: var(--type-section); font-weight: 680; text-overflow: ellipsis; }
@@ -364,7 +369,7 @@
 .analysis-legend-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .analysis-legend-item strong { color: var(--color-text); font-size: var(--type-table); font-weight: 600; }
 .analysis-empty { margin: 0; color: var(--color-text-muted); font-size: var(--type-table); text-align: center; }
-.analysis-empty-cell { height: 90px !important; color: var(--color-text-muted) !important; text-align: center; }
+.analysis-empty-cell { height: 58px !important; color: var(--color-text-muted) !important; text-align: center; }
 
 .analysis-pie-table-scroll, .analysis-details-scroll { overflow: auto; }
 .analysis-compact-table, .analysis-detail-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
@@ -470,7 +475,7 @@
 .cost-detail-table th:first-child, .cost-detail-table td:first-child { padding-left: var(--card-pad); }
 .cost-material-name { color: var(--color-text) !important; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
 .cost-detail-total { color: var(--color-text) !important; font-weight: 700; }
-.cost-detail-empty { height: 110px !important; color: var(--color-text-muted) !important; text-align: center; }
+.cost-detail-empty { height: 58px !important; color: var(--color-text-muted) !important; text-align: center; }
 
 /* ---------------- Responsive ---------------- */
 

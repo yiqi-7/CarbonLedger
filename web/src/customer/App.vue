@@ -753,22 +753,25 @@ async function createProject(event) {
             <header class="construction-energy-heading">
               <h2>碳排放构成（按能源）</h2>
             </header>
-            <div class="construction-energy-bar" role="img" :aria-label="transportEnergyTypeNames.map(energyType => `${energyType} ${formatNumber(transportCarbonInfo.energyTotals[energyType].share, 1)}%`).join('，')">
-              <span
-                v-for="energyType in transportEnergyTypeNames"
-                :key="energyType"
-                :class="`energy-segment energy-${energyType}`"
-                :style="{ width: `${transportCarbonInfo.energyTotals[energyType].share}%` }"
-              >{{ transportCarbonInfo.energyTotals[energyType].share >= 7 ? `${energyType} ${formatNumber(transportCarbonInfo.energyTotals[energyType].share, 1)}%` : '' }}</span>
-            </div>
-            <div class="transport-energy-breakdown">
-              <article v-for="energyType in transportEnergyTypeNames" :key="energyType" class="construction-energy-item" :class="`energy-item-${energyType}`">
-                <span class="construction-energy-marker"></span>
-                <strong class="transport-energy-name">{{ energyType }}</strong>
-                <strong class="construction-energy-emission">{{ formatNumber(transportCarbonInfo.energyTotals[energyType].emissionAmount, 1) }}<small> tCO₂e</small></strong>
-                <strong class="transport-energy-share">{{ formatNumber(transportCarbonInfo.energyTotals[energyType].share, 1) }}%</strong>
-              </article>
-            </div>
+            <template v-if="countedTransportMaterials.length">
+              <div class="construction-energy-bar" role="img" :aria-label="transportEnergyTypeNames.map(energyType => `${energyType} ${formatNumber(transportCarbonInfo.energyTotals[energyType].share, 1)}%`).join('，')">
+                <span
+                  v-for="energyType in transportEnergyTypeNames"
+                  :key="energyType"
+                  :class="`energy-segment energy-${energyType}`"
+                  :style="{ width: `${transportCarbonInfo.energyTotals[energyType].share}%` }"
+                >{{ transportCarbonInfo.energyTotals[energyType].share >= 7 ? `${energyType} ${formatNumber(transportCarbonInfo.energyTotals[energyType].share, 1)}%` : '' }}</span>
+              </div>
+              <div class="transport-energy-breakdown">
+                <article v-for="energyType in transportEnergyTypeNames" :key="energyType" class="construction-energy-item" :class="`energy-item-${energyType}`">
+                  <span class="construction-energy-marker"></span>
+                  <strong class="transport-energy-name">{{ energyType }}</strong>
+                  <strong class="construction-energy-emission">{{ formatNumber(transportCarbonInfo.energyTotals[energyType].emissionAmount, 1) }}<small> tCO₂e</small></strong>
+                  <strong class="transport-energy-share">{{ formatNumber(transportCarbonInfo.energyTotals[energyType].share, 1) }}%</strong>
+                </article>
+              </div>
+            </template>
+            <p v-else class="module-empty-state">暂无运输记录，添加运输数据后显示能源构成。</p>
           </section>
 
           <section class="material-toolbar transport-toolbar">
@@ -870,24 +873,27 @@ async function createProject(event) {
               <h2>碳排放构成（按能源）</h2>
               <span>能源碳排放因子：电力 0.581 kg/kWh · 柴油 2.632 kg/kg · 汽油 2.340 kg/kg</span>
             </header>
-            <div class="construction-energy-bar" role="img" :aria-label="`电力 ${formatNumber(constructionCarbonInfo.energyTotals['电力'].share, 1)}%，柴油 ${formatNumber(constructionCarbonInfo.energyTotals['柴油'].share, 1)}%，汽油 ${formatNumber(constructionCarbonInfo.energyTotals['汽油'].share, 1)}%`">
-              <span
-                v-for="energyType in constructionEnergyTypeNames"
-                :key="energyType"
-                :class="`energy-segment energy-${energyType}`"
-                :style="{ width: `${constructionCarbonInfo.energyTotals[energyType].share}%` }"
-              >{{ constructionCarbonInfo.energyTotals[energyType].share >= 7 ? `${energyType} ${formatNumber(constructionCarbonInfo.energyTotals[energyType].share, 1)}%` : '' }}</span>
-            </div>
-            <div class="construction-energy-breakdown">
-              <article v-for="energyType in constructionEnergyTypeNames" :key="energyType" class="construction-energy-item" :class="`energy-item-${energyType}`">
-                <span class="construction-energy-marker"></span>
-                <div class="construction-energy-copy">
-                  <strong>{{ energyType }}</strong>
-                  <small>{{ formatNumber(constructionCarbonInfo.energyTotals[energyType].energyTotal) }} {{ constructionCarbonInfo.energyTotals[energyType].unit }} · {{ constructionCarbonInfo.energyTotals[energyType].emissionFactor.toFixed(3) }} kg/{{ constructionCarbonInfo.energyTotals[energyType].unit }}</small>
-                </div>
-                <strong class="construction-energy-emission">{{ formatConstructionEmission(constructionCarbonInfo.energyTotals[energyType].emissionAmount) }}<small> tCO₂e</small></strong>
-              </article>
-            </div>
+            <template v-if="countedConstructionMaterials.length">
+              <div class="construction-energy-bar" role="img" :aria-label="`电力 ${formatNumber(constructionCarbonInfo.energyTotals['电力'].share, 1)}%，柴油 ${formatNumber(constructionCarbonInfo.energyTotals['柴油'].share, 1)}%，汽油 ${formatNumber(constructionCarbonInfo.energyTotals['汽油'].share, 1)}%`">
+                <span
+                  v-for="energyType in constructionEnergyTypeNames"
+                  :key="energyType"
+                  :class="`energy-segment energy-${energyType}`"
+                  :style="{ width: `${constructionCarbonInfo.energyTotals[energyType].share}%` }"
+                >{{ constructionCarbonInfo.energyTotals[energyType].share >= 7 ? `${energyType} ${formatNumber(constructionCarbonInfo.energyTotals[energyType].share, 1)}%` : '' }}</span>
+              </div>
+              <div class="construction-energy-breakdown">
+                <article v-for="energyType in constructionEnergyTypeNames" :key="energyType" class="construction-energy-item" :class="`energy-item-${energyType}`">
+                  <span class="construction-energy-marker"></span>
+                  <div class="construction-energy-copy">
+                    <strong>{{ energyType }}</strong>
+                    <small>{{ formatNumber(constructionCarbonInfo.energyTotals[energyType].energyTotal) }} {{ constructionCarbonInfo.energyTotals[energyType].unit }} · {{ constructionCarbonInfo.energyTotals[energyType].emissionFactor.toFixed(3) }} kg/{{ constructionCarbonInfo.energyTotals[energyType].unit }}</small>
+                  </div>
+                  <strong class="construction-energy-emission">{{ formatConstructionEmission(constructionCarbonInfo.energyTotals[energyType].emissionAmount) }}<small> tCO₂e</small></strong>
+                </article>
+              </div>
+            </template>
+            <p v-else class="module-empty-state">暂无施工记录，添加机械能耗后显示能源构成。</p>
           </section>
 
           <section class="material-toolbar construction-toolbar">
@@ -1296,7 +1302,7 @@ async function createProject(event) {
                   <option v-for="stage in analysisStages" :key="stage" :value="stage">{{ stage === '回收碳排放' ? '回收减碳' : stage }}</option>
                 </select>
               </header>
-              <div class="analysis-pie-layout">
+              <div v-if="analysisPieItems.length" class="analysis-pie-layout">
                 <div class="analysis-donut" :style="{ backgroundImage: analysisPieGradient }" role="img" :aria-label="`${analysisSelectedStage === '回收碳计算' ? '回收减碳，总减碳量' : `${analysisSelectedStage}，总排放`}${formatNumber(analysisPieTotal, 3)}吨`">
                   <div class="analysis-donut-center"><strong>{{ formatNumber(analysisPieTotal, 3) }}</strong><span>tCO₂e</span></div>
                 </div>
@@ -1306,9 +1312,9 @@ async function createProject(event) {
                     <span>{{ item.name }}</span>
                     <strong>{{ formatNumber(analysisPieTotal > 0 ? item.emission / analysisPieTotal * 100 : 0, 1) }}%</strong>
                   </div>
-                  <p v-if="analysisPieItems.length === 0" class="analysis-empty">当前阶段暂无排放记录</p>
                 </div>
               </div>
+              <p v-else class="module-empty-state analysis-module-empty">当前阶段暂无排放记录。</p>
               <div class="analysis-pie-table-scroll">
                 <table class="analysis-compact-table">
                   <thead><tr><th>材料 / 设备</th><th>用量</th><th>{{ analysisSelectedStage === '回收碳计算' ? '回收因子' : '碳排放因子' }}</th><th>{{ analysisSelectedStage === '回收碳计算' ? '减碳量 (t)' : '排放量 (t)' }}</th></tr></thead>
@@ -1398,7 +1404,7 @@ async function createProject(event) {
                 >{{ stage }}</button>
               </div>
             </header>
-            <div class="cost-chart-layout" role="img" :aria-label="`${costAnalysisSelectedStage}成本对比图，单位万元`">
+            <div v-if="costAnalysisChartItems.length" class="cost-chart-layout" role="img" :aria-label="`${costAnalysisSelectedStage}成本对比图，单位万元`">
               <div class="cost-chart-y-axis">
                 <span v-for="tick in costAnalysisChartTicks" :key="tick.ratio">{{ formatNumber(tick.value, costAnalysisChartMax < 1 ? 4 : costAnalysisChartMax < 10 ? 2 : 1) }}</span>
               </div>
@@ -1411,11 +1417,11 @@ async function createProject(event) {
                       <div class="cost-chart-bar-wrap"><i :style="{ height: `${costAnalysisChartMax > 0 ? item.cost / costAnalysisChartMax * 100 : 0}%`, backgroundColor: costAnalysisColors[index % costAnalysisColors.length] }"></i></div>
                       <strong>{{ item.name }}</strong>
                     </article>
-                    <p v-if="costAnalysisChartItems.length === 0" class="cost-chart-empty">当前阶段暂无成本记录</p>
                   </div>
                 </div>
               </div>
             </div>
+            <p v-else class="module-empty-state cost-module-empty">当前阶段暂无成本记录。</p>
           </section>
 
           <section class="surface-card cost-detail-card">
