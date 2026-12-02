@@ -1,4 +1,5 @@
 import { Transform, Type } from 'class-transformer'
+import type { TransportEnergyType } from '@carbonledger/shared'
 import {
   IsIn,
   IsInt,
@@ -76,10 +77,16 @@ export class UpdateBuildMaterialDto {
 // ---------- 运输 ----------
 
 export class CreateTransportRecordDto {
-  /** 车辆必须来自项目运输因子配置（旧版：选车即联动能源类型与因子） */
-  @Type(() => Number)
-  @IsInt()
-  factorConfigId!: number
+  /** 提供项目因子配置编号或 GB/T 51366-2019 附录 E 标准序号 */
+  @IsOptional() @Type(() => Number) @IsInt()
+  factorConfigId?: number
+
+  @IsOptional() @Type(() => Number) @IsInt()
+  standardNo?: number
+  @IsOptional() @IsString() @MaxLength(50) factorUnit?: string
+
+  @IsOptional() @IsIn(['柴油', '汽油', '电力', '内燃', '其他'])
+  energyType?: TransportEnergyType
 
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsString() @IsNotEmpty({ message: '运输货物不能为空' }) @MaxLength(120) transportedMaterial!: string
@@ -89,9 +96,10 @@ export class CreateTransportRecordDto {
   @IsNumber() @Min(0.000001, { message: '运输量必须大于 0' })
   transportQuantity!: number
 
+  @IsOptional()
   @Type(() => Number)
   @IsNumber() @Min(0.000001, { message: '运距必须大于 0' })
-  transportDistance!: number
+  transportDistance?: number
 
   @Type(() => Number)
   @IsNumber() @Min(0, { message: '运输单价不能为负' })
@@ -99,11 +107,18 @@ export class CreateTransportRecordDto {
 }
 
 export class UpdateTransportRecordDto {
-  /** 旧版：自定义行可改选车辆，能源类型与碳排因子随之联动 */
+  /** 可修改标准运输方式或旧式项目因子配置 */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   factorConfigId?: number
+
+  @IsOptional() @Type(() => Number) @IsInt()
+  standardNo?: number
+  @IsOptional() @IsString() @MaxLength(50) factorUnit?: string
+
+  @IsOptional() @IsIn(['柴油', '汽油', '电力', '内燃', '其他'])
+  energyType?: TransportEnergyType
 
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsOptional() @IsString() @IsNotEmpty({ message: '运输货物不能为空' }) @MaxLength(120) transportedMaterial?: string
@@ -116,18 +131,21 @@ export class UpdateTransportRecordDto {
 
 export class CreateConstructionRecordDto {
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
-  @IsString() @IsNotEmpty({ message: '机械名称不能为空' }) @MaxLength(120) machineryName!: string
-  @IsIn(CONSTRUCTION_ENERGY, { message: '能源类型仅支持 电力 / 柴油 / 汽油' })
-  energyType!: (typeof CONSTRUCTION_ENERGY)[number]
+  @IsOptional() @IsString() @IsNotEmpty({ message: '机械名称不能为空' }) @MaxLength(120) machineryName?: string
+  @IsOptional() @Type(() => Number) @IsInt()
+  standardMachineryNo?: number
+
+  @IsOptional() @IsIn(CONSTRUCTION_ENERGY, { message: '能源类型仅支持 电力 / 柴油 / 汽油' })
+  energyType?: (typeof CONSTRUCTION_ENERGY)[number]
 
   @Type(() => Number)
   @IsInt({ message: '台班数必须是整数' })
   @Min(1, { message: '台班数必须大于 0' })
   shiftCount!: number
 
-  @Type(() => Number)
+  @IsOptional() @Type(() => Number)
   @IsNumber() @Min(0.000001, { message: '单位台班能耗必须大于 0' })
-  energyPerShift!: number
+  energyPerShift?: number
 
   @IsOptional()
   @Type(() => Number)
@@ -145,6 +163,8 @@ export class UpdateConstructionRecordDto {
   @IsOptional()
   @IsIn(CONSTRUCTION_ENERGY, { message: '能源类型仅支持 电力 / 柴油 / 汽油' })
   energyType?: (typeof CONSTRUCTION_ENERGY)[number]
+  @IsOptional() @Type(() => Number) @IsInt() standardMachineryNo?: number
+  @IsOptional() @IsString() @MaxLength(50) standardSpecification?: string
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) shiftCount?: number
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0.000001) energyPerShift?: number
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) shiftUnitPrice?: number

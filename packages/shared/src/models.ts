@@ -18,6 +18,21 @@ export interface ProjectInfo {
   projectManager: string
   accountingStandard: string
   accountingStages: readonly string[]
+  aboveGroundArea?: number | null
+  belowGroundArea?: number | null
+  accountingPeriod?: string
+  primaryEnergySystems?: string
+  gridEmissionFactor?: number | null
+  gridEmissionFactorYear?: number | null
+  compilingOrganization?: string
+  commissioningOrganization?: string
+  reportNumber?: string
+  reportBaselineStart?: string
+  reportBaselineEnd?: string
+  reportIssueDate?: string
+  reportCompiler?: string
+  reportReviewer?: string
+  reportApprover?: string
 }
 
 /** 建材记录输入（含可编辑字段与配置带入字段） */
@@ -48,10 +63,12 @@ export interface TransportRecordInput {
   transportedMaterial: string
   transportQuantity: number
   transportDistance: number
-  energyType: TransportEnergyType
+  energyType: string
   emissionFactor: number
   transportUnitPrice: number
   isCustomMaterial: boolean
+  standardNo?: number | null
+  factorUnit?: string
 }
 
 /** 运输记录（含派生字段） */
@@ -66,6 +83,8 @@ export interface ConstructionRecordInput {
   machineryName: string
   shiftCount: number
   energyType: ConstructionEnergyType
+  standardMachineryNo?: number | null
+  standardSpecification?: string
   energyPerShift: number
   emissionFactor: number
   shiftUnitPrice: number
@@ -118,6 +137,8 @@ export interface TransportFactorConfig {
   vehicleName: string
   energyType: TransportEnergyType
   emissionFactor: number
+  standardNo?: number | null
+  source?: string
 }
 
 /** 建材阶段汇总（旧版 BuildCarbonInfo） */

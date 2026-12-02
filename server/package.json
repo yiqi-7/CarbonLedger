@@ -21,7 +21,8 @@
     "@nestjs/core": "^11.0.10",
     "@nestjs/jwt": "^11.0.0",
     "@nestjs/platform-express": "^11.0.10",
-    "@prisma/client": "^6.3.0",
+    "@prisma/client": "^6.19.3",
+    "adm-zip": "^0.5.16",
     "bcryptjs": "^2.4.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
@@ -33,25 +34,25 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
+    "@jridgewell/remapping": "^2.3.5",
     "@nestjs/cli": "^11.0.4",
     "@nestjs/testing": "^11.0.10",
-    "@swc/core": "^1.16.22",
-    "@rollup/pluginutils": "^5.4.0",
-    "@jridgewell/remapping": "^2.3.5",
     "@rolldown/pluginutils": "^1.0.1",
-    "load-tsconfig": "^0.2.5",
-    "picomatch": "^4.0.7",
-    "webpack-virtual-modules": "^0.6.2",
+    "@rollup/pluginutils": "^5.4.0",
+    "@swc/core": "^1.16.22",
     "@types/bcryptjs": "^2.4.6",
     "@types/express": "^5.0.0",
     "@types/multer": "^1.4.12",
     "@types/node": "^22.10.10",
     "@types/pdfkit": "^0.13.8",
     "@types/supertest": "^6.0.2",
-    "prisma": "^6.3.0",
+    "load-tsconfig": "^0.2.5",
+    "picomatch": "^4.0.7",
+    "prisma": "^6.19.3",
     "supertest": "^7.0.0",
     "typescript": "^5.7.3",
     "unplugin-swc": "^2.0.0",
-    "vitest": "^3.0.5"
+    "vitest": "^3.0.5",
+    "webpack-virtual-modules": "^0.6.2"
   }
 }

@@ -4,6 +4,8 @@ import sharp from 'sharp'
 import type { CalcVersionSnapshot } from '@carbonledger/shared'
 import { ExcelReportRenderer } from './excel-report.renderer'
 import { PdfReportRenderer } from './pdf-report.renderer'
+import { WordReportRenderer } from './word-report.renderer'
+import AdmZip from 'adm-zip'
 
 async function modelImage(): Promise<string> {
   const bytes = await sharp({ create: { width: 2, height: 2, channels: 3, background: '#287a54' } }).png().toBuffer()
@@ -32,6 +34,18 @@ function snapshot(image: string | null = null): CalcVersionSnapshot {
       projectManager: '',
       accountingStandard: '测试标准',
       accountingStages: [],
+      aboveGroundArea: 80,
+      belowGroundArea: 20,
+      accountingPeriod: '50年',
+      primaryEnergySystems: '电力',
+      gridEmissionFactor: 0.581,
+      gridEmissionFactorYear: 2023,
+      compilingOrganization: '报告编制单位',
+      commissioningOrganization: '委托单位',
+      reportNumber: 'R-001',
+      reportBaselineStart: '2025-01-01',
+      reportBaselineEnd: '2025-12-31',
+      reportIssueDate: '2026-01-01',
     },
     factors: { build: [], transport: [] },
     buildMaterials: [],
@@ -84,6 +98,44 @@ describe('report renderer output contracts', () => {
     expect(bytes.subarray(0, 8).toString()).toBe('%PDF-1.3')
     expect(bytes.length).toBeGreaterThan(500)
     expect(bytes.toString('latin1')).toContain('%%EOF')
+  })
+
+  it('renders a DOCX package with report metadata and structured Word tables', async () => {
+    const bytes = await new WordReportRenderer().render(snapshot(), {
+      reportNumber: 'R-001',
+      compilingOrganization: '编制单位',
+      commissioningOrganization: '委托单位',
+      baselineStart: '2025-01-01',
+      baselineEnd: '2025-12-31',
+      issueDate: '2026-01-01',
+      compiler: '张编制',
+      reviewer: '李审核',
+      approver: '王批准',
+    })
+    const zip = new AdmZip(bytes)
+    const document = zip.readAsText('word/document.xml')
+    expect(bytes.subarray(0, 2).toString()).toBe('PK')
+    expect(document).toContain('<w:tbl>')
+    expect(document).toContain('R-001')
+    expect(document).toContain('编制单位')
+    expect(document).toContain('建材生产')
+    expect(document).toContain('成本构成')
+    expect(document).toContain('优化建议')
+    expect(document).toContain('张编制')
+    expect(document).toContain('李审核')
+    expect(document).toContain('王批准')
+    expect(document).not.toContain('NaN')
+    expect(document).not.toContain('undefined')
+    expect(document.match(/<w:tbl>/g)?.length).toBeGreaterThanOrEqual(6)
+    const emissionChart = zip.readAsText('word/charts/chart1.xml')
+    const costChart = zip.readAsText('word/charts/chart2.xml')
+    expect(emissionChart).toContain('碳排放分析图')
+    expect(emissionChart).toContain('<c:ptCount val="4"/>')
+    expect(emissionChart).toContain('<c:v>0.0005</c:v>')
+    expect(emissionChart).toContain('<c:v>-0.1</c:v>')
+    expect(costChart).toContain('成本分析图')
+    expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('charts/chart2.xml')
+    expect(zip.readAsText('[Content_Types].xml')).toContain('drawingml.chart+xml')
   })
 
   it('renders Excel without a broken image and marks the unavailable image in the overview', async () => {

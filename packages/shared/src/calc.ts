@@ -116,10 +116,12 @@ export function computeTransportSummary(
   records: Pick<TransportRecord, 'energyType' | 'emissionAmount'>[],
 ): TransportCarbonSummary {
   const totalEmission = records.reduce((total, record) => total + record.emissionAmount, 0)
-  const energyTotals: TransportCarbonSummary['energyTotals'] = Object.fromEntries(
-    TRANSPORT_ENERGY_TYPES.map(energyType => [energyType, { emissionAmount: 0, share: 0 }]),
-  )
-  for (const energyType of TRANSPORT_ENERGY_TYPES) {
+  const energyTypes = [...new Set([
+    ...TRANSPORT_ENERGY_TYPES,
+    ...records.map(record => record.energyType),
+  ])]
+  const energyTotals: TransportCarbonSummary['energyTotals'] = {}
+  for (const energyType of energyTypes) {
     const emissionAmount = records
       .filter(record => record.energyType === energyType)
       .reduce((total, record) => total + record.emissionAmount, 0)

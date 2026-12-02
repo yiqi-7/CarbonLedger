@@ -9,6 +9,7 @@ import {
 import type { ConstructionEnergyType, ConstructionRecord } from '@carbonledger/shared'
 import type { CreateConstructionRecordDto, UpdateConstructionRecordDto } from './records.dto'
 import { RecordAccessService } from './record-access.service'
+import { StandardsService } from '../standards/standards.service'
 import type {
   ImportedConstructionRecordsInput,
   ImportedRecordsWriteResult,
@@ -23,6 +24,7 @@ export class ConstructionRecordService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: RecordAccessService,
+    private readonly standards: StandardsService,
   ) {}
 
   async listConstructionRecords(projectId: number, userId: number): Promise<ConstructionRecord[]> {
@@ -59,6 +61,8 @@ export class ConstructionRecordService {
             emissionFactor: record.emissionFactor,
             shiftUnitPrice: record.shiftUnitPrice,
             isCustomMaterial: false,
+            standardMachineryNo: null,
+            standardSpecification: '',
             energyUnit: energy.unit,
             totalEnergy,
             emissionAmount: constructionEmission(totalEnergy, record.emissionFactor),
@@ -79,23 +83,35 @@ export class ConstructionRecordService {
     dto: CreateConstructionRecordDto,
   ): Promise<ConstructionRecord> {
     await this.access.assertOwner(projectId, userId)
-    const energy = CONSTRUCTION_ENERGY_TYPES[dto.energyType as ConstructionEnergyType]
+    const selected = dto.standardMachineryNo != null
+      ? this.standards.getDefaultMachineryEnergy(dto.standardMachineryNo, dto.energyType)
+      : null
+    const standard = selected?.machinery ?? null
+    if (!selected && !dto.machineryName?.trim()) throw new BadRequestException('机械名称不能为空')
+    const energyType = selected?.energyType ?? dto.energyType
+    if (!energyType || !CONSTRUCTION_ENERGY_TYPES[energyType]) throw new BadRequestException('请选择有效的施工能源类型')
+    const energyPerShift = selected?.energyPerShift ?? Number(dto.energyPerShift)
+    if (energyPerShift == null || !Number.isFinite(energyPerShift) || energyPerShift <= 0) {
+      throw new BadRequestException('单位台班能源用量无效，请仅选择标准表中有数值的能源类型')
+    }
+    const energy = CONSTRUCTION_ENERGY_TYPES[energyType as ConstructionEnergyType]
     const emissionFactor = dto.emissionFactor == null ? energy.emissionFactor : Number(dto.emissionFactor)
     const shiftCount = Number(dto.shiftCount)
-    const energyPerShift = Number(dto.energyPerShift)
     const shiftUnitPrice = Number(dto.shiftUnitPrice)
     const totalEnergy = constructionTotalEnergy(shiftCount, energyPerShift)
 
     const created = await this.prisma.constructionRecord.create({
       data: {
         projectId,
-        machineryName: dto.machineryName,
+        machineryName: standard ? `${standard.name} ${standard.spec}`.trim() : dto.machineryName!.trim(),
+        standardMachineryNo: standard?.standardNo ?? null,
+        standardSpecification: standard ? `${standard.specType} ${standard.spec}`.trim() : '',
         shiftCount,
-        energyType: dto.energyType,
+        energyType,
         energyPerShift,
         emissionFactor,
         shiftUnitPrice,
-        isCustomMaterial: true,
+        isCustomMaterial: !standard,
         energyUnit: energy.unit,
         totalEnergy,
         emissionAmount: constructionEmission(totalEnergy, emissionFactor),
@@ -118,21 +134,30 @@ export class ConstructionRecordService {
     if (!existing) throw new NotFoundException('施工记录不存在')
 
     // 旧版：导入行仅台班数与单价可编辑；自定义行可编辑机械名/台班数/能源/能耗/单价
-    const energyType = (existing.isCustomMaterial ? dto.energyType ?? existing.energyType : existing.energyType) as ConstructionEnergyType
+    const selectedNo = dto.standardMachineryNo ?? (dto.energyType != null ? existing.standardMachineryNo : null)
+    const selected = selectedNo != null ? this.standards.getDefaultMachineryEnergy(selectedNo, dto.energyType) : null
+    const standard = selected?.machinery ?? null
+    const editableCustom = existing.isCustomMaterial && existing.standardMachineryNo == null
+    const energyType = (selected?.energyType ?? (editableCustom ? dto.energyType ?? existing.energyType : existing.energyType)) as ConstructionEnergyType
     const energy = CONSTRUCTION_ENERGY_TYPES[energyType]
-    const machineryName = existing.isCustomMaterial
-      ? (dto.machineryName ?? existing.machineryName)
-      : existing.machineryName
-    const energyPerShift = existing.isCustomMaterial
+    if (!energy) throw new BadRequestException('请选择有效的施工能源类型')
+    const machineryName = standard
+      ? `${standard.name} ${standard.spec}`.trim()
+      : editableCustom
+        ? (dto.machineryName ?? existing.machineryName)
+        : existing.machineryName
+    const energyPerShift = selected?.energyPerShift ?? (editableCustom
       ? (dto.energyPerShift ?? existing.energyPerShift)
-      : existing.energyPerShift
+      : existing.energyPerShift)
     const shiftCount = dto.shiftCount == null ? existing.shiftCount : Number(dto.shiftCount)
     const shiftUnitPrice =
       dto.shiftUnitPrice == null ? existing.shiftUnitPrice : Number(dto.shiftUnitPrice)
     const emissionFactor =
-      existing.isCustomMaterial && dto.energyType && dto.energyType !== existing.energyType
+      standard
         ? energy.emissionFactor
-        : existing.emissionFactor
+        : editableCustom && dto.energyType && dto.energyType !== existing.energyType
+          ? energy.emissionFactor
+          : existing.emissionFactor
     if (!machineryName.trim()) throw new BadRequestException('机械名称不能为空')
     const totalEnergy = constructionTotalEnergy(shiftCount, energyPerShift)
 
@@ -140,6 +165,8 @@ export class ConstructionRecordService {
       where: { id: recordId },
       data: {
         machineryName,
+        standardMachineryNo: standard?.standardNo ?? existing.standardMachineryNo,
+        standardSpecification: standard ? `${standard.specType} ${standard.spec}`.trim() : existing.standardSpecification,
         shiftCount,
         energyType,
         energyPerShift,

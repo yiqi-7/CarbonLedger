@@ -55,6 +55,15 @@ describe('旧版 Excel 导入规则', () => {
     expect(() => parseBuildMaterialWorkbook(workbook)).toThrow('回收系数无效')
   })
 
+  it('运输表：国标铁路等运输能源类型兼容', () => {
+    const workbook = new ExcelJS.Workbook()
+    const sheet = workbook.addWorksheet('运输记录清单')
+    sheet.addRow(['车辆名称', '运输货物', '运输量', '运距', '能源类型', '碳排放因子', '运输单价'])
+    sheet.addRow(['电力机车', '钢材', 10, 120, '电力', 0.01, 0])
+    sheet.addRow(['船运', '砂石', 12, 300, '其他', 0.05, 0])
+    expect(parseTransportWorkbook(workbook).records.map(record => record.energyType)).toEqual(['电力', '其他'])
+  })
+
   it('运输表：仅旧版必填列用于跳过判定，万元单价转元', async () => {
     const workbook = new ExcelJS.Workbook()
     const sheet = workbook.addWorksheet('运输记录清单')

@@ -1,7 +1,7 @@
 import type { ConstructionEnergyType, TransportEnergyType } from './types'
 
-/** 旧版运输能源类型列表（顺序与旧代码一致） */
-export const TRANSPORT_ENERGY_TYPES: readonly TransportEnergyType[] = ['柴油', '汽油']
+/** 运输能源类型（先保留旧顺序，再含国标铁路/水运等方式） */
+export const TRANSPORT_ENERGY_TYPES: readonly TransportEnergyType[] = ['柴油', '汽油', '电力', '内燃', '其他']
 
 /**
  * 旧版施工能源因子常量（硬编码沿用）：

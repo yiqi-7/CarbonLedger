@@ -205,6 +205,16 @@ describe('阶段汇总', () => {
     expect(summary.energyTotals['汽油'].share).toBeCloseTo(75)
   })
 
+  it('运输汇总：国标铁路及水运等能源类别也纳入汇总与占比', () => {
+    const summary = computeTransportSummary([
+      { energyType: '电力', emissionAmount: 0.2 },
+      { energyType: '其他', emissionAmount: 0.3 },
+    ] as TransportRecord[])
+    expect(summary.totalEmission).toBeCloseTo(0.5)
+    expect(summary.energyTotals['电力']).toEqual({ emissionAmount: 0.2, share: 40 })
+    expect(summary.energyTotals['其他']).toEqual({ emissionAmount: 0.3, share: 60 })
+  })
+
   it('施工汇总：仅统计机械名称非空的记录；能源因子均值', () => {
     const records = [
       { machineryName: '塔吊', shiftCount: 10, energyType: '电力', totalEnergy: 1000, emissionAmount: 581, totalPrice: 0.5 },

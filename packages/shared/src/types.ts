@@ -1,5 +1,5 @@
-/** 运输能源类型（旧版仅支持柴油、汽油） */
-export type TransportEnergyType = '柴油' | '汽油'
+/** 运输能源类型（含 GB/T 51366-2019 附录 E 运输方式） */
+export type TransportEnergyType = '柴油' | '汽油' | '电力' | '内燃' | '其他'
 
 /** 施工能源类型（旧版支持电力、柴油、汽油） */
 export type ConstructionEnergyType = '电力' | '柴油' | '汽油'

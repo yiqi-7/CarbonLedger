@@ -13,6 +13,7 @@ import { AnalysisModule } from './analysis/analysis.module'
 import { ImportExportModule } from './import-export/import-export.module'
 import { ReportsModule } from './reports/reports.module'
 import { AuditModule } from './audit/audit.module'
+import { StandardsModule } from './standards/standards.module'
 import { JwtAuthGuard } from './auth/jwt-auth.guard'
 
 @Module({
@@ -28,6 +29,7 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard'
     ImportExportModule,
     ReportsModule,
     VersionsModule,
+    StandardsModule,
   ],
   controllers: [HealthController],
   providers: [HealthService, { provide: APP_GUARD, useClass: JwtAuthGuard }],

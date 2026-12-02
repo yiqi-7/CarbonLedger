@@ -280,7 +280,7 @@ export function parseTransportWorkbook(workbook: ExcelJS.Workbook): {
     const unitPrice = Number(priceText)
     const transportUnitPrice = unitPrice * (unitPriceInTenThousands ? 10000 : 1)
     if (
-      (energyType !== '柴油' && energyType !== '汽油') ||
+      !['柴油', '汽油', '电力', '内燃', '其他'].includes(energyType) ||
       !Number.isFinite(quantity) || quantity <= 0 ||
       !Number.isFinite(distance) || distance <= 0 ||
       !Number.isFinite(emissionFactor) || emissionFactor <= 0 ||
@@ -294,7 +294,7 @@ export function parseTransportWorkbook(workbook: ExcelJS.Workbook): {
       transportedMaterial,
       transportQuantity: quantity,
       transportDistance: distance,
-      energyType,
+      energyType: energyType as TransportEnergyType,
       emissionFactor,
       transportUnitPrice,
     })

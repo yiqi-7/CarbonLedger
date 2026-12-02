@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsInt,
   MaxLength,
   Min,
 } from 'class-validator'
@@ -40,6 +41,18 @@ export class CreateProjectDto {
   modelImage?: string | null
 
   @IsOptional() @IsString() @MaxLength(200) modelImageName?: string
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) aboveGroundArea?: number
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) belowGroundArea?: number
+  @IsOptional() @IsString() @MaxLength(100) accountingPeriod?: string
+  @IsOptional() @IsString() @MaxLength(200) primaryEnergySystems?: string
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) gridEmissionFactor?: number | null
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1900) gridEmissionFactorYear?: number | null
+  @IsOptional() @IsString() @MaxLength(200) compilingOrganization?: string
+  @IsOptional() @IsString() @MaxLength(200) commissioningOrganization?: string
+  @IsOptional() @IsString() @MaxLength(120) reportNumber?: string
+  @IsOptional() @IsString() @MaxLength(40) reportBaselineStart?: string
+  @IsOptional() @IsString() @MaxLength(40) reportBaselineEnd?: string
+  @IsOptional() @IsString() @MaxLength(40) reportIssueDate?: string
 }
 
 export class UpdateProjectDto {
@@ -69,6 +82,18 @@ export class UpdateProjectDto {
 
   @IsOptional() @IsString() @MaxLength(200)
   modelImageName?: string
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) aboveGroundArea?: number
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) belowGroundArea?: number
+  @IsOptional() @IsString() @MaxLength(100) accountingPeriod?: string
+  @IsOptional() @IsString() @MaxLength(200) primaryEnergySystems?: string
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) gridEmissionFactor?: number | null
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1900) gridEmissionFactorYear?: number | null
+  @IsOptional() @IsString() @MaxLength(200) compilingOrganization?: string
+  @IsOptional() @IsString() @MaxLength(200) commissioningOrganization?: string
+  @IsOptional() @IsString() @MaxLength(120) reportNumber?: string
+  @IsOptional() @IsString() @MaxLength(40) reportBaselineStart?: string
+  @IsOptional() @IsString() @MaxLength(40) reportBaselineEnd?: string
+  @IsOptional() @IsString() @MaxLength(40) reportIssueDate?: string
 }
 
 export class BuildFactorDto {
@@ -81,9 +106,10 @@ export class BuildFactorDto {
 }
 
 export class TransportFactorDto {
-  @IsString() @IsNotEmpty() @MaxLength(120) vehicleName!: string
-  @IsString() @IsNotEmpty() energyType!: string
-  @Type(() => Number) @IsNumber() @Min(0.0000001) emissionFactor!: number
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(120) vehicleName?: string
+  @IsOptional() @IsString() @IsNotEmpty() energyType?: string
+  @IsOptional() @Type(() => Number) @IsInt() standardNo?: number
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0.0000001) emissionFactor?: number
 }
 
 export class SeedFactorsDto {

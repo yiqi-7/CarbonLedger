@@ -1,0 +1,114 @@
+[
+  {
+    "standardNo": 1,
+    "name": "轻型汽油货车运输（载重 2t）",
+    "energyType": "汽油",
+    "emissionFactorKgPerTonneKm": 0.334,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 2,
+    "name": "中型汽油货车运输（载重 8t）",
+    "energyType": "汽油",
+    "emissionFactorKgPerTonneKm": 0.115,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 3,
+    "name": "重型汽油货车运输（载重 10t）",
+    "energyType": "汽油",
+    "emissionFactorKgPerTonneKm": 0.104,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 4,
+    "name": "重型汽油货车运输（载重 18t）",
+    "energyType": "汽油",
+    "emissionFactorKgPerTonneKm": 0.104,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 5,
+    "name": "轻型柴油货车运输（载重 2t）",
+    "energyType": "柴油",
+    "emissionFactorKgPerTonneKm": 0.286,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 6,
+    "name": "中型柴油货车运输（载重 8t）",
+    "energyType": "柴油",
+    "emissionFactorKgPerTonneKm": 0.179,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 7,
+    "name": "重型柴油货车运输（载重 10t）",
+    "energyType": "柴油",
+    "emissionFactorKgPerTonneKm": 0.162,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 8,
+    "name": "重型柴油货车运输（载重 18t）",
+    "energyType": "柴油",
+    "emissionFactorKgPerTonneKm": 0.129,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 9,
+    "name": "重型柴油货车运输（载重 30t）",
+    "energyType": "柴油",
+    "emissionFactorKgPerTonneKm": 0.078,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 10,
+    "name": "重型柴油货车运输（载重 46t）",
+    "energyType": "柴油",
+    "emissionFactorKgPerTonneKm": 0.057,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 11,
+    "name": "电力机车运输",
+    "energyType": "电力",
+    "emissionFactorKgPerTonneKm": 0.01,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 12,
+    "name": "内燃机车运输",
+    "energyType": "内燃",
+    "emissionFactorKgPerTonneKm": 0.011,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 13,
+    "name": "铁路运输（中国市场平均）",
+    "energyType": "其他",
+    "emissionFactorKgPerTonneKm": 0.01,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 14,
+    "name": "液货船运输（载重 2000t）",
+    "energyType": "其他",
+    "emissionFactorKgPerTonneKm": 0.019,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 15,
+    "name": "干散货船运输（载重 2500t）",
+    "energyType": "其他",
+    "emissionFactorKgPerTonneKm": 0.015,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  },
+  {
+    "standardNo": 16,
+    "name": "集装箱船运输（载重 200TEU）",
+    "energyType": "其他",
+    "emissionFactorKgPerTonneKm": 0.012,
+    "source": "GB/T 51366-2019 附录E 表E.0.1"
+  }
+]

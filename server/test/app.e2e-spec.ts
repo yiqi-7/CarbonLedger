@@ -4,6 +4,7 @@ import { ValidationPipe, type INestApplication } from '@nestjs/common'
 import request from 'supertest'
 import ExcelJS from 'exceljs'
 import sharp from 'sharp'
+import AdmZip from 'adm-zip'
 import { AppModule } from '../src/app.module'
 
 /**
@@ -924,6 +925,128 @@ describe('CarbonLedger API (e2e)', () => {
     expect(successfulVersionLog.detail).toMatch(/^版本 v\d+$/)
     expect(Date.parse(successfulVersionLog.createdAt)).not.toBeNaN()
     expect(JSON.stringify(logs.body)).not.toMatch(/DujU83QQ5mX16WBwhoJt|Bearer|accessToken|password/i)
+  })
+
+  it('报告签署元数据可回读并进入版本和含图表的 Word，其他用户不能读写或导出', async () => {
+    const metadata = {
+      reportNumber: 'SIGNER-E2E-001',
+      compiler: '编制测试人',
+      reviewer: '审核测试人',
+      approver: '批准测试人',
+    }
+    await server()
+      .patch(`/api/projects/${projectId}/reports/metadata`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send(metadata)
+      .expect(200)
+    const saved = await server()
+      .get(`/api/projects/${projectId}/reports/metadata`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(200)
+    expect(saved.body).toMatchObject(metadata)
+
+    await server()
+      .get(`/api/projects/${projectId}/reports/metadata`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(403)
+    await server()
+      .patch(`/api/projects/${projectId}/reports/metadata`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .send({ compiler: '越权修改' })
+      .expect(403)
+    await server()
+      .get(`/api/projects/${projectId}/reports/current/word`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(403)
+
+    const version = await server()
+      .post(`/api/projects/${projectId}/versions`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(201)
+    const snapshot = await server()
+      .get(`/api/projects/${projectId}/versions/${version.body.id}`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(200)
+    expect(snapshot.body.project).toMatchObject({
+      reportCompiler: metadata.compiler,
+      reportReviewer: metadata.reviewer,
+      reportApprover: metadata.approver,
+    })
+
+    const word = await server()
+      .get(`/api/projects/${projectId}/reports/current/word`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .buffer(true)
+      .parse((response, callback) => {
+        const chunks: Buffer[] = []
+        response.on('data', (chunk: Buffer) => chunks.push(chunk))
+        response.on('end', () => callback(null, Buffer.concat(chunks)))
+      })
+      .expect(200)
+    expect(word.headers['content-type']).toContain('wordprocessingml.document')
+    const zip = new AdmZip(word.body as Buffer)
+    const document = zip.readAsText('word/document.xml')
+    for (const value of Object.values(metadata)) expect(document).toContain(value)
+    expect(document).not.toContain('越权修改')
+    expect(document).not.toContain('NaN')
+    expect(document.match(/<c:chart\s/g)).toHaveLength(2)
+    const relationships = zip.readAsText('word/_rels/document.xml.rels')
+    for (const number of [1, 2]) {
+      expect(relationships).toContain(`charts/chart${number}.xml`)
+      const chart = zip.readAsText(`word/charts/chart${number}.xml`)
+      expect(chart).toContain('<c:barChart>')
+      expect(chart).toContain('<c:ptCount val="4"/>')
+      expect(chart).not.toContain('NaN')
+    }
+    expect(zip.readAsText('word/charts/chart1.xml')).toContain('碳排放分析图')
+    expect(zip.readAsText('word/charts/chart2.xml')).toContain('成本分析图')
+  })
+
+  it('仅选择标准机械即可补全名称能源，标准运输排放符合手算', async () => {
+    const created = await server()
+      .post('/api/projects')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ projectName: '标准目录手算核验', buildingArea: 100 })
+      .expect(201)
+    const standardProjectId = created.body.id
+    try {
+      const machine = await server()
+        .post(`/api/projects/${standardProjectId}/construction-records`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ standardMachineryNo: 1, shiftCount: 2, shiftUnitPrice: 100 })
+        .expect(201)
+      expect(machine.body.machineryName).toContain('履带式推土机')
+      expect(machine.body).toMatchObject({
+        standardMachineryNo: 1,
+        energyType: '柴油',
+        energyPerShift: 56.5,
+        energyUnit: 'kg',
+      })
+      expect(machine.body.totalEnergy).toBeCloseTo(113)
+      expect(machine.body.emissionAmount).toBeCloseTo(113 * 2.632)
+      expect(machine.body.totalPrice).toBeCloseTo(0.02)
+
+      const transport = await server()
+        .post(`/api/projects/${standardProjectId}/transport-records`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ standardNo: 1, transportedMaterial: '混凝土', transportQuantity: 10, transportDistance: 40, transportUnitPrice: 5 })
+        .expect(201)
+      expect(transport.body).toMatchObject({ standardNo: 1, energyType: '汽油', emissionFactor: 0.334 })
+      expect(transport.body.emissionAmount).toBeCloseTo(0.1336)
+      expect(transport.body.transportTotalPrice).toBeCloseTo(0.02)
+      const analysis = await server()
+        .get(`/api/projects/${standardProjectId}/analysis`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(200)
+      expect(analysis.body.transport.totalEmission).toBeCloseTo(0.1336)
+      expect(analysis.body.construction.totalEmission).toBeCloseTo(113 * 2.632)
+      expect(analysis.body.emission.netEmission).toBeCloseTo(0.1336 + 113 * 2.632 / 1000)
+    } finally {
+      await server()
+        .delete(`/api/projects/${standardProjectId}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(200)
+    }
   })
 
   it('项目永久删除后不可再访问', async () => {

@@ -1,4 +1,5 @@
-import { Controller, Get, Param, ParseIntPipe, Res } from '@nestjs/common'
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Res } from '@nestjs/common'
+import { IsOptional, IsString, MaxLength } from 'class-validator'
 import type { Response } from 'express'
 import { ReportsService } from './reports.service'
 import { CurrentUser, type AuthUser } from '../auth/current-user.decorator'
@@ -11,9 +12,45 @@ function sendFile(response: Response, filename: string, contentType: string, byt
     .send(bytes)
 }
 
+class ReportMetadataDto {
+  @IsOptional() @IsString() @MaxLength(120) reportNumber?: string
+  @IsOptional() @IsString() @MaxLength(200) compilingOrganization?: string
+  @IsOptional() @IsString() @MaxLength(200) commissioningOrganization?: string
+  @IsOptional() @IsString() @MaxLength(40) baselineStart?: string
+  @IsOptional() @IsString() @MaxLength(40) baselineEnd?: string
+  @IsOptional() @IsString() @MaxLength(40) issueDate?: string
+  @IsOptional() @IsString() @MaxLength(120) compiler?: string
+  @IsOptional() @IsString() @MaxLength(120) reviewer?: string
+  @IsOptional() @IsString() @MaxLength(120) approver?: string
+}
+
 @Controller('projects/:projectId/reports')
 export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
+
+  @Get('metadata')
+  metadata(@CurrentUser() user: AuthUser, @Param('projectId', ParseIntPipe) projectId: number) {
+    return this.reports.getMetadata(projectId, user.userId)
+  }
+
+  @Patch('metadata')
+  updateMetadata(
+    @CurrentUser() user: AuthUser,
+    @Param('projectId', ParseIntPipe) projectId: number,
+    @Body() dto: ReportMetadataDto,
+  ) {
+    return this.reports.updateMetadata(projectId, user.userId, dto)
+  }
+
+  @Get('current/word')
+  async currentWord(
+    @CurrentUser() user: AuthUser,
+    @Param('projectId', ParseIntPipe) projectId: number,
+    @Res() response: Response,
+  ) {
+    const bytes = await this.reports.exportCurrentWord(projectId, user.userId)
+    sendFile(response, '建筑碳排放及成本计算分析报告.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', bytes)
+  }
 
   @Get('current/excel')
   async currentExcel(

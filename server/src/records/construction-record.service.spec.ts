@@ -4,6 +4,7 @@ import { ConstructionRecordService } from './construction-record.service'
 import type { RecordAccessService } from './record-access.service'
 import type { CreateConstructionRecordDto, UpdateConstructionRecordDto } from './records.dto'
 import type { ImportedConstructionRecordsInput } from './import-inputs'
+import { StandardsService } from '../standards/standards.service'
 
 const energyDefaults = {
   电力: { emissionFactor: 0.581, unit: 'kWh' },
@@ -18,6 +19,7 @@ describe('ConstructionRecordService', () => {
     const service = new ConstructionRecordService(
       { constructionRecord: { findMany, createMany } } as unknown as PrismaService,
       {} as RecordAccessService,
+      new StandardsService(),
     )
     const input = {
       records: [{ machineryName: '挖掘机', shiftCount: 3, energyType: '柴油', energyPerShift: 12,
@@ -43,6 +45,7 @@ describe('ConstructionRecordService', () => {
     const service = new ConstructionRecordService(
       { constructionRecord: { create } } as unknown as PrismaService,
       { assertOwner } as unknown as RecordAccessService,
+      new StandardsService(),
     )
 
     const dto = {
@@ -91,6 +94,7 @@ describe('ConstructionRecordService', () => {
     const service = new ConstructionRecordService(
       { constructionRecord: { findFirst, update } } as unknown as PrismaService,
       { assertOwner } as unknown as RecordAccessService,
+      new StandardsService(),
     )
     const dto = {
       machineryName: '应被忽略',
@@ -135,6 +139,7 @@ describe('ConstructionRecordService', () => {
     const service = new ConstructionRecordService(
       { constructionRecord: { findFirst, update } } as unknown as PrismaService,
       { assertOwner: vi.fn().mockResolvedValue(undefined) } as unknown as RecordAccessService,
+      new StandardsService(),
     )
 
     await service.updateConstructionRecord(7, 9, 13, {
@@ -157,4 +162,23 @@ describe('ConstructionRecordService', () => {
       }),
     })
   })
+  it('accepts a standard selector without custom fields and rejects incomplete custom records', async () => {
+    const standards = new StandardsService()
+    const item = standards.listMachinery().find(x => x.availableEnergyTypes.length > 0)!
+    const create = vi.fn().mockImplementation(({ data }) => Promise.resolve(data))
+    const service = new ConstructionRecordService({ constructionRecord: { create } } as unknown as PrismaService, { assertOwner: vi.fn() } as unknown as RecordAccessService, standards)
+    const dto = { standardMachineryNo: item.standardNo, shiftCount: 2, shiftUnitPrice: 1 }
+    await expect(service.createConstructionRecord(1, 1, dto)).resolves.toMatchObject({ standardMachineryNo: item.standardNo })
+    await expect(service.createConstructionRecord(1, 1, { shiftCount: 2, shiftUnitPrice: 1 })).rejects.toThrow()
+  })
+
+  it('validates energy changes against the existing standard machinery', async () => {
+    const standards = new StandardsService()
+    const item = standards.listMachinery().find(x => x.availableEnergyTypes.length > 0 && x.availableEnergyTypes.length < 3)!
+    const invalid = (['电力', '柴油', '汽油'] as const).find(x => !item.availableEnergyTypes.includes(x))!
+    const findFirst = vi.fn().mockResolvedValue({ standardMachineryNo: item.standardNo, isCustomMaterial: false })
+    const service = new ConstructionRecordService({ constructionRecord: { findFirst } } as unknown as PrismaService, { assertOwner: vi.fn() } as unknown as RecordAccessService, standards)
+    await expect(service.updateConstructionRecord(1, 1, 1, { energyType: invalid })).rejects.toThrow()
+  })
+
 })

@@ -12,10 +12,12 @@ import { AuditService } from '../audit/audit.service'
 import { LegacyConfigService } from './legacy-config.service'
 import { BuildFactorDto, CreateProjectDto, TransportFactorDto, UpdateProjectDto } from './project.dto'
 import type { TransportEnergyType } from '@carbonledger/shared'
+import { StandardsService } from '../standards/standards.service'
 
 @Injectable()
 export class ProjectsService implements OnModuleInit {
   private readonly logger = new Logger(ProjectsService.name)
+  private readonly standards = new StandardsService()
 
   constructor(
     private readonly prisma: PrismaService,
@@ -72,6 +74,18 @@ export class ProjectsService implements OnModuleInit {
         cityDistrict: dto.cityDistrict ?? '',
         address: dto.address ?? '',
         buildingArea: Number(dto.buildingArea),
+        aboveGroundArea: dto.aboveGroundArea ?? null,
+        belowGroundArea: dto.belowGroundArea ?? null,
+        accountingPeriod: dto.accountingPeriod ?? '',
+        primaryEnergySystems: dto.primaryEnergySystems ?? '',
+        gridEmissionFactor: dto.gridEmissionFactor ?? null,
+        gridEmissionFactorYear: dto.gridEmissionFactorYear ?? null,
+        compilingOrganization: dto.compilingOrganization ?? '',
+        commissioningOrganization: dto.commissioningOrganization ?? '',
+        reportNumber: dto.reportNumber ?? '',
+        reportBaselineStart: dto.reportBaselineStart ?? '',
+        reportBaselineEnd: dto.reportBaselineEnd ?? '',
+        reportIssueDate: dto.reportIssueDate ?? '',
         floorCount: dto.floorCount ?? '',
         buildingType: dto.buildingType ?? '',
         structureType: dto.structureType ?? '',
@@ -122,13 +136,16 @@ export class ProjectsService implements OnModuleInit {
   async update(projectId: number, userId: number, dto: UpdateProjectDto) {
     await this.assertOwner(projectId, userId)
     const data: Record<string, unknown> = {}
-    const textFields = ['projectName', 'province', 'cityDistrict', 'address', 'floorCount', 'buildingType', 'structureType', 'designLife', 'startDate', 'plannedCompletionDate', 'projectManager', 'accountingStandard'] as const
+    const textFields = ['projectName', 'province', 'cityDistrict', 'address', 'floorCount', 'buildingType', 'structureType', 'designLife', 'startDate', 'plannedCompletionDate', 'projectManager', 'accountingStandard', 'accountingPeriod', 'primaryEnergySystems', 'compilingOrganization', 'commissioningOrganization', 'reportNumber', 'reportBaselineStart', 'reportBaselineEnd', 'reportIssueDate'] as const
     for (const field of textFields) {
       if (dto[field] !== undefined) data[field] = dto[field]
     }
     if (dto.buildingArea !== undefined) {
       if (!(Number(dto.buildingArea) > 0)) throw new BadRequestException('建筑面积必须大于 0')
       data.buildingArea = Number(dto.buildingArea)
+    }
+    for (const field of ['aboveGroundArea', 'belowGroundArea', 'gridEmissionFactor', 'gridEmissionFactorYear'] as const) {
+      if (dto[field] !== undefined) data[field] = dto[field] === null ? null : Number(dto[field])
     }
     if (dto.modelImage !== undefined) data.modelImage = dto.modelImage
     if (dto.modelImageName !== undefined) data.modelImageName = dto.modelImageName
@@ -210,14 +227,8 @@ export class ProjectsService implements OnModuleInit {
 
   async createTransportFactor(projectId: number, userId: number, dto: TransportFactorDto) {
     await this.assertOwner(projectId, userId)
-    const energyType = this.assertEnergyType(dto.energyType)
     return this.prisma.transportFactorConfig.create({
-      data: {
-        projectId,
-        vehicleName: dto.vehicleName,
-        energyType,
-        emissionFactor: Number(dto.emissionFactor),
-      },
+      data: { projectId, ...this.resolveTransportFactor(dto) },
     })
   }
 
@@ -234,11 +245,7 @@ export class ProjectsService implements OnModuleInit {
     if (!existing) throw new NotFoundException('运输因子配置不存在')
     return this.prisma.transportFactorConfig.update({
       where: { id: factorId },
-      data: {
-        vehicleName: dto.vehicleName,
-        energyType: this.assertEnergyType(dto.energyType),
-        emissionFactor: Number(dto.emissionFactor),
-      },
+      data: this.resolveTransportFactor(dto),
     })
   }
 
@@ -286,10 +293,24 @@ export class ProjectsService implements OnModuleInit {
     }
   }
 
-  private assertEnergyType(value: string): TransportEnergyType {
-    if (value !== '柴油' && value !== '汽油') {
-      throw new BadRequestException('运输能源类型仅支持 柴油 / 汽油')
+  private resolveTransportFactor(dto: TransportFactorDto) {
+    if (dto.standardNo != null) {
+      const standard = this.standards.getTransportFactor(dto.standardNo)
+      return { vehicleName: standard.name, energyType: standard.energyType,
+        standardNo: standard.standardNo, source: standard.source,
+        emissionFactor: standard.emissionFactorKgPerTonneKm }
     }
-    return value
+    if (!dto.vehicleName?.trim() || !dto.energyType || dto.emissionFactor == null || !Number.isFinite(Number(dto.emissionFactor)) || Number(dto.emissionFactor) <= 0) {
+      throw new BadRequestException('自定义运输因子需要车辆名称、能源类型及正数因子')
+    }
+    return { vehicleName: dto.vehicleName.trim(), energyType: this.assertEnergyType(dto.energyType),
+      standardNo: null, source: 'CUSTOM', emissionFactor: Number(dto.emissionFactor) }
+  }
+
+  private assertEnergyType(value: string): TransportEnergyType {
+    if (!['柴油', '汽油', '电力', '内燃', '其他'].includes(value)) {
+      throw new BadRequestException('运输能源类型无效')
+    }
+    return value as TransportEnergyType
   }
 }

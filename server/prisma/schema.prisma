@@ -34,6 +34,21 @@ model Project {
   cityDistrict          String    @default("")
   address               String    @default("")
   buildingArea          Float
+  aboveGroundArea       Float?
+  belowGroundArea       Float?
+  accountingPeriod      String    @default("")
+  primaryEnergySystems  String    @default("")
+  gridEmissionFactor    Float?
+  gridEmissionFactorYear Int?
+  compilingOrganization String    @default("")
+  commissioningOrganization String @default("")
+  reportNumber          String    @default("")
+  reportBaselineStart   String    @default("")
+  reportBaselineEnd     String    @default("")
+  reportIssueDate       String    @default("")
+  reportCompiler        String    @default("")
+  reportReviewer        String    @default("")
+  reportApprover        String    @default("")
   floorCount            String    @default("")
   buildingType          String    @default("")
   structureType         String    @default("")
@@ -77,7 +92,9 @@ model TransportFactorConfig {
   projectId      Int
   project        Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   vehicleName    String
-  energyType     String // 柴油 | 汽油
+  energyType     String // 柴油 | 汽油 | 电力 | 内燃 | 其他
+  standardNo     Int?
+  source         String  @default("CUSTOM")
   emissionFactor Float
 
   @@index([projectId])
@@ -115,7 +132,9 @@ model TransportRecord {
   transportedMaterial String
   transportQuantity   Float
   transportDistance   Float
-  energyType          String // 柴油 | 汽油
+  energyType          String // 柴油 | 汽油 | 电力机车 | 内燃机车 | 其他
+  standardNo          Int?
+  factorUnit          String  @default("kgCO2e/(t·km)")
   emissionFactor      Float
   transportUnitPrice  Float
   isCustomMaterial    Boolean @default(false)
@@ -133,6 +152,8 @@ model ConstructionRecord {
   machineryName    String
   shiftCount       Int
   energyType       String // 电力 | 柴油 | 汽油
+  standardMachineryNo Int?
+  standardSpecification String @default("")
   energyPerShift   Float
   emissionFactor   Float
   shiftUnitPrice   Float

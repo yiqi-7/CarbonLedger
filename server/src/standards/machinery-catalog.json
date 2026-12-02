@@ -1,0 +1,1982 @@
+[
+  {
+    "standardNo": 1,
+    "name": "履带式推土机",
+    "specType": "功率",
+    "spec": "75kW",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 56.5
+    }
+  },
+  {
+    "standardNo": 2,
+    "name": "履带式推土机",
+    "specType": "功率",
+    "spec": "105kW",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 60.8
+    }
+  },
+  {
+    "standardNo": 3,
+    "name": "履带式推土机",
+    "specType": "功率",
+    "spec": "135kW",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 66.8
+    }
+  },
+  {
+    "standardNo": 4,
+    "name": "履带式单斗液压挖掘机",
+    "specType": "斗容量",
+    "spec": "0.6m³",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 33.68
+    }
+  },
+  {
+    "standardNo": 5,
+    "name": "履带式单斗液压挖掘机",
+    "specType": "斗容量",
+    "spec": "1m³",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 63.0
+    }
+  },
+  {
+    "standardNo": 6,
+    "name": "轮胎式装载机",
+    "specType": "斗容量",
+    "spec": "1m³",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 52.73
+    }
+  },
+  {
+    "standardNo": 7,
+    "name": "轮胎式装载机",
+    "specType": "斗容量",
+    "spec": "1.5m³",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 58.75
+    }
+  },
+  {
+    "standardNo": 8,
+    "name": "钢轮内燃压路机",
+    "specType": "工作质量",
+    "spec": "8t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 19.79
+    }
+  },
+  {
+    "standardNo": 9,
+    "name": "钢轮内燃压路机",
+    "specType": "工作质量",
+    "spec": "15t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 42.95
+    }
+  },
+  {
+    "standardNo": 10,
+    "name": "电动夯实机",
+    "specType": "夯击能量",
+    "spec": "250N·m",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 16.6
+    }
+  },
+  {
+    "standardNo": 11,
+    "name": "强夯机械",
+    "specType": "夯击能量",
+    "spec": "1200kN·m",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 32.75
+    }
+  },
+  {
+    "standardNo": 12,
+    "name": "强夯机械",
+    "specType": "夯击能量",
+    "spec": "2000kN·m",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 42.76
+    }
+  },
+  {
+    "standardNo": 13,
+    "name": "强夯机械",
+    "specType": "夯击能量",
+    "spec": "3000kN·m",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 55.27
+    }
+  },
+  {
+    "standardNo": 14,
+    "name": "强夯机械",
+    "specType": "夯击能量",
+    "spec": "4000kN·m",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 58.22
+    }
+  },
+  {
+    "standardNo": 15,
+    "name": "强夯机械",
+    "specType": "夯击能量",
+    "spec": "5000kN·m",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 81.44
+    }
+  },
+  {
+    "standardNo": 16,
+    "name": "锚杆钻孔机",
+    "specType": "锚杆直径",
+    "spec": "32mm",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 69.72
+    }
+  },
+  {
+    "standardNo": 17,
+    "name": "履带式柴油打桩机",
+    "specType": "冲击质量",
+    "spec": "2.5t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 44.37
+    }
+  },
+  {
+    "standardNo": 18,
+    "name": "履带式柴油打桩机",
+    "specType": "冲击质量",
+    "spec": "3.5t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 47.94
+    }
+  },
+  {
+    "standardNo": 19,
+    "name": "履带式柴油打桩机",
+    "specType": "冲击质量",
+    "spec": "5t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 53.93
+    }
+  },
+  {
+    "standardNo": 20,
+    "name": "履带式柴油打桩机",
+    "specType": "冲击质量",
+    "spec": "7t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 57.4
+    }
+  },
+  {
+    "standardNo": 21,
+    "name": "履带式柴油打桩机",
+    "specType": "冲击质量",
+    "spec": "8t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 59.14
+    }
+  },
+  {
+    "standardNo": 22,
+    "name": "轨道式柴油打桩机",
+    "specType": "冲击质量",
+    "spec": "3.5t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 56.9
+    }
+  },
+  {
+    "standardNo": 23,
+    "name": "轨道式柴油打桩机",
+    "specType": "冲击质量",
+    "spec": "4t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 61.7
+    }
+  },
+  {
+    "standardNo": 24,
+    "name": "步履式柴油打桩机",
+    "specType": "功率",
+    "spec": "60kW",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 336.87
+    }
+  },
+  {
+    "standardNo": 25,
+    "name": "振动沉拔桩机",
+    "specType": "激振力",
+    "spec": "300kN",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 17.43
+    }
+  },
+  {
+    "standardNo": 26,
+    "name": "振动沉拔桩机",
+    "specType": "激振力",
+    "spec": "400kN",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 24.9
+    }
+  },
+  {
+    "standardNo": 27,
+    "name": "静力压桩机",
+    "specType": "压力",
+    "spec": "900kN",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 91.81
+    }
+  },
+  {
+    "standardNo": 28,
+    "name": "静力压桩机",
+    "specType": "压力",
+    "spec": "2000kN",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 77.76
+    }
+  },
+  {
+    "standardNo": 29,
+    "name": "静力压桩机",
+    "specType": "压力",
+    "spec": "3000kN",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 85.26
+    }
+  },
+  {
+    "standardNo": 30,
+    "name": "静力压桩机",
+    "specType": "压力",
+    "spec": "4000kN",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 96.25
+    }
+  },
+  {
+    "standardNo": 31,
+    "name": "汽车式钻机",
+    "specType": "孔径",
+    "spec": "1000mm",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 48.8
+    }
+  },
+  {
+    "standardNo": 32,
+    "name": "回旋钻机",
+    "specType": "孔径",
+    "spec": "800mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 142.5
+    }
+  },
+  {
+    "standardNo": 33,
+    "name": "回旋钻机",
+    "specType": "孔径",
+    "spec": "1000mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 163.72
+    }
+  },
+  {
+    "standardNo": 34,
+    "name": "回旋钻机",
+    "specType": "孔径",
+    "spec": "1500mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 190.72
+    }
+  },
+  {
+    "standardNo": 35,
+    "name": "螺旋钻机",
+    "specType": "孔径",
+    "spec": "600mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 181.27
+    }
+  },
+  {
+    "standardNo": 36,
+    "name": "冲孔钻机",
+    "specType": "孔径",
+    "spec": "1000mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 40.0
+    }
+  },
+  {
+    "standardNo": 37,
+    "name": "履带式旋挖钻机",
+    "specType": "孔径",
+    "spec": "1000mm",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 146.56
+    }
+  },
+  {
+    "standardNo": 38,
+    "name": "履带式旋挖钻机",
+    "specType": "孔径",
+    "spec": "1500mm",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 164.32
+    }
+  },
+  {
+    "standardNo": 39,
+    "name": "履带式旋挖钻机",
+    "specType": "孔径",
+    "spec": "2000mm",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 172.32
+    }
+  },
+  {
+    "standardNo": 40,
+    "name": "三轴搅拌桩基",
+    "specType": "轴径",
+    "spec": "650mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 126.42
+    }
+  },
+  {
+    "standardNo": 41,
+    "name": "三轴搅拌桩基",
+    "specType": "轴径",
+    "spec": "850mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 156.42
+    }
+  },
+  {
+    "standardNo": 42,
+    "name": "电动灌浆机",
+    "specType": "",
+    "spec": "",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 16.2
+    }
+  },
+  {
+    "standardNo": 43,
+    "name": "履带式起重机",
+    "specType": "提升质量",
+    "spec": "5t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 18.42
+    }
+  },
+  {
+    "standardNo": 44,
+    "name": "履带式起重机",
+    "specType": "提升质量",
+    "spec": "10t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 23.56
+    }
+  },
+  {
+    "standardNo": 45,
+    "name": "履带式起重机",
+    "specType": "提升质量",
+    "spec": "15t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 29.52
+    }
+  },
+  {
+    "standardNo": 46,
+    "name": "履带式起重机",
+    "specType": "提升质量",
+    "spec": "20t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 30.75
+    }
+  },
+  {
+    "standardNo": 47,
+    "name": "履带式起重机",
+    "specType": "提升质量",
+    "spec": "25t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 36.98
+    }
+  },
+  {
+    "standardNo": 48,
+    "name": "履带式起重机",
+    "specType": "提升质量",
+    "spec": "30t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 41.61
+    }
+  },
+  {
+    "standardNo": 49,
+    "name": "履带式起重机",
+    "specType": "提升质量",
+    "spec": "40t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 42.46
+    }
+  },
+  {
+    "standardNo": 50,
+    "name": "履带式起重机",
+    "specType": "提升质量",
+    "spec": "50t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 44.03
+    }
+  },
+  {
+    "standardNo": 51,
+    "name": "履带式起重机",
+    "specType": "提升质量",
+    "spec": "60t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 47.17
+    }
+  },
+  {
+    "standardNo": 52,
+    "name": "轮胎式起重机",
+    "specType": "提升质量",
+    "spec": "25t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 46.26
+    }
+  },
+  {
+    "standardNo": 53,
+    "name": "轮胎式起重机",
+    "specType": "提升质量",
+    "spec": "40t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 62.76
+    }
+  },
+  {
+    "standardNo": 54,
+    "name": "轮胎式起重机",
+    "specType": "提升质量",
+    "spec": "50t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 64.76
+    }
+  },
+  {
+    "standardNo": 55,
+    "name": "汽车式起重机",
+    "specType": "提升质量",
+    "spec": "8t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 28.43
+    }
+  },
+  {
+    "standardNo": 56,
+    "name": "汽车式起重机",
+    "specType": "提升质量",
+    "spec": "12t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 30.55
+    }
+  },
+  {
+    "standardNo": 57,
+    "name": "汽车式起重机",
+    "specType": "提升质量",
+    "spec": "16t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 35.85
+    }
+  },
+  {
+    "standardNo": 58,
+    "name": "汽车式起重机",
+    "specType": "提升质量",
+    "spec": "20t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 38.41
+    }
+  },
+  {
+    "standardNo": 59,
+    "name": "汽车式起重机",
+    "specType": "提升质量",
+    "spec": "30t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 42.14
+    }
+  },
+  {
+    "standardNo": 60,
+    "name": "汽车式起重机",
+    "specType": "提升质量",
+    "spec": "40t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 48.52
+    }
+  },
+  {
+    "standardNo": 61,
+    "name": "叉式起重机",
+    "specType": "提升质量",
+    "spec": "3t",
+    "availableEnergyTypes": [
+      "汽油"
+    ],
+    "energyConsumption": {
+      "汽油": 26.46
+    }
+  },
+  {
+    "standardNo": 62,
+    "name": "自升式塔式起重机",
+    "specType": "提升质量",
+    "spec": "400t",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 164.31
+    }
+  },
+  {
+    "standardNo": 63,
+    "name": "自升式塔式起重机",
+    "specType": "提升质量",
+    "spec": "60t",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 166.29
+    }
+  },
+  {
+    "standardNo": 64,
+    "name": "自升式塔式起重机",
+    "specType": "提升质量",
+    "spec": "800t",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 169.16
+    }
+  },
+  {
+    "standardNo": 65,
+    "name": "自升式塔式起重机",
+    "specType": "提升质量",
+    "spec": "1000t",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 170.02
+    }
+  },
+  {
+    "standardNo": 66,
+    "name": "自升式塔式起重机",
+    "specType": "提升质量",
+    "spec": "2500t",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 266.04
+    }
+  },
+  {
+    "standardNo": 67,
+    "name": "自升式塔式起重机",
+    "specType": "提升质量",
+    "spec": "3000t",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 295.6
+    }
+  },
+  {
+    "standardNo": 68,
+    "name": "门式起重机",
+    "specType": "提升质量",
+    "spec": "10t",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 88.29
+    }
+  },
+  {
+    "standardNo": 69,
+    "name": "载重汽车",
+    "specType": "装载质量",
+    "spec": "4t",
+    "availableEnergyTypes": [
+      "汽油"
+    ],
+    "energyConsumption": {
+      "汽油": 25.48
+    }
+  },
+  {
+    "standardNo": 70,
+    "name": "载重汽车",
+    "specType": "装载质量",
+    "spec": "6t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 33.24
+    }
+  },
+  {
+    "standardNo": 71,
+    "name": "载重汽车",
+    "specType": "装载质量",
+    "spec": "8t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 35.49
+    }
+  },
+  {
+    "standardNo": 72,
+    "name": "载重汽车",
+    "specType": "装载质量",
+    "spec": "12t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 46.27
+    }
+  },
+  {
+    "standardNo": 73,
+    "name": "载重汽车",
+    "specType": "装载质量",
+    "spec": "15t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 56.74
+    }
+  },
+  {
+    "standardNo": 74,
+    "name": "载重汽车",
+    "specType": "装载质量",
+    "spec": "20t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 62.56
+    }
+  },
+  {
+    "standardNo": 75,
+    "name": "自卸汽车",
+    "specType": "装载质量",
+    "spec": "5t",
+    "availableEnergyTypes": [
+      "汽油"
+    ],
+    "energyConsumption": {
+      "汽油": 31.34
+    }
+  },
+  {
+    "standardNo": 76,
+    "name": "自卸汽车",
+    "specType": "装载质量",
+    "spec": "15t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 52.93
+    }
+  },
+  {
+    "standardNo": 77,
+    "name": "平板拖车组",
+    "specType": "装载质量",
+    "spec": "20t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 45.39
+    }
+  },
+  {
+    "standardNo": 78,
+    "name": "机动翻斗车",
+    "specType": "装载质量",
+    "spec": "1t",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 6.03
+    }
+  },
+  {
+    "standardNo": 79,
+    "name": "洒水车",
+    "specType": "灌容量",
+    "spec": "4000L",
+    "availableEnergyTypes": [
+      "汽油"
+    ],
+    "energyConsumption": {
+      "汽油": 30.21
+    }
+  },
+  {
+    "standardNo": 80,
+    "name": "泥浆罐车",
+    "specType": "灌容量",
+    "spec": "5000L",
+    "availableEnergyTypes": [
+      "汽油"
+    ],
+    "energyConsumption": {
+      "汽油": 31.57
+    }
+  },
+  {
+    "standardNo": 81,
+    "name": "电动单筒快速卷扬机",
+    "specType": "牵引力",
+    "spec": "10kN",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 32.9
+    }
+  },
+  {
+    "standardNo": 82,
+    "name": "电动单筒慢速卷扬机",
+    "specType": "牵引力",
+    "spec": "10kN",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 126.0
+    }
+  },
+  {
+    "standardNo": 83,
+    "name": "电动单筒慢速卷扬机",
+    "specType": "牵引力",
+    "spec": "30kN",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 28.76
+    }
+  },
+  {
+    "standardNo": 84,
+    "name": "单笼施工电梯",
+    "specType": "提升质量1t、提升高度",
+    "spec": "75m",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 42.32
+    }
+  },
+  {
+    "standardNo": 85,
+    "name": "单笼施工电梯",
+    "specType": "提升质量1t、提升高度",
+    "spec": "100m",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 45.66
+    }
+  },
+  {
+    "standardNo": 86,
+    "name": "双笼施工电梯",
+    "specType": "提升质量2t、提升高度",
+    "spec": "100m",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 81.86
+    }
+  },
+  {
+    "standardNo": 87,
+    "name": "双笼施工电梯",
+    "specType": "提升质量2t、提升高度",
+    "spec": "200m",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 159.94
+    }
+  },
+  {
+    "standardNo": 88,
+    "name": "平台作业升降车",
+    "specType": "提升高度",
+    "spec": "20m",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 48.25
+    }
+  },
+  {
+    "standardNo": 89,
+    "name": "涡浆式混凝土搅拌机",
+    "specType": "出料容量",
+    "spec": "250L",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 34.1
+    }
+  },
+  {
+    "standardNo": 90,
+    "name": "涡浆式混凝土搅拌机",
+    "specType": "出料容量",
+    "spec": "500L",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 107.71
+    }
+  },
+  {
+    "standardNo": 91,
+    "name": "双锥反转出料混凝土搅拌机",
+    "specType": "出料容量",
+    "spec": "500L",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 55.04
+    }
+  },
+  {
+    "standardNo": 92,
+    "name": "混凝土输送泵",
+    "specType": "输送量",
+    "spec": "45m³/h",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 243.46
+    }
+  },
+  {
+    "standardNo": 93,
+    "name": "混凝土输送泵",
+    "specType": "输送量",
+    "spec": "75m³/h",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 367.96
+    }
+  },
+  {
+    "standardNo": 94,
+    "name": "混凝土湿喷机",
+    "specType": "生产率",
+    "spec": "5m³/h",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 15.4
+    }
+  },
+  {
+    "standardNo": 95,
+    "name": "灰浆搅拌机",
+    "specType": "拌筒容量",
+    "spec": "200L",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 8.61
+    }
+  },
+  {
+    "standardNo": 96,
+    "name": "干混砂浆罐式搅拌机",
+    "specType": "公称储量",
+    "spec": "20000L",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 28.51
+    }
+  },
+  {
+    "standardNo": 97,
+    "name": "挤压式灰浆输送泵",
+    "specType": "输送量",
+    "spec": "3m³/h",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 23.7
+    }
+  },
+  {
+    "standardNo": 98,
+    "name": "偏心振动筛",
+    "specType": "生产率",
+    "spec": "16m³/h",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 28.6
+    }
+  },
+  {
+    "standardNo": 99,
+    "name": "混凝土抹平机",
+    "specType": "功率",
+    "spec": "5.5kW",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 23.14
+    }
+  },
+  {
+    "standardNo": 100,
+    "name": "钢筋切断机",
+    "specType": "直径",
+    "spec": "40mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 32.1
+    }
+  },
+  {
+    "standardNo": 101,
+    "name": "钢筋弯曲机",
+    "specType": "直径",
+    "spec": "40mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 12.8
+    }
+  },
+  {
+    "standardNo": 102,
+    "name": "预应力钢筋拉伸机",
+    "specType": "拉伸力",
+    "spec": "650kN",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 17.25
+    }
+  },
+  {
+    "standardNo": 103,
+    "name": "预应力钢筋拉伸机",
+    "specType": "拉伸力",
+    "spec": "900kN",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 29.16
+    }
+  },
+  {
+    "standardNo": 104,
+    "name": "木工圆锯机",
+    "specType": "直径",
+    "spec": "500mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 24.0
+    }
+  },
+  {
+    "standardNo": 105,
+    "name": "木工平刨床",
+    "specType": "刨削宽度",
+    "spec": "500mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 12.9
+    }
+  },
+  {
+    "standardNo": 106,
+    "name": "木工三面压刨床",
+    "specType": "刨削宽度",
+    "spec": "400mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 52.4
+    }
+  },
+  {
+    "standardNo": 107,
+    "name": "木工榫机",
+    "specType": "榫头长度",
+    "spec": "160mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 27.0
+    }
+  },
+  {
+    "standardNo": 108,
+    "name": "木工打眼机",
+    "specType": "榫槽宽度",
+    "spec": "",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 4.7
+    }
+  },
+  {
+    "standardNo": 109,
+    "name": "普通车床",
+    "specType": "工件直径×工件长度",
+    "spec": "400mm×2000mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 22.77
+    }
+  },
+  {
+    "standardNo": 110,
+    "name": "摇臂钻床",
+    "specType": "钻孔直径",
+    "spec": "50mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 9.87
+    }
+  },
+  {
+    "standardNo": 111,
+    "name": "摇臂钻床",
+    "specType": "钻孔直径",
+    "spec": "63mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 17.07
+    }
+  },
+  {
+    "standardNo": 112,
+    "name": "锥形螺纹车丝机",
+    "specType": "直径",
+    "spec": "45mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 9.24
+    }
+  },
+  {
+    "standardNo": 113,
+    "name": "螺栓套丝机",
+    "specType": "直径mm",
+    "spec": "—",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 25.0
+    }
+  },
+  {
+    "standardNo": 114,
+    "name": "板料校平机",
+    "specType": "厚度×宽度",
+    "spec": "16mm×2000mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 120.6
+    }
+  },
+  {
+    "standardNo": 115,
+    "name": "刨边机",
+    "specType": "加工长度",
+    "spec": "12000mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 75.9
+    }
+  },
+  {
+    "standardNo": 116,
+    "name": "半自动切割机",
+    "specType": "厚度",
+    "spec": "100mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 98.0
+    }
+  },
+  {
+    "standardNo": 117,
+    "name": "自动仿形切割机",
+    "specType": "厚度",
+    "spec": "60mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 59.35
+    }
+  },
+  {
+    "standardNo": 118,
+    "name": "管子切断机",
+    "specType": "管径",
+    "spec": "150mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 12.9
+    }
+  },
+  {
+    "standardNo": 119,
+    "name": "管子切断机",
+    "specType": "管径",
+    "spec": "250mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 22.5
+    }
+  },
+  {
+    "standardNo": 120,
+    "name": "型钢剪断机",
+    "specType": "剪断宽度",
+    "spec": "500mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 53.2
+    }
+  },
+  {
+    "standardNo": 121,
+    "name": "型钢矫正机",
+    "specType": "厚度×宽度",
+    "spec": "60mm×800mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 64.2
+    }
+  },
+  {
+    "standardNo": 122,
+    "name": "电动弯管机",
+    "specType": "管径",
+    "spec": "108mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 32.1
+    }
+  },
+  {
+    "standardNo": 123,
+    "name": "液压弯管机",
+    "specType": "管径",
+    "spec": "60mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 27.0
+    }
+  },
+  {
+    "standardNo": 124,
+    "name": "空气锤",
+    "specType": "锤体质量",
+    "spec": "75kg",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 24.2
+    }
+  },
+  {
+    "standardNo": 125,
+    "name": "摩擦压力机",
+    "specType": "压力",
+    "spec": "3000kN",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 96.5
+    }
+  },
+  {
+    "standardNo": 126,
+    "name": "开式可倾压力机",
+    "specType": "压力",
+    "spec": "1250kN",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 35.0
+    }
+  },
+  {
+    "standardNo": 127,
+    "name": "钢筋挤压连接机",
+    "specType": "直径",
+    "spec": "—",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 15.94
+    }
+  },
+  {
+    "standardNo": 128,
+    "name": "电动修钎机",
+    "specType": "—",
+    "spec": "—",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 100.8
+    }
+  },
+  {
+    "standardNo": 129,
+    "name": "岩石切割机",
+    "specType": "功率",
+    "spec": "3kW",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 11.28
+    }
+  },
+  {
+    "standardNo": 130,
+    "name": "平面水磨机",
+    "specType": "功率",
+    "spec": "3kW",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 14.0
+    }
+  },
+  {
+    "standardNo": 131,
+    "name": "喷砂除锈机",
+    "specType": "能力",
+    "spec": "3m³/min",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 28.41
+    }
+  },
+  {
+    "standardNo": 132,
+    "name": "抛丸除锈机",
+    "specType": "直径",
+    "spec": "219mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 34.26
+    }
+  },
+  {
+    "standardNo": 133,
+    "name": "内燃单级离心清水泵",
+    "specType": "出口直径",
+    "spec": "50mm",
+    "availableEnergyTypes": [
+      "汽油"
+    ],
+    "energyConsumption": {
+      "汽油": 3.36
+    }
+  },
+  {
+    "standardNo": 134,
+    "name": "电动多级离心清水泵",
+    "specType": "出口直径、扬程",
+    "spec": "100mm、120m以下",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 180.4
+    }
+  },
+  {
+    "standardNo": 135,
+    "name": "电动多级离心清水泵",
+    "specType": "出口直径、扬程",
+    "spec": "150mm、180m以下",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 302.6
+    }
+  },
+  {
+    "standardNo": 136,
+    "name": "电动多级离心清水泵",
+    "specType": "出口直径、扬程",
+    "spec": "200mm、280m以下",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 354.78
+    }
+  },
+  {
+    "standardNo": 137,
+    "name": "泥浆泵",
+    "specType": "出口直径",
+    "spec": "50mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 40.9
+    }
+  },
+  {
+    "standardNo": 138,
+    "name": "泥浆泵",
+    "specType": "出口直径",
+    "spec": "100mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 234.6
+    }
+  },
+  {
+    "standardNo": 139,
+    "name": "潜水泵",
+    "specType": "出口直径",
+    "spec": "50mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 20.0
+    }
+  },
+  {
+    "standardNo": 140,
+    "name": "潜水泵",
+    "specType": "出口直径",
+    "spec": "100mm",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 25.0
+    }
+  },
+  {
+    "standardNo": 141,
+    "name": "高压油泵",
+    "specType": "压力",
+    "spec": "80MPa",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 209.67
+    }
+  },
+  {
+    "standardNo": 142,
+    "name": "交流弧焊机",
+    "specType": "容量",
+    "spec": "21kV·A",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 60.27
+    }
+  },
+  {
+    "standardNo": 143,
+    "name": "交流弧焊机",
+    "specType": "容量",
+    "spec": "32kV·A",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 96.53
+    }
+  },
+  {
+    "standardNo": 144,
+    "name": "交流弧焊机",
+    "specType": "容量",
+    "spec": "40kV·A",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 132.23
+    }
+  },
+  {
+    "standardNo": 145,
+    "name": "点焊机",
+    "specType": "容量",
+    "spec": "75kV·A",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 154.63
+    }
+  },
+  {
+    "standardNo": 146,
+    "name": "对焊机",
+    "specType": "容量",
+    "spec": "75kV·A",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 122.0
+    }
+  },
+  {
+    "standardNo": 147,
+    "name": "氩弧焊机",
+    "specType": "电流",
+    "spec": "500A",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 70.7
+    }
+  },
+  {
+    "standardNo": 148,
+    "name": "二氧化碳气体保护焊机",
+    "specType": "电流",
+    "spec": "250A",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 24.5
+    }
+  },
+  {
+    "standardNo": 149,
+    "name": "电渣焊机",
+    "specType": "电流",
+    "spec": "1000A",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 147.0
+    }
+  },
+  {
+    "standardNo": 150,
+    "name": "电焊条烘干箱",
+    "specType": "容量",
+    "spec": "45×35×45(cm³)",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 6.7
+    }
+  },
+  {
+    "standardNo": 151,
+    "name": "电动空气压缩机",
+    "specType": "排气量",
+    "spec": "0.3m³/min",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 16.1
+    }
+  },
+  {
+    "standardNo": 152,
+    "name": "电动空气压缩机",
+    "specType": "排气量",
+    "spec": "0.6m³/min",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 24.2
+    }
+  },
+  {
+    "standardNo": 153,
+    "name": "电动空气压缩机",
+    "specType": "排气量",
+    "spec": "1m³/min",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 40.3
+    }
+  },
+  {
+    "standardNo": 154,
+    "name": "电动空气压缩机",
+    "specType": "排气量",
+    "spec": "3m³/min",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 107.5
+    }
+  },
+  {
+    "standardNo": 155,
+    "name": "电动空气压缩机",
+    "specType": "排气量",
+    "spec": "6m³/min",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 215.0
+    }
+  },
+  {
+    "standardNo": 156,
+    "name": "电动空气压缩机",
+    "specType": "排气量",
+    "spec": "9m³/min",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 350.0
+    }
+  },
+  {
+    "standardNo": 157,
+    "name": "电动空气压缩机",
+    "specType": "排气量",
+    "spec": "10m³/min",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 403.2
+    }
+  },
+  {
+    "standardNo": 158,
+    "name": "导杆式液压抓斗成槽机",
+    "specType": "—",
+    "spec": "—",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 163.39
+    }
+  },
+  {
+    "standardNo": 159,
+    "name": "超声波侧壁机",
+    "specType": "—",
+    "spec": "—",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 36.85
+    }
+  },
+  {
+    "standardNo": 160,
+    "name": "泥浆制作循环设备",
+    "specType": "—",
+    "spec": "—",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 503.9
+    }
+  },
+  {
+    "standardNo": 161,
+    "name": "锁扣管顶升机",
+    "specType": "—",
+    "spec": "—",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 64.0
+    }
+  },
+  {
+    "standardNo": 162,
+    "name": "工程地质液压钻机",
+    "specType": "—",
+    "spec": "—",
+    "availableEnergyTypes": [
+      "柴油"
+    ],
+    "energyConsumption": {
+      "柴油": 30.8
+    }
+  },
+  {
+    "standardNo": 163,
+    "name": "轴流通风机",
+    "specType": "功率",
+    "spec": "7.5kW",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 40.3
+    }
+  },
+  {
+    "standardNo": 164,
+    "name": "吹风机",
+    "specType": "能力",
+    "spec": "4m³/min",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 6.98
+    }
+  },
+  {
+    "standardNo": 165,
+    "name": "井点降水钻机",
+    "specType": "—",
+    "spec": "—",
+    "availableEnergyTypes": [
+      "电力"
+    ],
+    "energyConsumption": {
+      "电力": 5.7
+    }
+  }
+]

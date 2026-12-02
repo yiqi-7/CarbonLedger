@@ -12,7 +12,7 @@ export default function setup(): void {
     ['prisma', 'db', 'push', '--skip-generate', '--force-reset'],
     {
       cwd: process.cwd(),
-      env: { ...process.env, DATABASE_URL: 'file:./test.db' },
+      env: { ...process.env, DATABASE_URL: `file:${dbPath.replace(/\\/g, '/')}` },
       stdio: 'inherit',
       shell: process.platform === 'win32',
     },

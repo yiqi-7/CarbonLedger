@@ -7,6 +7,7 @@ import type { CalcVersionSnapshot } from '@carbonledger/shared'
 import { parseSnapshotOrThrow } from '../versions/snapshot'
 import { ExcelReportRenderer } from './excel-report.renderer'
 import { PdfReportRenderer } from './pdf-report.renderer'
+import { WordReportRenderer, type WordReportMetadata } from './word-report.renderer'
 
 @Injectable()
 export class ReportsService {
@@ -17,6 +18,7 @@ export class ReportsService {
     private readonly audit: AuditService,
     private readonly excelRenderer: ExcelReportRenderer,
     private readonly pdfRenderer: PdfReportRenderer,
+    private readonly wordRenderer: WordReportRenderer,
   ) {}
 
   async getSnapshot(projectId: number, userId: number, versionId: number): Promise<CalcVersionSnapshot> {
@@ -41,6 +43,53 @@ export class ReportsService {
       recyclingRecords: bundle.recyclingRecords,
       summary: bundle.summary,
     }
+  }
+
+  async getMetadata(projectId: number, userId: number) {
+    await this.projects.assertOwner(projectId, userId)
+    const project = await this.prisma.project.findUnique({ where: { id: projectId } })
+    if (!project) throw new NotFoundException('项目不存在')
+    return {
+      reportNumber: project.reportNumber || `GB/T51366-2019-${project.projectName}`,
+      compilingOrganization: project.compilingOrganization,
+      commissioningOrganization: project.commissioningOrganization,
+      baselineStart: project.reportBaselineStart || project.startDate,
+      baselineEnd: project.reportBaselineEnd || project.plannedCompletionDate,
+      issueDate: project.reportIssueDate,
+      compiler: project.reportCompiler,
+      reviewer: project.reportReviewer,
+      approver: project.reportApprover,
+    }
+  }
+
+  async updateMetadata(projectId: number, userId: number, dto: Partial<WordReportMetadata>) {
+    await this.projects.assertOwner(projectId, userId)
+    const updated = await this.prisma.project.update({
+      where: { id: projectId },
+      data: {
+        ...(dto.reportNumber !== undefined ? { reportNumber: dto.reportNumber } : {}),
+        ...(dto.compilingOrganization !== undefined ? { compilingOrganization: dto.compilingOrganization } : {}),
+        ...(dto.commissioningOrganization !== undefined ? { commissioningOrganization: dto.commissioningOrganization } : {}),
+        ...(dto.baselineStart !== undefined ? { reportBaselineStart: dto.baselineStart } : {}),
+        ...(dto.baselineEnd !== undefined ? { reportBaselineEnd: dto.baselineEnd } : {}),
+        ...(dto.issueDate !== undefined ? { reportIssueDate: dto.issueDate } : {}),
+        ...(dto.compiler !== undefined ? { reportCompiler: dto.compiler } : {}),
+        ...(dto.reviewer !== undefined ? { reportReviewer: dto.reviewer } : {}),
+        ...(dto.approver !== undefined ? { reportApprover: dto.approver } : {}),
+      },
+    })
+    await this.audit.record(userId, 'REPORT_METADATA_UPDATED', 'PROJECT', String(projectId), updated.reportNumber)
+    return this.getMetadata(projectId, userId)
+  }
+
+  async exportCurrentWord(projectId: number, userId: number): Promise<Buffer> {
+    const [snapshot, metadata] = await Promise.all([
+      this.currentSnapshot(projectId, userId),
+      this.getMetadata(projectId, userId),
+    ])
+    const bytes = await this.wordRenderer.render(snapshot, metadata)
+    await this.audit.record(userId, 'REPORT_EXPORTED', 'PROJECT', String(projectId), '当前核算 Word')
+    return bytes
   }
 
   async exportCurrentExcel(projectId: number, userId: number): Promise<Buffer> {
