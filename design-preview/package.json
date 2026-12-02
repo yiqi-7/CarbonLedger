@@ -1,0 +1,9 @@
+{
+  "name": "carbon-ledger-design-preview",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {"dev": "vite --host 127.0.0.1", "build": "vite build"},
+  "dependencies": {"@vitejs/plugin-vue": "latest", "vite": "latest", "vue": "latest", "lucide-vue-next": "latest"},
+  "devDependencies": {}
+}
