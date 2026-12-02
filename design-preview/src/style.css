@@ -442,7 +442,7 @@ tbody tr:hover { background: #fafcfe; }
 }
 .auth-aside > * { position: relative; z-index: 1; }
 .auth-brand { display: flex; align-items: center; gap: 12px; color: #fff; font-size: 26px; font-weight: 750; }
-.auth-aside-body { max-width: 480px; }
+.auth-aside-body { max-width: 480px; margin: auto 0; }
 .auth-aside .auth-eyebrow { color: #8fd8c3; font-size: 13px; letter-spacing: 1.4px; margin-bottom: 18px; }
 .auth-aside h2 { font-size: 38px; line-height: 1.45; color: #fff; letter-spacing: -.5px; }
 .auth-aside-body > p { margin-top: 18px; max-width: 430px; color: #a9bfd6; font-size: 15px; line-height: 1.95; }
@@ -1541,3 +1541,32 @@ tbody tr:hover { background: #fafcfe; }
 /* 标签带固定高度，任何标签都不会侵入绘图区 */
 .sc-plot-area { padding-bottom: 36px; }
 .sc-gridlines { inset: 0 0 36px 0; }
+
+/* ================= 左侧栏收起 / 展开 ================= */
+.sidebar { transition: width .22s ease, flex-basis .22s ease, padding .22s ease; }
+.sidebar-toggle {
+  position: fixed; left: 213px; top: 42%; z-index: 20;
+  width: 22px; height: 38px; display: grid; place-items: center;
+  margin: 0; padding: 0; cursor: pointer;
+  border: 1px solid #2b3c53; border-radius: 7px;
+  background: #0f2036; color: #9fb2c9;
+  box-shadow: 0 4px 12px #040c1999;
+  transition: left .22s ease, background-color .18s ease, color .18s ease, border-color .18s ease;
+}
+.sidebar-toggle:hover { background: #1b3049; color: #fff; border-color: #3a5473; }
+.sidebar.sidebar-collapsed { width: 0; flex-basis: 0; padding: 0; border-right: 0; overflow: visible; }
+/* 收起后隐藏内部元素，避免键盘 Tab 聚焦到看不见的导航项（按钮本身不在列表内，保持可点） */
+.sidebar.sidebar-collapsed .brand,
+.sidebar.sidebar-collapsed .project-chip,
+.sidebar.sidebar-collapsed .sidebar-back,
+.sidebar.sidebar-collapsed .nav-label,
+.sidebar.sidebar-collapsed .nav-item,
+.sidebar.sidebar-collapsed .stage-nav,
+.sidebar.sidebar-collapsed .side-rule,
+.sidebar.sidebar-collapsed .side-bottom { visibility: hidden; }
+/* 收起后按钮贴最左侧，只保留右侧圆角，像贴在屏幕边缘的小拉手 */
+.sidebar-collapsed .sidebar-toggle { left: 0; border-left: 0; border-radius: 0 7px 7px 0; }
+@media (max-width: 860px) {
+  .sidebar.sidebar-collapsed { width: 224px; flex-basis: 224px; padding: 28px 16px 22px; }
+  .sidebar-toggle { display: none; }
+}
