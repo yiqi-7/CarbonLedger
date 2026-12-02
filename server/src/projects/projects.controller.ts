@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common'
 import { ProjectsService } from './projects.service'
 import { BuildFactorDto, CreateProjectDto, SeedFactorsDto, UpdateProjectDto, TransportFactorDto } from './project.dto'
+import { UpdateProjectWorkflowDto } from './workflow.dto'
 import { CurrentUser, type AuthUser } from '../auth/current-user.decorator'
 import { FileInterceptor } from '@nestjs/platform-express'
 import { UploadedFile, UseInterceptors } from '@nestjs/common'
@@ -30,9 +31,34 @@ export class ProjectsController {
     return this.projectsService.create(user.userId, dto)
   }
 
+  @Get('dashboard')
+  async dashboard(@CurrentUser() user: AuthUser) {
+    const projects = await this.projectsService.list(user.userId)
+    return {
+      projectCount: projects.length,
+      totalBuildingArea: projects.reduce((sum, project) => sum + project.buildingArea, 0),
+      recordCount: projects.reduce((sum, project) => sum + project.recordCount, 0),
+      statusCounts: {
+        ACCOUNTING: projects.filter(project => project.workflowStatus === 'ACCOUNTING').length,
+        IN_REVIEW: projects.filter(project => project.workflowStatus === 'IN_REVIEW').length,
+        ARCHIVED: projects.filter(project => project.workflowStatus === 'ARCHIVED').length,
+      },
+      recentProjects: projects.slice(0, 6),
+    }
+  }
+
   @Get(':id')
   detail(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
     return this.projectsService.detail(id, user.userId)
+  }
+
+  @Patch(':id/workflow-status')
+  updateWorkflowStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateProjectWorkflowDto,
+  ) {
+    return this.projectsService.updateWorkflowStatus(id, user.userId, dto.status)
   }
 
   @Patch(':id')

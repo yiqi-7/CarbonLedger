@@ -6,6 +6,15 @@ import { CurrentUser, type AuthUser } from '../auth/current-user.decorator'
 export class AnalysisController {
   constructor(private readonly analysis: AnalysisService) {}
 
+  /** 工作台一次加载项目、因子、四阶段记录与权威汇总。 */
+  @Get('workspace')
+  workspace(
+    @CurrentUser() user: AuthUser,
+    @Param('projectId', ParseIntPipe) projectId: number,
+  ) {
+    return this.analysis.buildBundle(projectId, user.userId)
+  }
+
   /** 项目全量汇总（碳排分析 + 成本分析，旧版口径） */
   @Get()
   async summary(

@@ -32,7 +32,7 @@ export class AnalysisDataLoader {
   ) {}
 
   async load(projectId: number, userId: number): Promise<AnalysisData> {
-    await this.projects.assertOwner(projectId, userId)
+    await this.projects.assertCanRead(projectId, userId)
     const project = await this.prisma.project.findUnique({ where: { id: projectId } })
     if (!project) throw new NotFoundException('项目不存在')
 
@@ -79,6 +79,7 @@ export class AnalysisDataLoader {
         reportCompiler: project.reportCompiler,
         reportReviewer: project.reportReviewer,
         reportApprover: project.reportApprover,
+        outputValueWanYuan: project.outputValueWanYuan,
       },
       factors: {
         build: buildFactors as unknown as BuildFactorConfig[],

@@ -6,6 +6,7 @@ import { HealthController } from './health/health.controller'
 import { HealthService } from './health/health.service'
 import { AuthModule } from './auth/auth.module'
 import { UsersModule } from './users/users.module'
+import { NotificationsModule } from './notifications/notifications.module'
 import { ProjectsModule } from './projects/projects.module'
 import { RecordsModule } from './records/records.module'
 import { VersionsModule } from './versions/versions.module'
@@ -23,6 +24,7 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard'
     AuditModule,
     AuthModule,
     UsersModule,
+    NotificationsModule,
     ProjectsModule,
     RecordsModule,
     AnalysisModule,

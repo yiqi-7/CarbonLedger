@@ -16,6 +16,10 @@ model User {
   username     String   @unique
   passwordHash String
   remark       String   @default("")
+  displayName  String   @default("")
+  organization String   @default("")
+  applicationReason String @default("")
+  lastLoginAt  DateTime?
   role         String   @default("USER") // ADMIN | USER
   status       String   @default("PENDING") // PENDING | APPROVED | REJECTED
   createdAt    DateTime @default(now())
@@ -23,6 +27,22 @@ model User {
   projects     Project[]
   versions     CalcVersion[]
   auditLogs    AuditLog[]
+  projectMemberships ProjectMember[]
+  notifications Notification[]
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  content   String
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
 
 model Project {
@@ -37,6 +57,8 @@ model Project {
   aboveGroundArea       Float?
   belowGroundArea       Float?
   accountingPeriod      String    @default("")
+  workflowStatus        String    @default("ACCOUNTING") // ACCOUNTING | IN_REVIEW | ARCHIVED
+  outputValueWanYuan     Float?
   primaryEnergySystems  String    @default("")
   gridEmissionFactor    Float?
   gridEmissionFactorYear Int?
@@ -69,6 +91,21 @@ model Project {
   constructionRecords    ConstructionRecord[]
   recyclingRecords       RecyclingRecord[]
   versions               CalcVersion[]
+  members                ProjectMember[]
+}
+
+model ProjectMember {
+  id        Int      @id @default(autoincrement())
+  projectId Int
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   // EDITOR | VIEWER; validated by the API
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, userId])
+  @@index([userId])
 }
 
 // 项目级建材因子配置（旧“建筑碳排配置”的项目级化）
@@ -105,6 +142,8 @@ model BuildMaterial {
   projectId                           Int
   project                             Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   materialName                        String
+  dataSource                          String  @default("")
+  reviewStatus                        String  @default("DRAFT") // DRAFT | PENDING_REVIEW | VERIFIED
   type                                String
   quantity                            Float
   unit                                String
@@ -130,6 +169,8 @@ model TransportRecord {
   project             Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   vehicleName         String
   transportedMaterial String
+  dataSource          String  @default("")
+  reviewStatus        String  @default("DRAFT") // DRAFT | PENDING_REVIEW | VERIFIED
   transportQuantity   Float
   transportDistance   Float
   energyType          String // 柴油 | 汽油 | 电力机车 | 内燃机车 | 其他
@@ -150,6 +191,8 @@ model ConstructionRecord {
   projectId        Int
   project          Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   machineryName    String
+  dataSource       String  @default("")
+  reviewStatus     String  @default("DRAFT") // DRAFT | PENDING_REVIEW | VERIFIED
   shiftCount       Int
   energyType       String // 电力 | 柴油 | 汽油
   standardMachineryNo Int?
@@ -173,6 +216,8 @@ model RecyclingRecord {
   project               Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   materialName          String
   materialType          String // 金属 | 保温材料 | 玻璃 | 其他
+  dataSource            String  @default("")
+  reviewStatus          String  @default("DRAFT") // DRAFT | PENDING_REVIEW | VERIFIED
   recyclingQuantity     Float
   unit                  String
   recyclingFactor       Float
@@ -197,6 +242,7 @@ model CalcVersion {
   versionNumber Int
   snapshot      String // CalcVersionSnapshot JSON
   name          String?
+  changeNote    String    @default("")
   createdAt     DateTime @default(now())
   createdByUserId Int
   createdBy     User     @relation(fields: [createdByUserId], references: [id])

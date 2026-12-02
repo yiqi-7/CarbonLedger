@@ -20,5 +20,8 @@ export type BuildingType = (typeof BUILDING_TYPES)[number]
 /** 核算阶段（旧版固定四项） */
 export const ACCOUNTING_STAGES = ['建造生产阶段', '建造运输阶段', '施工建造阶段', '建造日常维护'] as const
 
+/** 成本分析四阶段标识；回收阶段残值作为负成本。 */
+export type CostStageId = 'build' | 'transport' | 'construction' | 'recycling'
+
 /** 核算标准（旧版固定值） */
 export const ACCOUNTING_STANDARD = 'GB/T 51366-2019'

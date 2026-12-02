@@ -19,7 +19,7 @@ export class RecyclingRecordService {
   ) {}
 
   async listRecyclingRecords(projectId: number, userId: number): Promise<RecyclingRecord[]> {
-    await this.access.assertOwner(projectId, userId)
+    await this.access.assertCanRead(projectId, userId)
     return this.prisma.recyclingRecord.findMany({
       where: { projectId },
       orderBy: { id: 'asc' },
@@ -39,6 +39,8 @@ export class RecyclingRecordService {
     const created = await this.prisma.recyclingRecord.create({
       data: {
         projectId,
+        ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
+        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         materialName: dto.materialName,
         materialType: dto.materialType,
         recyclingQuantity: quantity,
@@ -93,6 +95,8 @@ export class RecyclingRecordService {
     const updated = await this.prisma.recyclingRecord.update({
       where: { id: recordId },
       data: {
+        ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
+        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         materialName,
         materialType,
         recyclingQuantity: quantity,

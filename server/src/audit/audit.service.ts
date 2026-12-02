@@ -37,10 +37,17 @@ export class AuditService {
     }
   }
 
-  async list(limit = 100): Promise<AuditEntry[]> {
-    return this.prisma.auditLog.findMany({
+  async list(limit = 100) {
+    const logs = await this.prisma.auditLog.findMany({
       orderBy: { createdAt: 'desc' },
       take: Math.min(Math.max(limit, 1), 500),
     })
+    // Resolve operator names in one query so the admin log view shows who acted.
+    const userIds = [...new Set(logs.map(log => log.userId).filter((id): id is number => id != null))]
+    const users = userIds.length
+      ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, username: true, displayName: true } })
+      : []
+    const byId = new Map(users.map(user => [user.id, user]))
+    return logs.map(log => ({ ...log, actor: log.userId == null ? null : byId.get(log.userId) ?? null }))
   }
 }

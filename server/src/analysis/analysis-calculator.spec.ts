@@ -47,6 +47,12 @@ const data: AnalysisData = {
 }
 
 describe('AnalysisCalculator', () => {
+  it('calculates emissions per output value only for a positive declared value', () => {
+    const calculator = new AnalysisCalculator()
+    expect(calculator.calculate(data).emission.emissionPerOutputValue).toBeNull()
+    expect(calculator.calculate({ ...data, projectInfo: { ...data.projectInfo, outputValueWanYuan: 0 } }).emission.emissionPerOutputValue).toBeNull()
+    expect(calculator.calculate({ ...data, projectInfo: { ...data.projectInfo, outputValueWanYuan: 100 } }).emission.emissionPerOutputValue).toBeCloseTo(0.02)
+  })
   it('preserves the shared summary formulas and DTO shapes', () => {
     const summary = new AnalysisCalculator().calculate(data)
 
@@ -80,6 +86,44 @@ describe('AnalysisCalculator', () => {
       topBuildMaterial: { id: 1, materialName: '钢材', totalPrice: 1, shareOfBuildCost: 100 },
       unitAreaBuildCost: 0.01,
       unitCostEmission: 2,
+      netCostWanYuan: 1,
+      unitAreaNetCostYuanPerM2: 100,
+      costPerEmissionYuanPerTCO2e: 5000,
+      buildDetails: [{ type: '金属', shareOfBuildCost: 100, totalPriceWanYuan: 1 }],
     })
+  })
+
+  it('passes recycling residual values into net costs while preserving legacy cost values', () => {
+    const summary = new AnalysisCalculator().calculate({
+      ...data,
+      recyclingRecords: [{
+        id: 1, materialName: '钢材', materialType: '金属', recyclingQuantity: 100,
+        unit: 'kg', recyclingFactor: 5, recyclingCoefficient: 1, recyclingUnitPrice: 25,
+        sourceBuildMaterialId: 1, isCustomMaterial: false, reductionAmount: 0.5, residualValue: 0.25,
+      }],
+    })
+    expect(summary.emission.netEmission).toBe(1.5)
+    expect(summary.cost.totalCost).toBe(1)
+    expect(summary.cost.unitCostEmission).toBe(1.5)
+    expect(summary.cost.netCostWanYuan).toBe(0.75)
+    expect(summary.cost.unitAreaNetCostYuanPerM2).toBe(75)
+    expect(summary.cost.costPerEmissionYuanPerTCO2e).toBe(5000)
+    expect(summary.cost.costStages[3]).toEqual({
+      id: 'recycling', name: '回收利用', costWanYuan: -0.25,
+    })
+  })
+
+  it.each([2, 3])('returns null cost per emission when recycling reduction is %s tCO2e', reduction => {
+    const summary = new AnalysisCalculator().calculate({
+      ...data,
+      recyclingRecords: [{
+        id: 1, materialName: '钢材', materialType: '金属', recyclingQuantity: 1000,
+        unit: 'kg', recyclingFactor: reduction, recyclingCoefficient: 1, recyclingUnitPrice: 5,
+        sourceBuildMaterialId: 1, isCustomMaterial: false, reductionAmount: reduction, residualValue: 0.5,
+      }],
+    })
+    expect(summary.emission.netEmission).toBe(2 - reduction)
+    expect(summary.cost.netCostWanYuan).toBe(0.5)
+    expect(summary.cost.costPerEmissionYuanPerTCO2e).toBeNull()
   })
 })

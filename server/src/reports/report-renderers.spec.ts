@@ -75,6 +75,11 @@ function snapshot(image: string | null = null): CalcVersionSnapshot {
   }
 }
 
+const wordMetadata = {
+  reportNumber: 'R-001', compilingOrganization: '编制单位', commissioningOrganization: '委托单位',
+  baselineStart: '2025-01-01', baselineEnd: '2025-12-31', issueDate: '2026-01-01',
+}
+
 describe('report renderer output contracts', () => {
   it('renders a readable Excel workbook with report values and a model image', async () => {
     const bytes = await new ExcelReportRenderer().render(snapshot(await modelImage()))
@@ -136,6 +141,82 @@ describe('report renderer output contracts', () => {
     expect(costChart).toContain('成本分析图')
     expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('charts/chart2.xml')
     expect(zip.readAsText('[Content_Types].xml')).toContain('drawingml.chart+xml')
+  })
+
+  it('embeds the snapshot model image on the Word cover with a valid image relationship', async () => {
+    const image = await modelImage()
+    const zip = new AdmZip(await new WordReportRenderer().render(snapshot(image), wordMetadata))
+    const document = zip.readAsText('word/document.xml')
+    const embedded = zip.readFile('word/media/model.png')!
+
+    expect(embedded).toEqual(Buffer.from(image.split(',')[1], 'base64'))
+    expect(await sharp(embedded).metadata()).toMatchObject({ format: 'png', width: 2, height: 2 })
+    expect(document).toContain('r:embed="coverImage"')
+    expect(document.indexOf('r:embed="coverImage"')).toBeLessThan(document.indexOf('声明与签署'))
+    expect(document.indexOf('w:type="page"')).toBeGreaterThan(document.indexOf('r:embed="coverImage"'))
+    expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('Id="coverImage" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/model.png"')
+    expect(zip.readAsText('[Content_Types].xml')).toContain('<Default Extension="png" ContentType="image/png"/>')
+  })
+
+  it.each([null, 'data:image/png;base64,bm90LWltYWdl'])('omits invalid or absent Word cover images (%s)', async image => {
+    const zip = new AdmZip(await new WordReportRenderer().render(snapshot(image), wordMetadata))
+    expect(zip.getEntry('word/media/model.png')).toBeNull()
+    expect(zip.readAsText('word/document.xml')).not.toContain('r:embed="coverImage"')
+    expect(zip.readAsText('word/_rels/document.xml.rels')).not.toContain('Id="coverImage"')
+  })
+
+  it('uses tonnes for Word construction details and ten-thousand yuan for lifecycle costs and charts', async () => {
+    const data = snapshot()
+    data.constructionRecords = [{
+      id: 1, machineryName: '测试机械', shiftCount: 2, energyType: '电力', energyPerShift: 10,
+      energyUnit: 'kWh', totalEnergy: 20, emissionFactor: 125, emissionAmount: 2500,
+      shiftUnitPrice: 15000, totalPrice: 3, isCustomMaterial: true,
+    }]
+    data.transportRecords = [{
+      id: 1, vehicleName: '测试车辆', transportedMaterial: '钢材', transportQuantity: 1,
+      transportDistance: 10, energyType: '柴油', emissionFactor: 1, emissionAmount: 0.25,
+      transportUnitPrice: 20000, transportTotalPrice: 2, isCustomMaterial: true,
+    }]
+    data.summary.build.totalMaterialCost = 5
+    data.summary.construction.totalEmission = 2500
+    data.summary.construction.totalShiftCount = 2
+    data.summary.recycling.estimatedResidualValue = 1
+    data.summary.emission.netEmission = 3.9
+    const zip = new AdmZip(await new WordReportRenderer().render(data, wordMetadata))
+    const document = zip.readAsText('word/document.xml')
+    const tables = [...document.matchAll(/<w:tbl>.*?<\/w:tbl>/g)].map(([table]) =>
+      [...table.matchAll(/<w:tr>(.*?)<\/w:tr>/g)].map(([, row]) =>
+        [...row.matchAll(/<w:t xml:space="preserve">(.*?)<\/w:t>/g)].map(([, text]) => text)))
+    const construction = tables.find(rows => rows[0][0] === '机械名称')!
+    expect(construction[0][6]).toBe('碳排放量（tCO₂e）')
+    expect(construction[1][6]).toBe('2.5')
+    expect(construction[2][6]).toBe('2.5')
+    const lifecycle = tables.find(rows => rows[0][0] === '阶段')!
+    expect(lifecycle[0][3]).toBe('成本（万元）')
+    expect(lifecycle[0][4]).toBe('单位碳排放成本（元/tCO₂e）')
+    expect(lifecycle.slice(1).map(row => row[3])).toEqual(['5', '2', '3', '-1', '9'])
+    expect(lifecycle.slice(1).map(row => row[4])).toEqual(['40000', '80000', '12000', '', String(90000 / 3.9)])
+    const costChart = zip.readAsText('word/charts/chart2.xml')
+    expect(costChart).toContain('成本分析图（万元）')
+    expect([...costChart.matchAll(/<c:pt idx="\d+"><c:v>(-?[\d.]+)<\/c:v><\/c:pt>/g)].map(([, value]) => value)).toEqual(['5', '2', '3', '-1'])
+    expect(document).not.toContain('碳排放量（kgCO₂e）')
+  })
+
+  it.each([0, -2])('leaves Word cost per tonne empty for non-positive emissions (%s)', async emission => {
+    const data = snapshot()
+    data.summary.build.totalEmission = emission
+    data.summary.build.totalMaterialCost = 5
+    data.summary.transport.totalEmission = 1
+    data.summary.emission.netEmission = emission
+    const zip = new AdmZip(await new WordReportRenderer().render(data, wordMetadata))
+    const table = [...zip.readAsText('word/document.xml').matchAll(/<w:tbl>.*?<\/w:tbl>/g)]
+      .map(([value]) => value).find(value => value.includes('单位碳排放成本（元/tCO₂e）'))!
+    const rows = [...table.matchAll(/<w:tr>(.*?)<\/w:tr>/g)].map(([, row]) =>
+      [...row.matchAll(/<w:t xml:space="preserve">(.*?)<\/w:t>/g)].map(([, value]) => value))
+    expect(rows[1][4]).toBe('')
+    expect(rows[2][4]).toBe('0') // Positive emissions with zero cost still have a valid zero ratio.
+    expect(rows.at(-1)![4]).toBe('')
+    expect(table).not.toMatch(/NaN|Infinity/)
   })
 
   it('renders Excel without a broken image and marks the unavailable image in the overview', async () => {

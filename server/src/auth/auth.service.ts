@@ -85,6 +85,10 @@ export class AuthService {
     this.clearFailures(dto.username)
     const payload = { sub: user.id, username: user.username, role: user.role as 'ADMIN' | 'USER' }
     const accessToken = await this.jwtService.signAsync(payload)
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    })
     await this.audit.record(user.id, 'LOGIN_SUCCESS', 'USER', String(user.id), '')
     return {
       accessToken,

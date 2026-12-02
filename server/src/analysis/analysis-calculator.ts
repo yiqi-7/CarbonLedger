@@ -49,6 +49,7 @@ export class AnalysisCalculator {
       construction,
       recycling,
       data.buildingArea,
+      data.projectInfo.outputValueWanYuan,
     )
     const cost = computeCostAnalysis(
       buildMaterials,
@@ -56,6 +57,7 @@ export class AnalysisCalculator {
       constructionRecords,
       emission.netEmission,
       data.buildingArea,
+      recyclingRecords,
     )
     return { build, transport, construction, recycling, emission, cost }
   }

@@ -24,7 +24,7 @@ const project = {
 describe('AnalysisDataLoader', () => {
   it('checks ownership first and loads every project-scoped query in the legacy order', async () => {
     const calls: string[] = []
-    const assertOwner = vi.fn(async () => {
+    const assertCanRead = vi.fn(async () => {
       calls.push('owner')
     })
     const findUnique = vi.fn(async () => {
@@ -54,7 +54,7 @@ describe('AnalysisDataLoader', () => {
     }
     const loader = new AnalysisDataLoader(
       prisma as unknown as PrismaService,
-      { assertOwner } as unknown as ProjectsService,
+      { assertCanRead } as unknown as ProjectsService,
     )
 
     const result = await loader.load(42, 7)
@@ -69,7 +69,7 @@ describe('AnalysisDataLoader', () => {
       'constructionRecords',
       'recyclingRecords',
     ])
-    expect(assertOwner).toHaveBeenCalledWith(42, 7)
+    expect(assertCanRead).toHaveBeenCalledWith(42, 7)
     expect(findUnique).toHaveBeenCalledWith({ where: { id: 42 } })
     expect(result.projectInfo).toEqual({ ...project, accountingStages: ['建造生产阶段', '建造运输阶段', '施工建造阶段', '建造日常维护'] })
     expect(result.factors).toEqual({ build: buildFactors, transport: transportFactors })
@@ -82,11 +82,11 @@ describe('AnalysisDataLoader', () => {
 
   it('does not query project data when authorization fails', async () => {
     const error = new Error('ownership rejected')
-    const assertOwner = vi.fn().mockRejectedValue(error)
+    const assertCanRead = vi.fn().mockRejectedValue(error)
     const findUnique = vi.fn()
     const loader = new AnalysisDataLoader(
       { project: { findUnique } } as unknown as PrismaService,
-      { assertOwner } as unknown as ProjectsService,
+      { assertCanRead } as unknown as ProjectsService,
     )
 
     await expect(loader.load(42, 7)).rejects.toBe(error)

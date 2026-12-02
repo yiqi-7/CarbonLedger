@@ -29,32 +29,63 @@ export class ProjectsService implements OnModuleInit {
     await this.legacyConfig.load()
   }
 
-  /** 校验项目归属：非所有者一律拒绝（管理员同样不能越权访问他人项目数据） */
+  /** Existing mutation callers retain this name; EDITOR may write, VIEWER may not. */
   async assertOwner(projectId: number, userId: number): Promise<void> {
+    await this.assertAccess(projectId, userId, 'write')
+  }
+
+  async assertCanRead(projectId: number, userId: number): Promise<void> {
+    await this.assertAccess(projectId, userId, 'read')
+  }
+
+  /** Deleting a project and managing membership always require its actual owner. */
+  async assertProjectOwner(projectId: number, userId: number): Promise<void> {
+    await this.assertAccess(projectId, userId, 'owner')
+  }
+
+  private async assertAccess(projectId: number, userId: number, access: 'read' | 'write' | 'owner'): Promise<void> {
     const project = await this.prisma.project.findUnique({
       where: { id: projectId },
       select: { ownerId: true },
     })
     if (!project) throw new NotFoundException('项目不存在')
-    if (project.ownerId !== userId) throw new ForbiddenException('没有权限访问该项目')
+    if (project.ownerId === userId) return
+    if (access !== 'owner') {
+      const member = await this.prisma.projectMember.findUnique({
+        where: { projectId_userId: { projectId, userId } },
+        select: { role: true, user: { select: { status: true } } },
+      })
+      if (member?.user.status === 'APPROVED' &&
+          (member.role === 'EDITOR' || (access === 'read' && member.role === 'VIEWER'))) return
+    }
+    throw new ForbiddenException('没有权限访问该项目')
   }
 
   async list(userId: number) {
     const projects = await this.prisma.project.findMany({
-      where: { ownerId: userId },
+      where: { OR: [
+        { ownerId: userId },
+        { members: { some: { userId, role: { in: ['EDITOR', 'VIEWER'] }, user: { status: 'APPROVED' } } } },
+      ] },
+
       orderBy: { updatedAt: 'desc' },
       include: {
+        members: { where: { userId }, select: { role: true } },
         versions: { orderBy: { versionNumber: 'desc' }, take: 1, select: { versionNumber: true, createdAt: true } },
         _count: { select: { buildMaterials: true, transportRecords: true, constructionRecords: true, recyclingRecords: true } },
       },
     })
     return projects.map(project => ({
       id: project.id,
+      accessRole: project.ownerId === userId ? 'OWNER' : project.members[0]?.role,
       projectName: project.projectName,
       province: project.province,
       cityDistrict: project.cityDistrict,
       buildingArea: project.buildingArea,
       buildingType: project.buildingType,
+      workflowStatus: project.workflowStatus,
+      outputValueWanYuan: project.outputValueWanYuan,
+      recordCount: Object.values(project._count).reduce((total, count) => total + count, 0),
       updatedAt: project.updatedAt,
       createdAt: project.createdAt,
       latestVersion: project.versions[0] ?? null,
@@ -77,6 +108,8 @@ export class ProjectsService implements OnModuleInit {
         aboveGroundArea: dto.aboveGroundArea ?? null,
         belowGroundArea: dto.belowGroundArea ?? null,
         accountingPeriod: dto.accountingPeriod ?? '',
+        workflowStatus: dto.workflowStatus ?? 'ACCOUNTING',
+        outputValueWanYuan: dto.outputValueWanYuan ?? null,
         primaryEnergySystems: dto.primaryEnergySystems ?? '',
         gridEmissionFactor: dto.gridEmissionFactor ?? null,
         gridEmissionFactorYear: dto.gridEmissionFactorYear ?? null,
@@ -105,7 +138,7 @@ export class ProjectsService implements OnModuleInit {
   }
 
   async detail(projectId: number, userId: number) {
-    await this.assertOwner(projectId, userId)
+    await this.assertCanRead(projectId, userId)
     const project = await this.prisma.project.findUnique({ where: { id: projectId } })
     if (!project) throw new NotFoundException('项目不存在')
     return project
@@ -133,6 +166,13 @@ export class ProjectsService implements OnModuleInit {
     return this.prisma.project.update({ where: { id: projectId }, data: { modelImage: null, modelImageName: '' } })
   }
 
+  async updateWorkflowStatus(projectId: number, userId: number, status: 'ACCOUNTING' | 'IN_REVIEW' | 'ARCHIVED') {
+    await this.assertOwner(projectId, userId)
+    const project = await this.prisma.project.update({ where: { id: projectId }, data: { workflowStatus: status } })
+    await this.audit.record(userId, 'PROJECT_STATUS_CHANGED', 'PROJECT', String(projectId), status)
+    return project
+  }
+
   async update(projectId: number, userId: number, dto: UpdateProjectDto) {
     await this.assertOwner(projectId, userId)
     const data: Record<string, unknown> = {}
@@ -147,6 +187,8 @@ export class ProjectsService implements OnModuleInit {
     for (const field of ['aboveGroundArea', 'belowGroundArea', 'gridEmissionFactor', 'gridEmissionFactorYear'] as const) {
       if (dto[field] !== undefined) data[field] = dto[field] === null ? null : Number(dto[field])
     }
+    if (dto.workflowStatus !== undefined) data.workflowStatus = dto.workflowStatus
+    if (dto.outputValueWanYuan !== undefined) data.outputValueWanYuan = dto.outputValueWanYuan
     if (dto.modelImage !== undefined) data.modelImage = dto.modelImage
     if (dto.modelImageName !== undefined) data.modelImageName = dto.modelImageName
     const project = await this.prisma.project.update({ where: { id: projectId }, data })
@@ -156,7 +198,7 @@ export class ProjectsService implements OnModuleInit {
 
   /** 立即永久删除（不设回收站），级联删除核算数据、版本、因子配置 */
   async remove(projectId: number, userId: number): Promise<{ deleted: true }> {
-    await this.assertOwner(projectId, userId)
+    await this.assertProjectOwner(projectId, userId)
     await this.prisma.project.delete({ where: { id: projectId } })
     // 删除事件只保留操作者、动作和项目 ID，不留业务名称或核算内容
     await this.audit.record(userId, 'PROJECT_DELETED', 'PROJECT', String(projectId))
@@ -166,7 +208,7 @@ export class ProjectsService implements OnModuleInit {
   // ---------- 因子配置 ----------
 
   async listBuildFactors(projectId: number, userId: number) {
-    await this.assertOwner(projectId, userId)
+    await this.assertCanRead(projectId, userId)
     return this.prisma.buildFactorConfig.findMany({
       where: { projectId },
       orderBy: { id: 'asc' },
@@ -218,7 +260,7 @@ export class ProjectsService implements OnModuleInit {
   }
 
   async listTransportFactors(projectId: number, userId: number) {
-    await this.assertOwner(projectId, userId)
+    await this.assertCanRead(projectId, userId)
     return this.prisma.transportFactorConfig.findMany({
       where: { projectId },
       orderBy: { id: 'asc' },

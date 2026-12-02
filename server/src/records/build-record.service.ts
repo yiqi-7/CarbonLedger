@@ -34,7 +34,7 @@ export class BuildRecordService {
   ) {}
 
   async listBuildMaterials(projectId: number, userId: number): Promise<BuildMaterialRecord[]> {
-    await this.access.assertOwner(projectId, userId)
+    await this.access.assertCanRead(projectId, userId)
     return this.prisma.buildMaterial.findMany({
       where: { projectId },
       orderBy: { id: 'asc' },
@@ -143,6 +143,8 @@ export class BuildRecordService {
     const created = await this.prisma.buildMaterial.create({
       data: {
         projectId,
+        ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
+        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         materialName: materialName!,
         type: type!,
         quantity,
@@ -196,6 +198,8 @@ export class BuildRecordService {
     const updated = await this.prisma.buildMaterial.update({
       where: { id: materialId },
       data: {
+        ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
+        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         materialName: config?.name ?? existing.materialName,
         type: config?.category ?? existing.type,
         unit: config?.materialUnit ?? existing.unit,

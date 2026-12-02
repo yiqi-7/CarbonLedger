@@ -17,7 +17,7 @@ export class VersionsService {
   ) {}
 
   /** 保存核算版本：显式点击保存后写入不可变快照 */
-  async save(projectId: number, userId: number) {
+  async save(projectId: number, userId: number, options: { name?: string; changeNote?: string } = {}) {
     await this.projects.assertOwner(projectId, userId)
     const bundle = await this.analysis.buildBundle(projectId, userId)
 
@@ -27,11 +27,14 @@ export class VersionsService {
       const last = await this.repository.findLatest(projectId)
       const versionNumber = (last?.versionNumber ?? 0) + 1
       const snapshot = this.snapshots.create(versionNumber, userId, bundle)
+      snapshot.name = options.name?.trim() || snapshot.name
+      if (options.changeNote !== undefined) snapshot.changeNote = options.changeNote.trim()
       try {
         const created = await this.repository.create({
           projectId,
           versionNumber,
           name: snapshot.name ?? null,
+          changeNote: snapshot.changeNote ?? '',
           snapshot: this.snapshots.serialize(snapshot),
           createdByUserId: userId,
         })
@@ -52,7 +55,7 @@ export class VersionsService {
   }
 
   async list(projectId: number, userId: number) {
-    await this.projects.assertOwner(projectId, userId)
+    await this.projects.assertCanRead(projectId, userId)
     const versions = await this.repository.findMany(projectId)
     return versions.map(version => {
       const projection = this.snapshots.project(version.snapshot, version.versionNumber)
@@ -61,6 +64,7 @@ export class VersionsService {
         versionNumber: version.versionNumber,
         ...projection,
         name: version.name ?? projection.name,
+        changeNote: version.changeNote ?? '',
         createdAt: version.createdAt,
         createdBy: version.createdBy.username,
       }
@@ -68,7 +72,7 @@ export class VersionsService {
   }
 
   async detail(projectId: number, userId: number, versionId: number): Promise<CalcVersionSnapshot & { id: number }> {
-    await this.projects.assertOwner(projectId, userId)
+    await this.projects.assertCanRead(projectId, userId)
     const version = await this.repository.findById(projectId, versionId)
     if (!version) throw new NotFoundException('核算版本不存在')
     const snapshot = this.snapshots.parse(version.snapshot)

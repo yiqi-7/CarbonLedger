@@ -298,8 +298,72 @@ describe('排放与成本分析', () => {
     expect(cost.buildDetails[0].carbonCostIntensity).toBeCloseTo(
       (0.25 * 1000) / (3 * 10000),
     )
+    expect(cost.costStages.map(stage => stage.costWanYuan)).toEqual([4, 0.004, 0.5, 0])
+    expect(cost.netCostWanYuan).toBeCloseTo(cost.totalCost)
+    expect(cost.unitAreaNetCostYuanPerM2).toBeCloseTo(450.4)
+    expect(cost.costPerEmissionYuanPerTCO2e).toBeCloseTo(45040 / 1.581)
+    expect(cost.buildDetails[0]).toMatchObject({
+      type: '金属', totalPriceWanYuan: 3, shareOfBuildCost: 75,
+      costPerEmissionYuanPerTCO2e: 120000,
+    })
     // 面积为 0 时单位面积建材成本安全处理
     expect(computeCostAnalysis(materials, transport, construction, 1, 0).unitAreaBuildCost).toBe(0)
+  })
+
+  it('回收残值抵扣四阶段净成本，旧总成本和占比不变，空机械不计入成本', () => {
+    const cost = computeCostAnalysis(
+      materials, transport,
+      [...construction, { machineryName: '  ', totalPrice: 100 } as ConstructionRecord],
+      2, 100, [{ residualValue: 0.5 }, { residualValue: 0.25 }],
+    )
+    expect(cost.costStages).toEqual([
+      { id: 'build', name: '建材生产', costWanYuan: 4 },
+      { id: 'transport', name: '运输配送', costWanYuan: 0.004 },
+      { id: 'construction', name: '施工建造', costWanYuan: 0.5 },
+      { id: 'recycling', name: '回收利用', costWanYuan: -0.75 },
+    ])
+    expect(cost.netCostWanYuan).toBeCloseTo(3.754)
+    expect(cost.unitAreaNetCostYuanPerM2).toBeCloseTo(375.4)
+    expect(cost.costPerEmissionYuanPerTCO2e).toBeCloseTo(18770)
+    expect(cost.totalCost).toBeCloseTo(4.504)
+    expect(cost.unitAreaBuildCost).toBeCloseTo(0.04)
+    expect(cost.unitCostEmission).toBeCloseTo(2 / 4.504)
+    expect(cost.buildDetails.map(row => row.id)).toEqual([1, 2])
+    expect(cost.buildDetails[0].costShare).toBeCloseTo(3 / 4.504 * 100)
+    expect(cost.buildDetails[0].shareOfBuildCost).toBe(75)
+    expect(cost.buildDetails[0].carbonCostIntensity).toBeCloseTo(250 / 30000)
+    expect(materials.map(row => row.id)).toEqual([1, 2])
+  })
+
+  it.each([0, -1])('净排放 %s 时元/tCO2e 返回 null，净成本允许负值', netEmission => {
+    const cost = computeCostAnalysis([], [], [], netEmission, 100, [{ residualValue: 2 }])
+    expect(cost.netCostWanYuan).toBe(-2)
+    expect(cost.unitAreaNetCostYuanPerM2).toBe(-200)
+    expect(cost.costPerEmissionYuanPerTCO2e).toBeNull()
+    expect(cost.totalCost).toBe(0)
+    expect(cost.unitCostEmission).toBe(0)
+  })
+
+  it('空数据、非正面积、非正材料排放与零成本具有明确边界值', () => {
+    const empty = computeCostAnalysis([], [], [], 0, 0)
+    expect(empty.netCostWanYuan).toBe(0)
+    expect(empty.costStages.map(stage => stage.costWanYuan)).toEqual([0, 0, 0, 0])
+    expect(empty.unitAreaNetCostYuanPerM2).toBe(0)
+    expect(empty.costPerEmissionYuanPerTCO2e).toBeNull()
+    expect(empty.topBuildMaterial).toBeNull()
+    expect(empty.buildDetails).toEqual([])
+    const rows = [
+      { ...materials[0], totalPrice: 0, emissionAmount: 0 },
+      { ...materials[1], totalPrice: 0, emissionAmount: -1 },
+    ]
+    const cost = computeCostAnalysis(rows, [], [], 1, -100)
+    expect(cost.unitAreaNetCostYuanPerM2).toBe(0)
+    expect(cost.costPerEmissionYuanPerTCO2e).toBe(0)
+    expect(cost.buildDetails.every(row => row.shareOfBuildCost === 0)).toBe(true)
+    expect(cost.buildDetails.every(row => row.costPerEmissionYuanPerTCO2e === null)).toBe(true)
+    expect(cost.buildDetails.every(row => row.carbonCostIntensity === null)).toBe(true)
+    expect(computeCostAnalysis([], [], [], 1, 100, [{ residualValue: 2 }])
+      .costPerEmissionYuanPerTCO2e).toBe(-20000)
   })
 })
 

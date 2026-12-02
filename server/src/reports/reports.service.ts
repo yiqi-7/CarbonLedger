@@ -22,7 +22,7 @@ export class ReportsService {
   ) {}
 
   async getSnapshot(projectId: number, userId: number, versionId: number): Promise<CalcVersionSnapshot> {
-    await this.projects.assertOwner(projectId, userId)
+    await this.projects.assertCanRead(projectId, userId)
     const version = await this.prisma.calcVersion.findFirst({ where: { id: versionId, projectId } })
     if (!version) throw new NotFoundException('核算版本不存在')
     const snapshot = parseSnapshotOrThrow(version.snapshot)
@@ -46,7 +46,7 @@ export class ReportsService {
   }
 
   async getMetadata(projectId: number, userId: number) {
-    await this.projects.assertOwner(projectId, userId)
+    await this.projects.assertCanRead(projectId, userId)
     const project = await this.prisma.project.findUnique({ where: { id: projectId } })
     if (!project) throw new NotFoundException('项目不存在')
     return {

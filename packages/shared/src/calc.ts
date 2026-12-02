@@ -228,6 +228,7 @@ export function computeEmissionAnalysis(
   constructionSummary: ConstructionCarbonSummary,
   recyclingSummary: RecyclingCarbonSummary,
   buildingArea: number,
+  outputValueWanYuan?: number | null,
 ): EmissionAnalysis {
   const stages = computeLifecycleStages(
     buildSummary.totalEmission,
@@ -256,17 +257,21 @@ export function computeEmissionAnalysis(
     stages,
     netEmission,
     unitAreaNetEmission: buildingArea > 0 ? (netEmission * 1000) / buildingArea : 0,
+    emissionPerOutputValue: outputValueWanYuan != null && outputValueWanYuan > 0
+      ? netEmission / outputValueWanYuan
+      : null,
     buildMaterialDetails: details,
   }
 }
 
-/** 成本分析（旧版成本分析页口径） */
+/** 成本分析：旧字段保持原口径；显式单位字段纳入回收残值抵扣。 */
 export function computeCostAnalysis(
   materials: BuildMaterialRecord[],
   transportRecords: TransportRecord[],
   constructionRecords: ConstructionRecord[],
   netEmission: number,
   buildingArea: number,
+  recyclingRecords: Pick<RecyclingRecord, 'residualValue'>[] = [],
 ): CostAnalysis {
   const countedConstruction = constructionRecords.filter(isCountedConstructionRecord)
   const buildCost = materials.reduce((total, material) => total + material.totalPrice, 0)
@@ -279,12 +284,25 @@ export function computeCostAnalysis(
     0,
   )
   const totalCost = buildCost + transportCost + constructionCost
+  const residualValue = recyclingRecords.reduce((total, record) => total + record.residualValue, 0)
+  const recyclingCost = residualValue === 0 ? 0 : -residualValue
+  const netCostWanYuan = totalCost + recyclingCost
   const topBuild = materials.reduce<BuildMaterialRecord | null>(
     (highest, material) =>
       !highest || material.totalPrice > highest.totalPrice ? material : highest,
     null,
   )
   return {
+    costStages: [
+      { id: 'build', name: '建材生产', costWanYuan: buildCost },
+      { id: 'transport', name: '运输配送', costWanYuan: transportCost },
+      { id: 'construction', name: '施工建造', costWanYuan: constructionCost },
+      { id: 'recycling', name: '回收利用', costWanYuan: recyclingCost },
+    ],
+    netCostWanYuan,
+    unitAreaNetCostYuanPerM2: buildingArea > 0 ? (netCostWanYuan * 10000) / buildingArea : 0,
+    unitAreaBuildCostYuanPerM2: buildingArea > 0 ? (buildCost * 10000) / buildingArea : 0,
+    costPerEmissionYuanPerTCO2e: netEmission > 0 ? (netCostWanYuan * 10000) / netEmission : null,
     totalCost,
     buildCost,
     topBuildMaterial: topBuild
@@ -301,6 +319,12 @@ export function computeCostAnalysis(
       .map(material => ({
         id: material.id,
         materialName: material.materialName,
+        type: material.type,
+        totalPriceWanYuan: material.totalPrice,
+        shareOfBuildCost: buildCost > 0 ? (material.totalPrice / buildCost) * 100 : 0,
+        costPerEmissionYuanPerTCO2e: material.emissionAmount > 0
+          ? (material.totalPrice * 10000) / material.emissionAmount
+          : null,
         totalPrice: material.totalPrice,
         costShare: totalCost > 0 ? (material.totalPrice / totalCost) * 100 : 0,
         carbonCostIntensity:

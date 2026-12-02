@@ -1,4 +1,4 @@
-import type { ConstructionEnergyType, RecyclingCategory, TransportEnergyType } from './types'
+import type { ConstructionEnergyType, CostStageId, RecyclingCategory, TransportEnergyType } from './types'
 
 /** 项目信息（字段与旧版 ProjectInfo 一致） */
 export interface ProjectInfo {
@@ -33,6 +33,7 @@ export interface ProjectInfo {
   reportCompiler?: string
   reportReviewer?: string
   reportApprover?: string
+  outputValueWanYuan?: number | null
 }
 
 /** 建材记录输入（含可编辑字段与配置带入字段） */
@@ -183,6 +184,8 @@ export interface EmissionAnalysis {
   stages: LifecycleStage[]
   netEmission: number
   unitAreaNetEmission: number
+  /** tCO2e ÷ 产值（万元），产值不存在或非正时为 null。 */
+  emissionPerOutputValue?: number | null
   buildMaterialDetails: Array<{
     id: number
     rank: number
@@ -196,19 +199,47 @@ export interface EmissionAnalysis {
   }>
 }
 
-/** 成本分析（旧版成本分析页口径） */
+/** 四阶段成本，单位万元；回收残值抵扣成本，为负值。 */
+export interface CostStage {
+  id: CostStageId
+  name: string
+  costWanYuan: number
+}
+
+/** 成本分析：保留旧字段口径，新增显式单位的四阶段净成本指标。 */
 export interface CostAnalysis {
+  costStages: CostStage[]
+  /** 建材 + 运输 + 施工 - 回收残值（万元）。 */
+  netCostWanYuan: number
+  /** 四阶段净成本 × 10000 ÷ 建筑面积（元/㎡）；面积非正时为 0。 */
+  unitAreaNetCostYuanPerM2: number
+  /** 建材成本 × 10000 ÷ 建筑面积（元/㎡）。 */
+  unitAreaBuildCostYuanPerM2: number
+  /** 四阶段净成本 × 10000 ÷ 净排放（元/tCO2e）；净排放非正时为 null。 */
+  costPerEmissionYuanPerTCO2e: number | null
+  /** 旧字段：前三阶段总成本（万元），不扣回收残值。 */
   totalCost: number
+  /** 旧字段：建材成本（万元）。 */
   buildCost: number
   topBuildMaterial: { id: number; materialName: string; totalPrice: number; shareOfBuildCost: number } | null
   /** 单位面积建材成本（万元/㎡）= 建材成本 ÷ 建筑面积，旧版成本分析指标卡与报告书 I10 口径 */
   unitAreaBuildCost: number
+  /** 旧字段：净排放 ÷ 前三阶段总成本（tCO2e/万元）。 */
   unitCostEmission: number
   buildDetails: Array<{
     id: number
     materialName: string
+    type: string
+    totalPriceWanYuan: number
+    /** 占建材成本百分比（0–100）；建材总成本非正时为 0。 */
+    shareOfBuildCost: number
+    /** 建材成本 × 10000 ÷ 建材排放（元/tCO2e）；排放非正时为 null。 */
+    costPerEmissionYuanPerTCO2e: number | null
+    /** 旧字段：建材成本（万元）。 */
     totalPrice: number
+    /** 旧字段：占前三阶段总成本百分比，不扣回收残值。 */
     costShare: number
+    /** 旧字段：建材排放 ÷ 成本（kgCO2e/元），成本非正时为 null。 */
     carbonCostIntensity: number | null
   }>
 }
@@ -217,6 +248,7 @@ export interface CostAnalysis {
 export interface CalcVersionSnapshot {
   versionNumber: number
   name?: string
+  changeNote?: string
   savedAt: string
   savedByUserId: number
   project: ProjectInfo

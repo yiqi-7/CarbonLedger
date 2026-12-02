@@ -15,6 +15,7 @@ export class SnapshotFactory {
     return {
       versionNumber,
       name: `版本 v${versionNumber}`,
+      changeNote: '',
       savedAt: new Date().toISOString(),
       savedByUserId: userId,
       project: bundle.projectInfo,

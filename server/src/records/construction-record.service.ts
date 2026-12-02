@@ -28,7 +28,7 @@ export class ConstructionRecordService {
   ) {}
 
   async listConstructionRecords(projectId: number, userId: number): Promise<ConstructionRecord[]> {
-    await this.access.assertOwner(projectId, userId)
+    await this.access.assertCanRead(projectId, userId)
     return this.prisma.constructionRecord.findMany({
       where: { projectId },
       orderBy: { id: 'asc' },
@@ -103,6 +103,8 @@ export class ConstructionRecordService {
     const created = await this.prisma.constructionRecord.create({
       data: {
         projectId,
+        ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
+        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         machineryName: standard ? `${standard.name} ${standard.spec}`.trim() : dto.machineryName!.trim(),
         standardMachineryNo: standard?.standardNo ?? null,
         standardSpecification: standard ? `${standard.specType} ${standard.spec}`.trim() : '',
@@ -164,6 +166,8 @@ export class ConstructionRecordService {
     const updated = await this.prisma.constructionRecord.update({
       where: { id: recordId },
       data: {
+        ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
+        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         machineryName,
         standardMachineryNo: standard?.standardNo ?? existing.standardMachineryNo,
         standardSpecification: standard ? `${standard.specType} ${standard.spec}`.trim() : existing.standardSpecification,

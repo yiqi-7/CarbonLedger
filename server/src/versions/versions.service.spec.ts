@@ -29,7 +29,9 @@ describe('VersionsService boundaries', () => {
       { record: vi.fn().mockImplementation(async () => { events.push('audit') }) } as unknown as AuditService,
     )
 
-    await expect(service.save(42, 7)).resolves.toEqual({ id: 8, versionNumber: 3, createdAt: 'now' })
+    await expect(service.save(42, 7, { name: '  施工方案二  ', changeNote: '  调整运输距离  ' })).resolves.toEqual({ id: 8, versionNumber: 3, createdAt: 'now' })
+    expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({ name: '施工方案二', changeNote: '调整运输距离' }))
+    expect(JSON.parse(repository.create.mock.calls[0][0].snapshot)).toMatchObject({ name: '施工方案二', changeNote: '调整运输距离' })
     expect(events).toEqual(['owner', 'bundle', 'latest', 'create', 'audit'])
     expect(repository.create).toHaveBeenCalledWith(expect.objectContaining({ projectId: 42, versionNumber: 3, createdByUserId: 7 }))
   })
@@ -75,7 +77,7 @@ describe('VersionsService boundaries', () => {
       { findById: vi.fn().mockResolvedValue({ id: 8, versionNumber: 3, name: snapshot.name, snapshot: serialized }), updateName } as unknown as CalcVersionRepository,
       snapshots,
       {} as AnalysisService,
-      { assertOwner: vi.fn().mockResolvedValue(undefined) } as unknown as ProjectsService,
+      { assertOwner: vi.fn().mockResolvedValue(undefined), assertCanRead: vi.fn().mockResolvedValue(undefined) } as unknown as ProjectsService,
       { record: vi.fn().mockResolvedValue(undefined) } as unknown as AuditService,
     )
 
@@ -91,7 +93,7 @@ describe('VersionsService boundaries', () => {
       { findById: vi.fn().mockResolvedValue({ id: 8, snapshot: snapshots.serialize(snapshot) }) } as unknown as CalcVersionRepository,
       snapshots,
       {} as AnalysisService,
-      { assertOwner: vi.fn().mockResolvedValue(undefined) } as unknown as ProjectsService,
+      { assertOwner: vi.fn().mockResolvedValue(undefined), assertCanRead: vi.fn().mockResolvedValue(undefined) } as unknown as ProjectsService,
       {} as AuditService,
     )
 

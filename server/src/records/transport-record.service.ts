@@ -23,7 +23,7 @@ export class TransportRecordService {
   ) {}
 
   async listTransportRecords(projectId: number, userId: number): Promise<TransportRecord[]> {
-    await this.access.assertOwner(projectId, userId)
+    await this.access.assertCanRead(projectId, userId)
     return this.prisma.transportRecord.findMany({
       where: { projectId },
       orderBy: { id: 'asc' },
@@ -118,6 +118,8 @@ export class TransportRecordService {
     const created = await this.prisma.transportRecord.create({
       data: {
         projectId,
+        ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
+        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         vehicleName,
         transportedMaterial: dto.transportedMaterial,
         transportQuantity: quantity,
@@ -180,6 +182,8 @@ export class TransportRecordService {
     const updated = await this.prisma.transportRecord.update({
       where: { id: recordId },
       data: {
+        ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
+        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         vehicleName,
         energyType,
         emissionFactor,

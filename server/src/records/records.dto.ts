@@ -14,9 +14,25 @@ import {
 const RECYCLING_CATEGORIES = ['金属', '保温材料', '玻璃', '其他'] as const
 const CONSTRUCTION_ENERGY = ['电力', '柴油', '汽油'] as const
 
+export const REVIEW_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'VERIFIED'] as const
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number]
+
+export class RecordMetadataDto {
+  @IsOptional() @IsString() @MaxLength(500)
+  dataSource?: string
+
+  @IsOptional() @IsIn(REVIEW_STATUSES)
+  reviewStatus?: ReviewStatus
+}
+
+export class UpdateLedgerStatusDto {
+  @IsIn(REVIEW_STATUSES)
+  reviewStatus!: ReviewStatus
+}
+
 // ---------- 建材 ----------
 
-export class CreateBuildMaterialDto {
+export class CreateBuildMaterialDto extends RecordMetadataDto {
   /** 选择项目级建材因子配置（旧版“选配置新增建材”，类别/单位/因子/回收参数由配置带入） */
   @IsOptional()
   @Type(() => Number)
@@ -48,7 +64,7 @@ export class CreateBuildMaterialDto {
   unitPrice!: number
 }
 
-export class UpdateBuildMaterialDto {
+export class UpdateBuildMaterialDto extends RecordMetadataDto {
   /** 旧版：自定义行可重选建材配置，并联动类别、单位与核算因子 */
   @IsOptional()
   @Type(() => Number)
@@ -76,7 +92,7 @@ export class UpdateBuildMaterialDto {
 
 // ---------- 运输 ----------
 
-export class CreateTransportRecordDto {
+export class CreateTransportRecordDto extends RecordMetadataDto {
   /** 提供项目因子配置编号或 GB/T 51366-2019 附录 E 标准序号 */
   @IsOptional() @Type(() => Number) @IsInt()
   factorConfigId?: number
@@ -106,7 +122,7 @@ export class CreateTransportRecordDto {
   transportUnitPrice!: number
 }
 
-export class UpdateTransportRecordDto {
+export class UpdateTransportRecordDto extends RecordMetadataDto {
   /** 可修改标准运输方式或旧式项目因子配置 */
   @IsOptional()
   @Type(() => Number)
@@ -129,7 +145,7 @@ export class UpdateTransportRecordDto {
 
 // ---------- 施工 ----------
 
-export class CreateConstructionRecordDto {
+export class CreateConstructionRecordDto extends RecordMetadataDto {
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsOptional() @IsString() @IsNotEmpty({ message: '机械名称不能为空' }) @MaxLength(120) machineryName?: string
   @IsOptional() @Type(() => Number) @IsInt()
@@ -157,7 +173,7 @@ export class CreateConstructionRecordDto {
   shiftUnitPrice!: number
 }
 
-export class UpdateConstructionRecordDto {
+export class UpdateConstructionRecordDto extends RecordMetadataDto {
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsOptional() @IsString() @IsNotEmpty({ message: '机械名称不能为空' }) @MaxLength(120) machineryName?: string
   @IsOptional()
@@ -172,7 +188,7 @@ export class UpdateConstructionRecordDto {
 
 // ---------- 回收 ----------
 
-export class CreateRecyclingRecordDto {
+export class CreateRecyclingRecordDto extends RecordMetadataDto {
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsString() @IsNotEmpty({ message: '回收材料名称不能为空' }) @MaxLength(120) materialName!: string
   @IsIn(RECYCLING_CATEGORIES, { message: '回收类别仅支持 金属 / 保温材料 / 玻璃 / 其他' })
@@ -192,7 +208,7 @@ export class CreateRecyclingRecordDto {
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) recyclingUnitPrice?: number
 }
 
-export class UpdateRecyclingRecordDto {
+export class UpdateRecyclingRecordDto extends RecordMetadataDto {
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
   @IsOptional() @IsString() @IsNotEmpty({ message: '回收材料名称不能为空' }) @MaxLength(120) materialName?: string
   @IsOptional() @IsIn(RECYCLING_CATEGORIES) materialType?: (typeof RECYCLING_CATEGORIES)[number]

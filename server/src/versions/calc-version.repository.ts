@@ -37,6 +37,7 @@ export class CalcVersionRepository {
         versionNumber: true,
         createdAt: true,
         name: true,
+        changeNote: true,
         snapshot: true,
         createdBy: { select: { username: true } },
       },
@@ -47,7 +48,7 @@ export class CalcVersionRepository {
     return this.prisma.calcVersion.findFirst({ where: { id: versionId, projectId } })
   }
 
-  create(input: { projectId: number; versionNumber: number; name: string | null; snapshot: string; createdByUserId: number }) {
+  create(input: { projectId: number; versionNumber: number; name: string | null; changeNote?: string; snapshot: string; createdByUserId: number }) {
     return this.prisma.calcVersion.create({ data: input })
   }
 

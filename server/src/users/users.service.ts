@@ -14,6 +14,10 @@ export interface UserSummary {
   id: number
   username: string
   remark: string
+  displayName: string
+  organization: string
+  applicationReason: string
+  lastLoginAt: Date | null
   role: string
   status: string
   createdAt: Date
@@ -59,6 +63,9 @@ export class UsersService implements OnModuleInit {
         username: dto.username,
         passwordHash: await bcrypt.hash(dto.password, 10),
         remark: dto.remark ?? '',
+        displayName: dto.displayName ?? '',
+        organization: dto.organization ?? '',
+        applicationReason: dto.applicationReason ?? '',
         role: 'USER',
         status: 'PENDING',
       },
@@ -72,7 +79,10 @@ export class UsersService implements OnModuleInit {
     return this.prisma.user.findMany({
       where: { status: 'PENDING' },
       orderBy: { createdAt: 'asc' },
-      select: { id: true, username: true, remark: true, role: true, status: true, createdAt: true },
+      select: {
+        id: true, username: true, remark: true, displayName: true, organization: true,
+        applicationReason: true, lastLoginAt: true, role: true, status: true, createdAt: true,
+      },
     })
   }
 
@@ -80,35 +90,50 @@ export class UsersService implements OnModuleInit {
   async listAll(): Promise<UserSummary[]> {
     return this.prisma.user.findMany({
       orderBy: { createdAt: 'desc' },
-      select: { id: true, username: true, remark: true, role: true, status: true, createdAt: true },
+      select: {
+        id: true, username: true, remark: true, displayName: true, organization: true,
+        applicationReason: true, lastLoginAt: true, role: true, status: true, createdAt: true,
+      },
+    })
+  }
+
+  private async review(userId: number, status: 'APPROVED' | 'REJECTED'): Promise<UserSummary> {
+    return this.prisma.$transaction(async tx => {
+      const user = await tx.user.findUnique({ where: { id: userId } })
+      if (!user) throw new NotFoundException('用户不存在')
+      if (user.status !== 'PENDING') throw new ConflictException('该账号不在待审批状态')
+      // Conditional write prevents concurrent decisions from producing duplicate notifications.
+      const changed = await tx.user.updateMany({ where: { id: userId, status: 'PENDING' }, data: { status } })
+      if (changed.count !== 1) throw new ConflictException('该账号不在待审批状态')
+      await tx.notification.create({
+        data: {
+          userId,
+          type: status === 'APPROVED' ? 'REGISTER_APPROVED' : 'REGISTER_REJECTED',
+          title: status === 'APPROVED' ? '注册申请已通过' : '注册申请未通过',
+          content: status === 'APPROVED' ? '您的注册申请已通过审批，可以登录并使用系统。' : '您的注册申请未通过审批，请联系管理员了解详情。',
+        },
+      })
+      return tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: {
+          id: true, username: true, remark: true, displayName: true, organization: true,
+          applicationReason: true, lastLoginAt: true, role: true, status: true, createdAt: true,
+        },
+      })
     })
   }
 
   /** 管理员：审批通过 */
   async approve(adminId: number, userId: number): Promise<UserSummary> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } })
-    if (!user) throw new NotFoundException('用户不存在')
-    if (user.status !== 'PENDING') throw new ConflictException('该账号不在待审批状态')
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: { status: 'APPROVED' },
-      select: { id: true, username: true, remark: true, role: true, status: true, createdAt: true },
-    })
-    await this.audit.record(adminId, 'REGISTER_APPROVED', 'USER', String(userId), user.username)
+    const updated = await this.review(userId, 'APPROVED')
+    await this.audit.record(adminId, 'REGISTER_APPROVED', 'USER', String(userId), updated.username)
     return updated
   }
 
   /** 管理员：拒绝申请 */
   async reject(adminId: number, userId: number): Promise<UserSummary> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } })
-    if (!user) throw new NotFoundException('用户不存在')
-    if (user.status !== 'PENDING') throw new ConflictException('该账号不在待审批状态')
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: { status: 'REJECTED' },
-      select: { id: true, username: true, remark: true, role: true, status: true, createdAt: true },
-    })
-    await this.audit.record(adminId, 'REGISTER_REJECTED', 'USER', String(userId), user.username)
+    const updated = await this.review(userId, 'REJECTED')
+    await this.audit.record(adminId, 'REGISTER_REJECTED', 'USER', String(userId), updated.username)
     return updated
   }
 }

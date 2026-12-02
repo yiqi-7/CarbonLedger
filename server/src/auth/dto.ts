@@ -25,6 +25,18 @@ export class RegisterDto {
   password!: string
 
   @IsString()
+  @MaxLength(50, { message: '姓名不能超过 50 个字符' })
+  displayName: string = ''
+
+  @IsString()
+  @MaxLength(200, { message: '单位不能超过 200 个字符' })
+  organization: string = ''
+
+  @IsString()
+  @MaxLength(200, { message: '申请理由不能超过 200 个字符' })
+  applicationReason: string = ''
+
+  @IsString()
   @MaxLength(200, { message: '备注不能超过 200 个字符' })
   remark: string = ''
 }
