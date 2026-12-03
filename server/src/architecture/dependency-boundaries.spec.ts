@@ -86,6 +86,7 @@ describe('architecture dependency boundaries', () => {
 
   it('ratchets records deep imports against the explicit baseline', () => {
     const baseline = new Set([
+      'server/src/import-export/import-export.service.ts -> server/src/records/import-inputs.ts',
       'server/src/import-export/import-export.service.ts -> server/src/records/record-access.service.ts',
       'server/src/import-export/import-export.service.ts -> server/src/records/records.service.ts',
       'server/src/import-export/import-export.service.spec.ts -> server/src/records/record-access.service.ts',

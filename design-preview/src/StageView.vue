@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { Plus, Upload, Download, Trash2, X, RefreshCw, Save, Send } from 'lucide-vue-next'
+import { Plus, Upload, Download, Trash2, X, RefreshCw, Save } from 'lucide-vue-next'
 import { useWorkspace, number as n, stageNames } from './useWorkspace.js'
 import { apiRequest } from './api.js'
 import { defaultTransportDistance } from './transportDefaults.js'
@@ -162,41 +162,8 @@ async function refreshData() {
 // 切换阶段时清掉上一个阶段的导入提示与行内编辑状态。
 watch(() => props.page, () => {
   importMessage.value = ''
-  submitMessage.value = ''
   cancelInline()
 })
-
-/* ---------------- 提交核算：把台账里的草稿记录推进到待复核 ----------------
-   数据录入统一在各阶段页完成（行内新增 / 导入清单），草稿提交核算集中在这里，
-   不再单独占用一个「数据填报」页面。 */
-const submitMessage = ref('')
-const submitting = ref(false)
-const draftCount = computed(() => ['buildMaterials', 'transportRecords', 'constructionRecords', 'recyclingRecords']
-  .reduce((total, key) => total + (props.workspace?.[key] || []).filter(row => row.reviewStatus === 'DRAFT').length, 0))
-let submitTimer
-async function submitLedger() {
-  if (submitting.value) return
-  if (!draftCount.value) {
-    submitMessage.value = '当前没有草稿记录：新增记录保存后会自动进入草稿状态'
-    clearTimeout(submitTimer)
-    submitTimer = setTimeout(() => { submitMessage.value = '' }, 3200)
-    return
-  }
-  submitting.value = true
-  error.value = ''
-  const pending = draftCount.value
-  try {
-    await apiRequest(`/projects/${project.value.id}/ledger/submit`, { method: 'POST' })
-    await refreshData()
-    submitMessage.value = `已提交 ${pending} 条草稿记录进入待复核`
-    clearTimeout(submitTimer)
-    submitTimer = setTimeout(() => { submitMessage.value = '' }, 4000)
-  } catch (e) {
-    error.value = e.message || '提交核算失败，请重试'
-  } finally {
-    submitting.value = false
-  }
-}
 
 /* ---------------- 行内录入（替代弹窗） ----------------
    直接在记录表末尾插入一行可编辑记录，保存时按阶段 POST 到对应记录接口；
@@ -343,27 +310,27 @@ function payloadOf() {
       unitPrice: Number(form.unitPrice),
       recyclingFactor: form.recyclingFactor === '' ? 0 : Number(form.recyclingFactor),
       recyclingCoefficient: form.recyclingCoefficient === '' ? 0 : Number(form.recyclingCoefficient),
-      dataSource: '行内录入', reviewStatus: 'DRAFT',
+      dataSource: '行内录入',
     }
   }
   if (stage === 1) {
     return {
       standardNo: Number(form.standardNo), transportedMaterial: form.transportedMaterial.trim(),
       transportQuantity: Number(form.transportQuantity), transportDistance: Number(form.transportDistance),
-      transportUnitPrice: Number(form.transportUnitPrice), dataSource: '行内录入', reviewStatus: 'DRAFT',
+      transportUnitPrice: Number(form.transportUnitPrice), dataSource: '行内录入',
     }
   }
   if (stage === 2) {
     return {
       standardMachineryNo: Number(form.standardMachineryNo), shiftCount: Number(form.shiftCount),
-      shiftUnitPrice: Number(form.shiftUnitPrice), dataSource: '行内录入', reviewStatus: 'DRAFT',
+      shiftUnitPrice: Number(form.shiftUnitPrice), dataSource: '行内录入',
     }
   }
   return {
     materialName: form.materialName.trim(), materialType: form.materialType, unit: form.unit || 't',
     recyclingQuantity: Number(form.recyclingQuantity), recyclingFactor: Number(form.recyclingFactor),
     recyclingCoefficient: Number(form.recyclingCoefficient), recyclingUnitPrice: Number(form.recyclingUnitPrice),
-    dataSource: '行内录入', reviewStatus: 'DRAFT',
+    dataSource: '行内录入',
   }
 }
 
@@ -397,7 +364,6 @@ async function saveInline() {
   <div v-if="error" class="workspace-error" role="alert">{{ error }}<button type="button" aria-label="关闭错误" @click="clearError"><X :size="16"/></button></div>
   <div v-if="importMessage" class="workspace-success" role="status">{{ importMessage }}</div>
   <div v-if="inlineMessage" class="workspace-success" role="status">{{ inlineMessage }}</div>
-  <div v-if="submitMessage" class="workspace-success" role="status">{{ submitMessage }}</div>
   <div v-if="inlineError" class="workspace-error inline-error" role="alert"><span>{{ inlineError }}</span><button type="button" aria-label="关闭错误" @click="inlineError=''"><X :size="16"/></button></div>
 
   <div class="page-title">
@@ -407,9 +373,8 @@ async function saveInline() {
       <p>{{ project.accountingPeriod || '核算周期未填写' }}　·　阶段数据与排放结构</p>
     </div>
     <div class="title-actions">
-      <button class="outline-btn" type="button" :disabled="busy || loading || submitting" @click="refreshData"><RefreshCw :size="16"/>{{ loading ? '刷新中…' : '刷新数据' }}</button>
-      <button class="outline-btn" type="button" :disabled="busy || submitting" @click="submitLedger" :title="draftCount ? `提交 ${draftCount} 条草稿记录` : '当前没有草稿记录'"><Send :size="16"/>{{ submitting ? '提交中…' : draftCount ? `提交核算 (${draftCount})` : '提交核算' }}</button>
-      <button class="primary-btn" type="button" :disabled="busy" @click="inlineOpen ? cancelInline() : startInline()">
+      <button class="outline-btn" type="button" :disabled="busy || loading" @click="refreshData"><RefreshCw :size="16"/>{{ loading ? '刷新中…' : '刷新数据' }}</button>
+            <button class="primary-btn" type="button" :disabled="busy" @click="inlineOpen ? cancelInline() : startInline()">
         <component :is="inlineOpen ? X : Plus" :size="17"/>{{ inlineOpen ? '取消录入' : '新增记录' }}
       </button>
     </div>

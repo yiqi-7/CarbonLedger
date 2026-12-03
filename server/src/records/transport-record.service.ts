@@ -119,7 +119,6 @@ export class TransportRecordService {
       data: {
         projectId,
         ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
-        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         vehicleName,
         transportedMaterial: dto.transportedMaterial,
         transportQuantity: quantity,
@@ -183,7 +182,6 @@ export class TransportRecordService {
       where: { id: recordId },
       data: {
         ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
-        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         vehicleName,
         energyType,
         emissionFactor,

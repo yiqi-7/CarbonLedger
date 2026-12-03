@@ -264,7 +264,7 @@ function changeCreateProvince(){
   applyCreateRegionalFactor()
 }
 const scopeItems=[{title:'建材生产阶段',desc:'水泥、钢材、混凝土、玻璃等主要建材的生产与上游运输排放。'},{title:'运输配送阶段',desc:'建材从供应商到施工现场的公路运输产生的排放。'},{title:'现场施工阶段',desc:'施工用电、柴油、汽油等能源消耗产生的排放。'},{title:'回收处置阶段',desc:'建筑废料回收与再生利用带来的减碳量核算。'}]
-const guideSteps=['先完善项目基本信息与核算边界，再进入各阶段页面录入活动数据。','在阶段页新增记录或导入 Excel 清单，保存后即为草稿，可继续修改。','在各阶段页点击「提交核算」，草稿记录进入待复核。','完成四个阶段数据后，在排放分析与成本分析页核对核算结果。','确认无误后保存版本，并导出 Excel 明细或 PDF 报告。']
+const guideSteps=['先完善项目基本信息与核算边界，再进入各阶段页面录入活动数据。','在阶段页新增记录或导入 Excel 清单，保存后即可继续修改。','完成四个阶段数据后，在排放分析与成本分析页核对核算结果。','确认无误后在导出报告页生成报告。']
 const emissionMetrics=[{label:'净排放',value:'387.28',unit:'tCO₂e',hint:'四阶段核算结果：建材 443 + 运输 5.71 + 施工 39.76 − 回收减碳 101.19',icon:ChartPie},{label:'单位面积排放',value:'7.97',unit:'kgCO₂e/㎡',hint:'净排放 387.28 tCO₂e ÷ 建筑面积 48,600 ㎡',icon:CircleGauge}]
 const emissionComposition=[{name:'建材生产',value:'443',share:75,color:'#4b8fe2',note:'水泥、钢材、玻璃等材料生产排放'},{name:'运输配送',value:'5.71',share:1,color:'#5fb4d4',note:'材料公路运输与车辆记录排放'},{name:'现场施工',value:'39.76',share:7,color:'#8ea9e8',note:'施工用电与化石能源消耗排放'},{name:'回收减碳',value:'101.19',share:17,color:'#66c9ab',note:'建筑废料回收处置带来的减碳量'}]
 const emissionDonut=computed(()=>{let acc=0;const stops=emissionComposition.map(c=>{const from=acc;acc+=c.share;return `${c.color} ${from}% ${acc}%`});return `conic-gradient(${stops.join(', ')})`})

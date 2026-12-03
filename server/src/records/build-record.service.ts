@@ -144,7 +144,6 @@ export class BuildRecordService {
       data: {
         projectId,
         ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
-        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         materialName: materialName!,
         type: type!,
         quantity,
@@ -199,7 +198,6 @@ export class BuildRecordService {
       where: { id: materialId },
       data: {
         ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
-        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         materialName: config?.name ?? existing.materialName,
         type: config?.category ?? existing.type,
         unit: config?.materialUnit ?? existing.unit,

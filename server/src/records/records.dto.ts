@@ -14,20 +14,9 @@ import {
 const RECYCLING_CATEGORIES = ['金属', '保温材料', '玻璃', '其他'] as const
 const CONSTRUCTION_ENERGY = ['电力', '柴油', '汽油'] as const
 
-export const REVIEW_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'VERIFIED'] as const
-export type ReviewStatus = (typeof REVIEW_STATUSES)[number]
-
 export class RecordMetadataDto {
   @IsOptional() @IsString() @MaxLength(500)
   dataSource?: string
-
-  @IsOptional() @IsIn(REVIEW_STATUSES)
-  reviewStatus?: ReviewStatus
-}
-
-export class UpdateLedgerStatusDto {
-  @IsIn(REVIEW_STATUSES)
-  reviewStatus!: ReviewStatus
 }
 
 // ---------- 建材 ----------

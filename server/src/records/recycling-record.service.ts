@@ -41,7 +41,6 @@ export class RecyclingRecordService {
       data: {
         projectId,
         ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
-        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         materialName: dto.materialName,
         materialType: dto.materialType,
         recyclingQuantity: quantity,
@@ -80,7 +79,6 @@ export class RecyclingRecordService {
           sourceBuildMaterialId: null,
           isCustomMaterial: true,
           dataSource: '清单导入',
-          reviewStatus: 'DRAFT',
           reductionAmount: recyclingReduction(record.recyclingQuantity, record.recyclingFactor, record.recyclingCoefficient),
           residualValue: recyclingResidualValue(record.recyclingQuantity, record.recyclingUnitPrice),
         },
@@ -129,7 +127,6 @@ export class RecyclingRecordService {
       where: { id: recordId },
       data: {
         ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
-        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         materialName,
         materialType,
         recyclingQuantity: quantity,

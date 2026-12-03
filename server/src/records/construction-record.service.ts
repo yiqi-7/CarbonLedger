@@ -104,7 +104,6 @@ export class ConstructionRecordService {
       data: {
         projectId,
         ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
-        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         machineryName: standard ? `${standard.name} ${standard.spec}`.trim() : dto.machineryName!.trim(),
         standardMachineryNo: standard?.standardNo ?? null,
         standardSpecification: standard ? `${standard.specType} ${standard.spec}`.trim() : '',
@@ -167,7 +166,6 @@ export class ConstructionRecordService {
       where: { id: recordId },
       data: {
         ...(dto.dataSource !== undefined ? { dataSource: dto.dataSource } : {}),
-        ...(dto.reviewStatus !== undefined ? { reviewStatus: dto.reviewStatus } : {}),
         machineryName,
         standardMachineryNo: standard?.standardNo ?? existing.standardMachineryNo,
         standardSpecification: standard ? `${standard.specType} ${standard.spec}`.trim() : existing.standardSpecification,

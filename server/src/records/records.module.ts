@@ -1,5 +1,3 @@
-import { LedgerController } from './ledger.controller'
-import { LedgerService } from './ledger.service'
 import { Module } from '@nestjs/common'
 import { RecordsController } from './records.controller'
 import { RecordsService } from './records.service'
@@ -14,9 +12,8 @@ import { StandardsModule } from '../standards/standards.module'
 
 @Module({
   imports: [ProjectsModule, StandardsModule],
-  controllers: [RecordsController, LedgerController],
+  controllers: [RecordsController],
   providers: [
-    LedgerService,
     RecordsService,
     BuildRecordService,
     ConstructionRecordService,
