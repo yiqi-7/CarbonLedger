@@ -900,6 +900,28 @@ describe('CarbonLedger API (e2e)', () => {
     expect(zip.readAsText('word/charts/chart2.xml')).toContain('成本分析图')
   })
 
+  it('回收清单重复导入不会产生重复记录', async () => {
+    const project = await server().post('/api/projects')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ projectName: '回收导入去重', buildingArea: 80 }).expect(201)
+    const base = `/api/projects/${project.body.id}`
+    const workbook = new ExcelJS.Workbook()
+    const sheet = workbook.addWorksheet('回收记录清单')
+    sheet.addRow(['回收材料', '材料类别', '回收量', '单位', '回收因子', '回收系数', '回收单价（元/单位）'])
+    sheet.addRow(['铸造生铁', '金属', 10, 't', 1240, 0.8, 2000])
+    const bytes = await workbook.xlsx.writeBuffer()
+    const upload = () => server().post(`${base}/imports/recycling-records`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .attach('file', Buffer.from(bytes), 'recycling.xlsx').expect(201)
+    expect((await upload()).body.imported).toBe(1)
+    const second = await upload()
+    expect(second.body.imported).toBe(0)
+    const rows = await server().get(`${base}/recycling-records`)
+      .set('Authorization', `Bearer ${userToken}`).expect(200)
+    expect(rows.body).toHaveLength(1)
+    await server().delete(base).set('Authorization', `Bearer ${userToken}`).expect(200)
+  })
+
   it('仅选择标准机械即可补全名称能源，标准运输排放符合手算', async () => {
     const created = await server()
       .post('/api/projects')

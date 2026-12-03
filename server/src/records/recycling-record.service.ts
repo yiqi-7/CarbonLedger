@@ -64,8 +64,15 @@ export class RecyclingRecordService {
     records: ImportedRecyclingRecordInput[],
   ): Promise<ImportedRecordsWriteResult> {
     await this.access.assertOwner(projectId, userId)
+    // 与建材/运输/施工一致：同材料同类别已存在时跳过，重复导入不会产生重复行
+    const existing = await this.prisma.recyclingRecord.findMany({
+      where: { projectId },
+      select: { materialName: true, materialType: true },
+    })
+    const existingKeys = new Set(existing.map(row => `${row.materialName}__${row.materialType}`))
+    const toInsert = records.filter(record => !existingKeys.has(`${record.materialName}__${record.materialType}`))
     let imported = 0
-    for (const record of records) {
+    for (const record of toInsert) {
       await this.prisma.recyclingRecord.create({
         data: {
           projectId,
@@ -85,7 +92,7 @@ export class RecyclingRecordService {
       })
       imported += 1
     }
-    return { imported, skippedRows: 0 }
+    return { imported, skippedRows: records.length - imported }
   }
 
   async updateRecyclingRecord(
