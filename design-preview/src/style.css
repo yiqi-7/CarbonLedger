@@ -878,6 +878,15 @@ tbody tr:hover { background: #fafcfe; }
 
 /* 因子配置页 */
 .factor-layout { display: grid; gap: 20px; }
+/* 因子配置：填报卡与只读区域因子卡上下排列，表单宽度更充裕 */
+.factor-page .factor-layout { grid-template-columns: minmax(0, 1fr); }
+.factor-form-actions { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+.factor-banner { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; padding: 11px 14px; border-radius: 8px; font-size: 14px; }
+.factor-banner.success { color: #1f735b; background: #eef8f3; border: 1px solid #bfe3d6; }
+.factor-banner.error { color: #9c3b34; background: #fdf1ef; border: 1px solid #f0c9c4; }
+.factor-region-provinces { color: #5d7289; font-size: 13.5px; line-height: 1.6; white-space: normal; }
+.factor-region-table td, .factor-region-table th { vertical-align: top; }
+.nav-label-config { margin-top: 6px; }
 .factor-layout .wcard-head { align-items: center; }
 .factor-layout .wcard-head .outline-btn { min-height: 38px; padding: 8px 13px; font-size: 13.5px; }
 
