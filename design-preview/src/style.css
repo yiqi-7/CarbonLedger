@@ -1261,8 +1261,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-cols-transport .sc-col { padding-bottom: 46px; }
 .sc-cols-transport .sc-bar-low b { bottom: 1px; }
 .sc-cols-transport .sc-col > span { bottom: 2px; }
-/* 总览：负值标签放在零线上方，远离底部轴标签 */
-.sc-total-tags span:nth-child(4) { transform: translate(-50%, -50%); }
+/* 总览：标签位置由柱高实时计算，不再固定第 4 个标签 */
 /* 版本页：整页不溢出 */
 .version-page { min-height: calc(100vh - 132px); }
 .version-main > .wcard, .version-side > .wcard { flex: 0 1 auto; }
@@ -1280,8 +1279,7 @@ tbody tr:hover { background: #fafcfe; }
 .version-timeline li { padding: 9px 12px; font-size: 14.5px; }
 .version-page .wtable th, .version-page .wtable td { padding-top: 11px; padding-bottom: 11px; }
 .version-page .stat-list > div { padding: 10px 0; }
-/* -101.2 完全落在零线上方，不压绿色负值柱 */
-.sc-total-tags span:nth-child(4) { top: 73% !important; transform: translate(-50%,-135%) !important; }
+/* 负值柱的数值贴在零线上方，避免压住底部阶段标签 */
 
 /* ================= 自检修正：最小字号再抬一档 ================= */
 .sc-cols-transport .sc-bar b { font-size: 12px; }
@@ -1628,6 +1626,15 @@ tbody tr:hover { background: #fafcfe; }
   transform: translate(-50%, -50%); border-radius: 50%;
   background: #0d2440; border: 2px solid #4ad6b0;
 }
+
+/* 运输轴标签：只保留车辆与货物两行，超长省略并用 tooltip 补充运量/运距 */
+.sc-xrow span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-xrow span i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 回收减碳图例补上单位，与圆环中心保持一致 */
+.sc-recycle-row .sc-legend-list b small { margin-left: 3px; font-size: 12px; font-weight: 400; color: #9fbcd6; }
+/* 总览柱值以柱端为中心对齐，负值单独配色 */
+.sc-total-tags span { transform: translate(-50%, -50%); }
+.sc-total-tags span.is-negative { color: #8ee6c8; }
 
 /* ================= 字体与响应式数据排版收尾 ================= */
 .tabular-nums { font-variant-numeric: tabular-nums; }

@@ -150,9 +150,16 @@ const priceChart = computed(() => {
 })
 
 /* ---------- 运输碳排放 ---------- */
+/* 图表轴标签只保留识别用的车辆与货物，载重、运量、运距放进 tooltip。 */
+const shortVehicle = value => {
+  const text = String(value || '未命名车辆').trim()
+  return text.replace(/运输.*$/, '').trim() || text
+}
 const transportRows = computed(() => rowsOf('transportRecords').map((row, index) => ({
   key: row.id ?? index,
   name: `${row.vehicleName || '未命名车辆'} · ${row.transportedMaterial || '未填写货物'}`,
+  vehicle: shortVehicle(row.vehicleName),
+  material: row.transportedMaterial || '未填写货物',
   value: zero(row.emissionAmount),
   price: zero(row.transportTotalPrice),
   quantity: num(row.transportQuantity),
@@ -186,23 +193,34 @@ const totalChart = computed(() => {
     signed: stage.reduction && stage.value !== 0 ? -Math.abs(stage.value) : stage.value,
     color: TOTAL_BAR_COLORS[index],
   }))
-  const max = Math.max(...items.map(item => Math.max(item.signed, 0)), 0)
-  const scale = max > 0 ? 120 / max : 0
+  const maxUp = Math.max(...items.map(item => Math.max(item.signed, 0)), 0)
+  const maxDown = Math.max(...items.map(item => Math.abs(Math.min(item.signed, 0))), 0)
+  /* 正负柱共用一套比例，负值区预留 46 个单位，避免长负柱顶出绘图区。 */
+  const scale = Math.min(
+    maxUp > 0 ? 120 / maxUp : Infinity,
+    maxDown > 0 ? 46 / maxDown : Infinity,
+  )
+  const BAR_WIDTH = 30, ZERO_Y = 150, STEP = 80, FIRST_CENTER = 40
   const bars = items.map((item, index) => {
-    const x = 25 + index * 80
-    const height = Math.abs(item.signed) * scale
+    const center = FIRST_CENTER + index * STEP
+    const height = Number.isFinite(scale) ? Math.abs(item.signed) * scale : 0
     const negative = item.signed < 0
     return {
-      x,
-      y: negative ? 150 : 150 - height,
+      x: center - BAR_WIDTH / 2,
+      y: negative ? ZERO_Y : ZERO_Y - height,
+      width: BAR_WIDTH,
       height,
+      negative,
       fill: item.color,
       tag: negative ? `-${n(Math.abs(item.signed), 1)}` : n(item.signed, 1),
-      tagLeft: ((x + 20) / 320) * 100,
-      tagTop: negative ? 75 + (height / 200) * 50 : ((150 - height) / 200) * 100 - 3,
+      /* 柱子与下方四等分的阶段标签共用同一组中心点，标签与坐标系不再错位。 */
+      tagLeft: (center / 320) * 100,
+      tagTop: negative
+        ? ((ZERO_Y - 10) / 200) * 100
+        : (Math.max(ZERO_Y - height - 10, 4) / 200) * 100,
     }
   })
-  return { bars, ticks: ticksOf(max) }
+  return { bars, ticks: ticksOf(maxUp) }
 })
 
 /* ---------- 回收减碳 ---------- */
@@ -378,7 +396,7 @@ const summaryRows = computed(() => {
       </div>
       <div v-else class="sc-empty">暂无运输记录，新增运输后生成图表。</div>
       <div v-if="transportRows.length" class="sc-xrow">
-        <span v-for="row in transportRows" :key="row.key" :title="row.name">{{ row.name }}<i>{{ n(row.quantity) }} t · {{ n(row.distance) }} km</i></span>
+        <span v-for="row in transportRows" :key="row.key" :title="`${row.name} · ${n(row.quantity)} t · ${n(row.distance)} km`">{{ row.vehicle }}<i>{{ row.material }}</i></span>
       </div>
     </article>
 
@@ -389,16 +407,16 @@ const summaryRows = computed(() => {
         <div class="sc-total-plot">
           <svg viewBox="0 0 320 200" preserveAspectRatio="none" role="img" aria-label="各阶段碳排放正负柱状图">
             <g stroke="#264066" stroke-width="1" vector-effect="non-scaling-stroke">
-              <line x1="34" y1="30" x2="316" y2="30"/>
-              <line x1="34" y1="60" x2="316" y2="60"/>
-              <line x1="34" y1="90" x2="316" y2="90"/>
-              <line x1="34" y1="120" x2="316" y2="120"/>
+              <line x1="2" y1="30" x2="318" y2="30"/>
+              <line x1="2" y1="60" x2="318" y2="60"/>
+              <line x1="2" y1="90" x2="318" y2="90"/>
+              <line x1="2" y1="120" x2="318" y2="120"/>
             </g>
-            <line x1="34" y1="150" x2="316" y2="150" stroke="#3b6a94" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
-            <rect v-for="(bar, i) in totalChart.bars" :key="i" :x="bar.x" :y="bar.y" width="40" :height="bar.height" :fill="bar.fill"/>
+            <line x1="2" y1="150" x2="318" y2="150" stroke="#3b6a94" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+            <rect v-for="(bar, i) in totalChart.bars" :key="i" :x="bar.x" :y="bar.y" :width="bar.width" :height="bar.height" :fill="bar.fill"/>
           </svg>
           <div class="sc-total-y"><span v-for="(tick, i) in totalChart.ticks" :key="i">{{ n(tick, 1) }}</span></div>
-          <div class="sc-total-tags"><span v-for="(bar, i) in totalChart.bars" :key="i" :style="{ left: bar.tagLeft + '%', top: bar.tagTop + '%' }">{{ bar.tag }}</span></div>
+          <div class="sc-total-tags"><span v-for="(bar, i) in totalChart.bars" :key="i" :class="{ 'is-negative': bar.negative }" :style="{ left: bar.tagLeft + '%', top: bar.tagTop + '%' }">{{ bar.tag }}</span></div>
           <div class="sc-total-x"><span>建材生产</span><span>运输</span><span>施工</span><span>回收</span></div>
         </div>
       </template>
@@ -410,7 +428,7 @@ const summaryRows = computed(() => {
       <div v-if="recyclingRows.length" class="sc-recycle-row">
         <div class="sc-donut sc-donut-lg" :style="{ background: recyclingDonut }"><div><b>{{ n(recyclingTotal) }}</b><small>tCO₂e</small></div></div>
         <ul class="sc-legend-list">
-          <li v-for="(row, i) in recyclingRows.slice(0, 5)" :key="row.key"><i :style="{ background: RECYCLE_COLORS[i % RECYCLE_COLORS.length] }"></i>{{ row.name }}<b>{{ n(row.value) }}</b></li>
+          <li v-for="(row, i) in recyclingRows.slice(0, 5)" :key="row.key"><i :style="{ background: RECYCLE_COLORS[i % RECYCLE_COLORS.length] }"></i>{{ row.name }}<b>{{ n(row.value) }} <small>tCO₂e</small></b></li>
         </ul>
       </div>
       <div v-else class="sc-empty">暂无回收记录，新增回收后生成图表。</div>
