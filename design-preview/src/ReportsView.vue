@@ -105,6 +105,7 @@ const stageTables = computed(() => {
     {
       title: '2.1 建材生产阶段',
       cols: ['材料名称', '类型', '用量（含计量单位）', '碳排放因子(kgCO₂e/单位)', '碳排放量(tCO₂e)', '市场价（元/单位）', '成交价（元/单位）', '总价（万元）', '回收因子(kgCO₂e/单位)', '回收系数(0–1)'],
+      numericCols: [2, 3, 4, 5, 6, 7, 8, 9],
       rows: build.map(r => [r.materialName, r.type, `${n(r.quantity)} ${r.unit}`, n(r.emissionFactor, 6), n(r.emissionAmount), n(r.marketPrice), n(r.unitPrice), n(r.totalPrice), n(r.recyclingFactor), n(r.recyclingCoefficient)]),
       summary: ['汇总', '—', '—', '—', n(summary.value.build?.totalEmission), '—', '—', n(summary.value.build?.totalMaterialCost), '—', '—'],
       empty: '暂无建材记录，导入或新增建材清单后在此汇总。',
@@ -112,6 +113,7 @@ const stageTables = computed(() => {
     {
       title: '2.2 建材运输阶段',
       cols: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '排放因子(kgCO₂e/(t·km))', '碳排放量(tCO₂e)', '运输单价（元/km）', '运输总价（万元）'],
+      numericCols: [2, 3, 5, 6, 7, 8],
       rows: transport.map(r => [r.vehicleName, r.transportedMaterial, n(r.transportQuantity), n(r.transportDistance), r.energyType, n(r.emissionFactor, 6), n(r.emissionAmount), n(r.transportUnitPrice), n(r.transportTotalPrice)]),
       summary: ['汇总', '—', n(sumOf(transport, r => r.transportQuantity)), '—', '—', '—', n(summary.value.transport?.totalEmission), '—', n(sumOf(transport, r => r.transportTotalPrice))],
       empty: '暂无运输记录，导入或新增运输清单后在此汇总。',
@@ -119,6 +121,7 @@ const stageTables = computed(() => {
     {
       title: '2.3 建造阶段',
       cols: ['机械名称', '台班数（台班）', '能源类型', '单位台班能耗（能源单位/台班）', '能源总耗（能源单位）', '排放因子(kgCO₂e/单位能耗)', '碳排放量(tCO₂e)', '台班单价（元）', '台班总价（万元）'],
+      numericCols: [1, 3, 4, 5, 6, 7, 8],
       rows: construction.map(r => [`${r.machineryName}${r.standardSpecification ? ` ${r.standardSpecification}` : ''}`, n(r.shiftCount), r.energyType, `${n(r.energyPerShift)} ${r.energyUnit}`, `${n(r.totalEnergy)} ${r.energyUnit}`, n(r.emissionFactor, 6), n(r.emissionAmount / 1000), n(r.shiftUnitPrice), n(r.totalPrice)]),
       summary: ['汇总', n(summary.value.construction?.totalShiftCount), '—', '—', '—', '—', n((summary.value.construction?.totalEmission || 0) / 1000), '—', n(sumOf(construction, r => r.totalPrice))],
       empty: '暂无施工记录，新增台班后在此汇总。',
@@ -126,6 +129,7 @@ const stageTables = computed(() => {
     {
       title: '2.4 回收利用',
       cols: ['回收材料', '材料类别', '回收量', '回收因子(kgCO₂e/单位)', '回收系数(0–1)', '回收减碳量(tCO₂e)', '回收单价（元/单位）', '回收残值（万元）'],
+      numericCols: [2, 3, 4, 5, 6, 7],
       rows: recycling.map(r => [r.materialName, r.materialType, `${n(r.recyclingQuantity)} ${r.unit}`, n(r.recyclingFactor, 6), n(r.recyclingCoefficient), n(r.reductionAmount), n(r.recyclingUnitPrice), n(r.residualValue)]),
       summary: ['汇总', '—', n(summary.value.recycling?.totalRecyclingQuantity), '—', '—', n(summary.value.recycling?.totalReduction), '—', n(summary.value.recycling?.estimatedResidualValue)],
       empty: '暂无回收记录，新增回收清单后在此汇总减碳量。',
@@ -173,9 +177,9 @@ const stageSummaryRows = computed(() => {
           </form>
           <div class="table-wrap"><table class="wtable"><thead><tr><th>版本号</th><th>版本名称</th><th>保存时间</th><th>操作</th></tr></thead><tbody>
             <tr v-for="(v,index) in versions" :key="v.id">
-              <td><b>v{{v.versionNumber}}</b></td>
+              <td><b class="tabular-nums">v{{v.versionNumber}}</b></td>
               <td><b>{{v.name||'未命名版本'}}</b><span v-if="index===0" class="current-tag">当前版本</span><small v-if="v.changeNote" class="version-note">{{v.changeNote}}</small></td>
-              <td>{{dateTime(v.createdAt)}}<small>{{v.createdBy}} 保存</small></td>
+              <td><span class="tabular-nums">{{dateTime(v.createdAt)}}</span><small>{{v.createdBy}} 保存</small></td>
               <td><span class="admin-actions"><button class="mini-btn" type="button" :disabled="busy" @click="viewVersion(v)"><FileText :size="14"/>查看</button><button class="mini-btn" type="button" :disabled="busy" @click="renameVersion(v)"><PenLine :size="14"/>重命名</button><button class="mini-btn" type="button" :disabled="busy" @click="downloadVersion(v,'excel')">Excel</button><button class="mini-btn" type="button" :disabled="busy" @click="downloadVersion(v,'pdf')">PDF</button><button class="mini-btn reject" type="button" :disabled="busy" @click="deleteVersion(v)"><Trash2 :size="14"/>删除</button></span></td>
             </tr>
             <tr v-if="!versions.length"><td colspan="4" class="empty">暂无版本记录，填写版本名称后点击右上角“保存版本”生成第一个核算快照。</td></tr>
@@ -246,9 +250,9 @@ const stageSummaryRows = computed(() => {
       <div class="wcard-body"><div class="table-wrap"><table class="wtable report-table">
         <thead><tr><th v-for="h in tbl.cols" :key="h">{{h}}</th></tr></thead>
         <tbody>
-          <tr v-for="(r,ri) in tbl.rows" :key="ri"><td v-for="(c,ci) in r" :key="ci">{{c}}</td></tr>
+          <tr v-for="(r,ri) in tbl.rows" :key="ri"><td v-for="(c,ci) in r" :key="ci"><span :class="{ 'tabular-nums': tbl.numericCols?.includes(ci) }">{{c}}</span></td></tr>
           <tr v-if="!tbl.rows.length"><td :colspan="tbl.cols.length" class="empty">{{tbl.empty}}</td></tr>
-          <tr class="stage-table-sum"><td v-for="(c,ci) in tbl.summary" :key="ci">{{c}}</td></tr>
+          <tr class="stage-table-sum"><td v-for="(c,ci) in tbl.summary" :key="ci"><span :class="{ 'tabular-nums': tbl.numericCols?.includes(ci) }">{{c}}</span></td></tr>
         </tbody>
       </table></div></div>
     </article>
@@ -256,7 +260,7 @@ const stageSummaryRows = computed(() => {
       <header class="wcard-head"><div><h2>数据汇总</h2><p>各阶段碳排放、成本与占比汇总。</p></div></header>
       <div class="wcard-body"><div class="table-wrap"><table class="wtable report-table">
         <thead><tr><th>阶段</th><th>碳排放总量(tCO₂e)</th><th>单位面积碳排放量(kgCO₂e/㎡)</th><th>成本(万元)</th><th>单位碳排放成本(元/tCO₂e)</th><th>碳排放占比(%)</th><th>成本占比(%)</th></tr></thead>
-        <tbody><tr v-for="(r,ri) in stageSummaryRows" :key="ri"><td v-for="(c,ci) in r" :key="ci">{{c}}</td></tr></tbody>
+        <tbody><tr v-for="(r,ri) in stageSummaryRows" :key="ri"><td v-for="(c,ci) in r" :key="ci"><span :class="{ 'tabular-nums': ci > 0 }">{{c}}</span></td></tr></tbody>
       </table></div></div>
     </article>
   </div>

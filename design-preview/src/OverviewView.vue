@@ -425,10 +425,10 @@ const summaryRows = computed(() => {
         <tbody>
           <tr v-for="row in summaryRows" :key="row.name" :class="{ 'sc-table-total': row.total }">
             <td>{{ row.name }}</td>
-            <td>{{ n(row.emission) }}</td>
-            <td>{{ n(row.unitArea, 2) }}</td>
-            <td>{{ n(row.cost, 2) }}</td>
-            <td>{{ n(row.share, 1) }}</td>
+            <td class="tabular-nums">{{ n(row.emission) }}</td>
+            <td class="tabular-nums">{{ n(row.unitArea, 2) }}</td>
+            <td class="tabular-nums">{{ n(row.cost, 2) }}</td>
+            <td class="tabular-nums">{{ n(row.share, 1) }}</td>
           </tr>
         </tbody>
       </table>
@@ -445,7 +445,8 @@ const summaryRows = computed(() => {
 .sc-grid { min-height: 620px; grid-template-rows: minmax(320px, 1.5fr) minmax(300px, 1fr); }
 .sc-summary { flex: 0 0 auto; margin-top: 14px; }
 .sc-empty { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 20px 12px; text-align: center; color: #8fb0cc; font-size: 13px; line-height: 1.7; }
-.sc-col > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.sc-col > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: visible; }
+.sc-panel:not(.sc-transport) .sc-plot-area { overflow: visible; }
 .sc-legend-list li { overflow-wrap: anywhere; }
 .sc-table-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .sc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }

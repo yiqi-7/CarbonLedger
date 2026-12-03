@@ -116,8 +116,8 @@ async function onImport(event) {
           <tr v-for="row in rows" :key="`${row.stage}-${row.id}`">
             <td><small>{{ stageLabel(row.stage) }}</small><b class="row-item">{{ row.name || '—' }}</b></td>
             <td>{{ row.dataSource || '—' }}</td>
-            <td><b>{{ n(row.quantity) }}</b> {{ row.unit || '—' }}</td>
-            <td><b>{{ row.isReduction ? '−' : '' }}{{ n(row.emissionAmount) }}</b> <small>tCO₂e</small></td>
+            <td><b class="tabular-nums">{{ n(row.quantity) }}</b> {{ row.unit || '—' }}</td>
+            <td><b class="tabular-nums">{{ row.isReduction ? '−' : '' }}{{ n(row.emissionAmount) }}</b> <small>tCO₂e</small></td>
             <td><span class="status" :class="statusClass(row.reviewStatus)"><i></i>{{ statusLabel(row.reviewStatus) }}</span></td>
           </tr>
           <tr v-if="!rows.length">

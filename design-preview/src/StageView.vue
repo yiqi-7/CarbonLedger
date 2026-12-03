@@ -125,6 +125,8 @@ function cells(stage, row) {
     [row.materialName || '—', row.materialType || '—', `${n(row.recyclingQuantity)} ${row.unit || ''}`.trim(), n(row.recyclingFactor, 6), n(row.recyclingCoefficient), n(row.reductionAmount), n(row.recyclingUnitPrice), n(row.residualValue)]
   ][stage] || []
 }
+const numericCellIndexes = [[2, 3, 4, 5, 6, 7], [1, 2, 4, 5, 6, 7], [1, 3, 4, 5, 6, 7], [2, 3, 4, 5, 6, 7]]
+const isNumericCell = (stage, index) => numericCellIndexes[stage]?.includes(index)
 
 /* ---------------- 导入 / 导出 / 刷新 ---------------- */
 const fileInput = ref(null), importStage = ref(0), importMessage = ref(''), loading = ref(false)
@@ -441,7 +443,7 @@ async function saveInline() {
           <thead><tr><th v-for="header in stageColumns" :key="header">{{ header }}</th><th>操作</th></tr></thead>
           <tbody>
             <tr v-for="(row, index) in stageRows" :key="row.id || index">
-              <td v-for="(cell, cellIndex) in cells(stageIndex, row)" :key="cellIndex">{{ cell }}</td>
+              <td v-for="(cell, cellIndex) in cells(stageIndex, row)" :key="cellIndex"><span :class="{ 'tabular-nums': isNumericCell(stageIndex, cellIndex) }">{{ cell }}</span></td>
               <td><button class="mini-btn reject" type="button" :disabled="busy" @click="deleteRecord(stageIndex, row)"><Trash2 :size="14"/>删除</button></td>
             </tr>
 

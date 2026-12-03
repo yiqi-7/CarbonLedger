@@ -254,8 +254,8 @@ async function exportDetail() {
               <tbody>
                 <tr v-for="c in emissionComposition" :key="c.name + 'row'">
                   <td><b>{{ c.name }}</b></td>
-                  <td>{{ n(c.magnitude, 2) }}</td>
-                  <td><span class="share-pill">{{ n(c.share, 1) }}%</span></td>
+                  <td class="tabular-nums">{{ n(c.magnitude, 2) }}</td>
+                  <td><span class="share-pill tabular-nums">{{ n(c.share, 1) }}%</span></td>
                   <td>{{ c.note }}</td>
                 </tr>
               </tbody>
@@ -269,12 +269,12 @@ async function exportDetail() {
               <thead><tr><th>排名</th><th>建材名称</th><th>类别</th><th>用量（含计量单位）</th><th>核算排放（tCO₂e）</th><th>占建材排放（%）</th></tr></thead>
               <tbody>
                 <tr v-for="r in materialRows" :key="r.id ?? r.rank">
-                  <td><span class="rank-index">{{ n(r.rank, 0) }}</span></td>
+                  <td><span class="rank-index tabular-nums">{{ n(r.rank, 0) }}</span></td>
                   <td><b>{{ r.materialName }}</b></td>
                   <td>{{ r.type || '—' }}</td>
-                  <td>{{ n(r.quantity) }} {{ r.unit || '—' }}</td>
-                  <td>{{ n(r.emissionAmount, 2) }}</td>
-                  <td><span class="inline-share"><span class="inline-share-track"><i :style="{width: r.percent + '%'}"></i></span><small>{{ n(r.sharePercent, 1) }}%</small></span></td>
+                  <td class="tabular-nums">{{ n(r.quantity) }} {{ r.unit || '—' }}</td>
+                  <td class="tabular-nums">{{ n(r.emissionAmount, 2) }}</td>
+                  <td><span class="inline-share"><span class="inline-share-track"><i :style="{width: r.percent + '%'}"></i></span><small class="tabular-nums">{{ n(r.sharePercent, 1) }}%</small></span></td>
                 </tr>
                 <tr v-if="!materialRows.length"><td colspan="6" class="empty">暂无建材记录，新增材料后显示排名。</td></tr>
               </tbody>
@@ -318,17 +318,17 @@ async function exportDetail() {
             <template v-if="hasData">
               <tr v-for="s in stageSummaryRows" :key="s.key">
                 <td><b>{{ s.name }}</b></td>
-                <td>{{ n(s.emission, 2) }}</td>
-                <td>{{ n(s.unitArea, 2) }}</td>
-                <td>{{ n(s.cost, 2) }}</td>
-                <td><span class="share-pill">{{ n(s.share, 1) }}%</span></td>
+                <td class="tabular-nums">{{ n(s.emission, 2) }}</td>
+                <td class="tabular-nums">{{ n(s.unitArea, 2) }}</td>
+                <td class="tabular-nums">{{ n(s.cost, 2) }}</td>
+                <td><span class="share-pill tabular-nums">{{ n(s.share, 1) }}%</span></td>
               </tr>
               <tr class="stage-table-sum">
                 <td>汇总</td>
-                <td>{{ n(netEmission, 2) }}</td>
-                <td>{{ n(buildingArea > 0 ? unitAreaEmission : null, 2) }}</td>
-                <td>{{ n(netCost, 2) }}</td>
-                <td><span class="share-pill">100%</span></td>
+                <td class="tabular-nums">{{ n(netEmission, 2) }}</td>
+                <td class="tabular-nums">{{ n(buildingArea > 0 ? unitAreaEmission : null, 2) }}</td>
+                <td class="tabular-nums">{{ n(netCost, 2) }}</td>
+                <td><span class="share-pill tabular-nums">100%</span></td>
               </tr>
             </template>
             <tr v-else><td colspan="5" class="empty">当前项目尚无活动数据，录入后自动生成阶段汇总。</td></tr>
@@ -392,10 +392,10 @@ async function exportDetail() {
             <tr v-for="r in buildMaterials" :key="r.id">
               <td><b>{{ r.materialName }}</b></td>
               <td>{{ r.type }}</td>
-              <td>{{ n(r.quantity) }} {{ r.unit }}</td>
-              <td>{{ n(r.totalPrice, 2) }}</td>
-              <td><span class="inline-share"><span class="inline-share-track"><i :style="{width: r.shareOfBuildCost + '%'}"></i></span><small>{{ n(r.shareOfBuildCost, 1) }}%</small></span></td>
-              <td><span class="share-pill">{{ n(r.shareOfProjectCost, 1) }}%</span></td>
+              <td class="tabular-nums">{{ n(r.quantity) }} {{ r.unit }}</td>
+              <td class="tabular-nums">{{ n(r.totalPrice, 2) }}</td>
+              <td><span class="inline-share"><span class="inline-share-track"><i :style="{width: r.shareOfBuildCost + '%'}"></i></span><small class="tabular-nums">{{ n(r.shareOfBuildCost, 1) }}%</small></span></td>
+              <td><span class="share-pill tabular-nums">{{ n(r.shareOfProjectCost, 1) }}%</span></td>
             </tr>
             <tr v-if="!buildMaterials.length"><td colspan="6" class="empty">暂无建材成本记录，新增材料后显示明细。</td></tr>
           </tbody>
