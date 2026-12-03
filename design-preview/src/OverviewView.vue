@@ -295,10 +295,8 @@ const summaryRows = computed(() => {
              @click="emit('pick-image')" @keydown.enter.prevent="emit('pick-image')" @keydown.space.prevent="emit('pick-image')">
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 22 24 8l16 14v18a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2Z"/></svg>
           <b>{{ projectName }}</b>
-          <small>点击此处导入项目图片，或在项目信息中上传</small>
           <span class="sc-placeholder-actions">
             <button type="button" class="sc-upload-btn" @click.stop="emit('pick-image')">导入图片</button>
-            <button type="button" @click.stop="emit('navigate', '项目信息')">项目信息</button>
           </span>
         </div>
       </div>
