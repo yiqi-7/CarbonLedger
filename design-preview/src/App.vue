@@ -358,7 +358,6 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
   <main class="main-area">
     <header class="topbar">
       <div><span class="crumb">碳建智算平台</span><span class="slash">/</span><b>项目目录</b></div>
-      <div class="top-clock" aria-label="当前时间">{{ nowText }}</div>
       <div class="top-actions">
         <button v-if="sessionUser?.role==='ADMIN'" class="outline-btn" @click="view='admin'"><ShieldCheck :size="16"/>管理端</button>
         <button class="primary-btn" @click="showCreate=true"><Plus :size="17"/>新建项目</button>
@@ -417,7 +416,6 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
   <main class="main-area">
     <header class="topbar">
       <div><span class="crumb">碳建智算平台</span><span class="slash">/</span><b>管理端</b></div>
-      <div class="top-clock" aria-label="当前时间">{{ nowText }}</div>
       <div class="top-actions"><span class="period">管理员 · {{sessionUser?.username}}</span><button class="outline-btn" @click="logout"><LogOut :size="16"/>退出登录</button></div>
     </header>
     <section class="admin-page">
