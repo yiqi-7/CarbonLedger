@@ -126,6 +126,14 @@ function cells(stage, row) {
   ][stage] || []
 }
 const numericCellIndexes = [[2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 4, 5, 6, 7], [1, 3, 4, 5, 6, 7], [2, 3, 4, 5, 6, 7]]
+/* 排放因子出处按《建筑碳排放计算标准》附录标注，与填报时引用的表格一致。 */
+const stageSourceNotes = [
+  '《建筑碳排放计算标准》GB/T 51366-2019 附录D（建材碳排放因子）',
+  '《建筑碳排放计算标准》GB/T 51366-2019 附录E（各类运输方式碳排放因子）',
+  '《建筑碳排放计算标准》GB/T 51366-2019 附录B（施工机械台班能源消耗）',
+  '建材清单中填写了回收因子的材料自动生成，回收因子取自《建筑碳排放计算标准》GB/T 51366-2019 附录D',
+]
+const stageSource = computed(() => stageSourceNotes[stageIndex.value] || '')
 const isNumericCell = (stage, index) => numericCellIndexes[stage]?.includes(index)
 
 /* ---------------- 导入 / 导出 / 刷新 ---------------- */
@@ -435,7 +443,10 @@ async function saveInline() {
 
     <article class="stage-card stage-import">
       <header>
-        <div><small>导入清单</small><h2>{{ importTitles[stageIndex] }} · 分项导入清单</h2></div>
+        <div>
+          <small>导入清单</small><h2>{{ importTitles[stageIndex] }} · 分项导入清单</h2>
+          <p v-if="stageSource" class="stage-source-note">数据来源：{{ stageSource }}</p>
+        </div>
         <div class="stage-import-actions">
           <span class="stage-record-count">{{ stageRows.length }} 条记录</span>
           <button v-if="stageIndex < 3" class="outline-btn" type="button" :disabled="busy" @click="exportList"><Download :size="15"/>导出清单</button>
@@ -526,6 +537,8 @@ async function saveInline() {
 .stage-import-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .stage-record-count { font-size: 14px; color: #8d9db0; padding-top: 5px; white-space: nowrap; }
 .stage-import-note { margin: 0 0 16px; color: #7c8ea3; font-size: 13.5px; line-height: 1.6; }
+/* 因子出处：放在导入清单标题下方，与填报时引用的附录对应 */
+.stage-source-note { margin: 6px 0 0; color: #7c8ea3; font-size: 12.5px; line-height: 1.55; }
 /* 去掉核算说明后，阶段汇总占满整行，避免右侧留空 */
 .stage-summary.stage-summary-compact { grid-template-columns: minmax(0, 1fr); }
 /* ---------- 行内录入行 ---------- */
