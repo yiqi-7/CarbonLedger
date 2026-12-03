@@ -141,11 +141,11 @@ describe('report renderer output contracts', () => {
     expect(document.match(/<w:tbl>/g)?.length).toBeGreaterThanOrEqual(6)
     const emissionChart = zip.readAsText('word/charts/chart1.xml')
     const costChart = zip.readAsText('word/charts/chart2.xml')
-    expect(emissionChart).toContain('碳排放分析图')
+    expect(emissionChart).toContain('碳排放构成（tCO₂e）')
     expect(emissionChart).toContain('<c:ptCount val="4"/>')
     expect(emissionChart).toContain('<c:v>0.0005</c:v>')
     expect(emissionChart).toContain('<c:v>-0.1</c:v>')
-    expect(costChart).toContain('成本分析图')
+    expect(costChart).toContain('成本构成（万元）')
     expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('charts/chart2.xml')
     expect(zip.readAsText('[Content_Types].xml')).toContain('drawingml.chart+xml')
   })
@@ -205,9 +205,9 @@ describe('report renderer output contracts', () => {
     expect(lifecycle.slice(1).map(row => row[2])).toEqual(['12.50', '2.50', '25.00', '-1.00', '39.00'])
     expect(lifecycle.slice(1).map(row => row[3])).toEqual(['5.00', '2.00', '3.00', '-1.00', '9.00'])
     expect(lifecycle.slice(1).map(row => row[4])).toEqual(['40000', '80000', '12000', '—', '23077'])
-    // 占比分母为正排放/正成本之和，回收阶段保留负占比，汇总行显示 100.0
-    expect(lifecycle.slice(1).map(row => row[5])).toEqual(['31.3', '6.3', '62.5', '-2.5', '100.0'])
-    expect(lifecycle.slice(1).map(row => row[6])).toEqual(['50.0', '20.0', '30.0', '-10.0', '100.0'])
+    // 占比分母为正排放/正成本之和；回收与再利用为减碳抵扣，不参与占比
+    expect(lifecycle.slice(1).map(row => row[5])).toEqual(['31.3', '6.3', '62.5', '不计入', '100.0'])
+    expect(lifecycle.slice(1).map(row => row[6])).toEqual(['50.0', '20.0', '30.0', '不计入', '100.0'])
     const build = tables.find(rows => rows[0][0] === '材料名称')!
     expect(build.at(-1)!.slice(0, 1)).toEqual(['汇总'])
     expect(build.at(-1)![4]).toBe('1.250')
@@ -224,7 +224,7 @@ describe('report renderer output contracts', () => {
     expect(recycling.at(-1)![5]).toBe('0.100')
     expect(recycling.at(-1)![7]).toBe('1.00')
     const costChart = zip.readAsText('word/charts/chart2.xml')
-    expect(costChart).toContain('成本分析图（万元）')
+    expect(costChart).toContain('成本构成（万元）')
     expect([...costChart.matchAll(/<c:pt idx="\d+"><c:v>(-?[\d.]+)<\/c:v><\/c:pt>/g)].map(([, value]) => value)).toEqual(['5', '2', '3', '-1'])
     expect(document).not.toContain('碳排放量（kgCO₂e）')
   })
@@ -298,11 +298,11 @@ describe('report renderer output contracts', () => {
     expect(lifecycle[1][2]).toBe('9.12') // 788.102 t ÷ 86400 ㎡ × 1000 = 9.1215… kgCO₂e/㎡
     expect(lifecycle[1][4]).toBe('2522') // 198.76 万元 × 10000 ÷ 788.102 t = 2522.0085…
     expect(lifecycle.at(-1)!.slice(1, 6)).toEqual(['498.981', '5.78', '127.59', '2557', '100.0'])
-    // 分母分别为正排放 813.839…、正成本 202.3464（198.76+0.0024+3.584），回收行显示负占比
-    expect(lifecycle.slice(1).map(row => row[5])).toEqual(['96.8', '1.9', '1.3', '-38.7', '100.0'])
-    expect(lifecycle.slice(1).map(row => row[6])).toEqual(['98.2', '0.0', '1.8', '-36.9', '100.0'])
-    expect(document).toContain('建材生产: 788.102 tCO₂e (96.8%)')
-    expect(document).toContain('建材生产: 198.76 万元')
+    // 分母分别为正排放 813.839…、正成本 202.3464；回收与再利用不参与占比，显示“不计入”
+    expect(lifecycle.slice(1).map(row => row[5])).toEqual(['96.8', '1.9', '1.3', '不计入', '100.0'])
+    expect(lifecycle.slice(1).map(row => row[6])).toEqual(['98.2', '0.0', '1.8', '不计入', '100.0'])
+    expect(document).toContain('788.102 tCO₂e（占 96.8%）')
+    expect(document).toContain('建材生产 198.76 万元（占 98.2%）')
     expect(document).not.toContain('碳排放量（kgCO₂e）')
   })
 
