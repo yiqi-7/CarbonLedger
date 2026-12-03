@@ -1863,3 +1863,15 @@ tbody tr:hover { background: #fafcfe; }
 /* 成本构成：与左侧图表卡等高时，图例在卡内均匀铺开而不是堆在上方 */
 .cost-composition > .wcard-body { display: flex; flex-direction: column; }
 .cost-composition .cost-legend { flex: 1; align-content: space-between; }
+
+/* 回收明细：类别与数值紧挨着排，条形只占剩余宽度 */
+.recycle-detail > div { grid-template-columns: 10px auto auto minmax(120px, 1fr) 56px; column-gap: 14px; }
+.recycle-detail > div > span { justify-self: start; }
+.recycle-detail > div > b { justify-self: start; }
+@media (max-width: 1000px) {
+  .recycle-detail > div { grid-template-columns: 10px auto auto 56px; }
+}
+@media (max-width: 560px) {
+  .recycle-detail > div { grid-template-columns: 10px auto auto; }
+}
+.recycle-detail > div > .recycle-share { justify-self: stretch; }
