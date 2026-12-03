@@ -133,6 +133,9 @@ const stageSourceNotes = [
   '建材清单中填写了回收因子的材料自动生成，回收因子取自《建筑碳排放计算标准》GB/T 51366-2019 附录D',
 ]
 const stageSource = computed(() => stageSourceNotes[stageIndex.value] || '')
+/* 汇总条只放附录编号，完整出处放在导入清单标题下方 */
+const stageAppendices = ['附录D', '附录E', '附录B', '附录D']
+const stageAppendix = computed(() => stageAppendices[stageIndex.value] || '—')
 const isNumericCell = (stage, index) => numericCellIndexes[stage]?.includes(index)
 
 /* ---------------- 导入 / 导出 / 刷新 ---------------- */
@@ -406,12 +409,14 @@ async function saveInline() {
     </div>
   </div>
 
-  <div class="stage-summary stage-summary-compact">
-    <div>
+  <div class="stage-summary stage-summary-strip">
+    <div class="stage-summary-main">
       <small>{{ stageIndex === 3 ? '阶段减碳量' : '阶段汇总排放' }}</small>
       <b>{{ n(stageValue) }} <i>tCO₂e</i></b>
-      <span>占项目总排放 {{ shareText }}</span>
     </div>
+    <div class="stage-summary-metric"><small>占项目总排放</small><b>{{ shareText }}</b></div>
+    <div class="stage-summary-metric"><small>本阶段记录</small><b>{{ n(stageRows.length, 0) }} <i>条</i></b></div>
+    <div class="stage-summary-metric"><small>因子出处</small><b class="stage-summary-source">{{ stageAppendix }}</b></div>
   </div>
 
   <div class="stage-detail-grid">
@@ -459,6 +464,15 @@ async function saveInline() {
 
       <div v-else-if="stageIndex === 2">
         <p v-if="!energyRows.length" class="stage-empty">暂无施工记录，新增机械台班后生成能源构成。</p>
+        <!-- 只有一种能源时堆叠条恒为 100%，没有信息量，改为指标行 -->
+        <template v-else-if="energyRows.length === 1">
+          <div class="stage-single">
+            <div><small>能源类型</small><b>{{ energyRows[0].name }}</b></div>
+            <div><small>排放量</small><b>{{ n(energyRows[0].value) }} <i>tCO₂e</i></b></div>
+            <div><small>占本阶段</small><b>100%</b></div>
+          </div>
+          <p class="stage-single-note">当前阶段仅一种能源；出现两种及以上时自动生成能源构成图。</p>
+        </template>
         <template v-else>
           <div class="energy-stack"><i v-for="(row, index) in energyRows" :key="row.name" :style="{ width: barWidth(row.value, energyMax) }" :class="'energy-' + (index % 3)"></i></div>
           <div class="composition-list">
@@ -467,6 +481,14 @@ async function saveInline() {
         </template>
       </div>
 
+      <template v-else-if="recycleRows.length === 1">
+        <div class="stage-single">
+          <div><small>回收类别</small><b>{{ recycleRows[0].name }}</b></div>
+          <div><small>减碳量</small><b>{{ n(recycleRows[0].value) }} <i>tCO₂e</i></b></div>
+          <div><small>类别占比</small><b>100%</b></div>
+        </div>
+        <p class="stage-single-note">当前仅一个回收类别；出现两个类别及以上时自动生成构成环图。</p>
+      </template>
       <div v-else-if="recycleRows.length" class="recycle-chart">
         <div class="recycle-donut" :style="{ background: recycleDonut }"><div><b>100%</b><small>类别占比</small></div></div>
         <div class="recycle-legend">
@@ -574,8 +596,6 @@ async function saveInline() {
 .stage-import-note { margin: 0 0 16px; color: #7c8ea3; font-size: 13.5px; line-height: 1.6; }
 /* 因子出处：放在导入清单标题下方，与填报时引用的附录对应 */
 .stage-source-note { margin: 6px 0 0; color: #7c8ea3; font-size: 12.5px; line-height: 1.55; }
-/* 去掉核算说明后，阶段汇总占满整行，避免右侧留空 */
-.stage-summary.stage-summary-compact { grid-template-columns: minmax(0, 1fr); }
 /* ---------- 行内录入行 ---------- */
 .inline-error { margin-top: -6px; }
 .stage-table .inline-row > td { vertical-align: middle; padding: 8px 8px; background: #f6fbff; }

@@ -271,6 +271,35 @@ tbody tr:hover { background: #fafcfe; }
 .stage-summary .summary-desc { font-size: 18px; font-weight: 600; }
 .stage-summary span { font-size: 14px; color: #7e90a5; line-height: 1.7; }
 .stage-summary .stage-badge { color: #36816b; background: #e7f5ee; border: 1px solid #cde9dc; border-radius: 7px; padding: 8px 12px; white-space: nowrap; }
+/* 阶段汇总信息条：一行四列，把原来只剩一个数字的整宽大卡压缩成紧凑条 */
+.stage-summary.stage-summary-strip {
+  grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr));
+  align-items: center; gap: 10px 24px; padding: 16px 24px; margin-bottom: 18px;
+}
+.stage-summary-strip .stage-summary-main { gap: 6px; }
+.stage-summary-strip small { font-size: 13px; color: #8294aa; }
+.stage-summary-strip .stage-summary-main b { font-size: 28px; }
+.stage-summary-strip .stage-summary-metric { gap: 6px; padding-left: 22px; border-left: 1px solid #e7eef6; }
+.stage-summary-strip .stage-summary-metric b { font-size: 22px; }
+.stage-summary-strip .stage-summary-source { font-size: 19px; color: #2f6fbe; }
+@media (max-width: 1000px) {
+  .stage-summary.stage-summary-strip { grid-template-columns: 1fr 1fr; padding: 15px 18px; }
+  .stage-summary-strip .stage-summary-metric { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 540px) {
+  .stage-summary.stage-summary-strip { grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 14px 16px; }
+  .stage-summary-strip .stage-summary-main b { font-size: 24px; }
+  .stage-summary-strip .stage-summary-metric b { font-size: 19px; }
+  .stage-summary-strip .stage-summary-source { font-size: 17px; }
+}
+/* 单类别分析：只有一个类别时不画环图/满宽堆叠条，改为三列指标 */
+.stage-single { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 18px 20px; border: 1px solid #e3ebf3; border-radius: 10px; background: #f7fbff; }
+.stage-single > div { display: flex; flex-direction: column; gap: 7px; }
+.stage-single small { color: #7b8fa6; font-size: 13px; }
+.stage-single b { color: #1f3a57; font-size: 19px; font-weight: 700; }
+.stage-single b i { font-size: 13px; font-weight: 500; color: #7d90a7; }
+.stage-single-note { margin: 12px 0 0; color: #8fa3b8; font-size: 13px; line-height: 1.6; }
+@media (max-width: 700px) { .stage-single { grid-template-columns: 1fr; gap: 12px; } }
 .stage-detail-grid { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.35fr); gap: 22px; align-items: stretch; }
 .stage-card { min-width: 0; min-height: 460px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 26px; }
 .stage-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; margin-bottom: 30px; }
@@ -1480,7 +1509,8 @@ tbody tr:hover { background: #fafcfe; }
 .stage-detail-grid { align-items: stretch; }
 .stage-import .table-wrap { overflow-x: auto; }
 @media (min-width: 1200px) {
-  .stage-detail-grid > .stage-card:first-child { min-height: 320px; }
+  /* 图表卡按内容高度收紧，不再为了对齐强行留出 320px */
+  .stage-detail-grid > .stage-card:first-child { min-height: 0; }
 }
 
 /* ================= 导出报告页：与其它页面一致的留白与对齐 ================= */
