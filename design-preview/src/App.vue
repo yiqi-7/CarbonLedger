@@ -4,7 +4,6 @@ import { ACCOUNTING_YEARS, PROVINCES, regionOfProvince, regionalFactor, regional
 import { citiesOfProvince } from './data/provinceCities.js'
 import OverviewView from './OverviewView.vue'
 import StageView from './StageView.vue'
-import EntryView from './EntryView.vue'
 import AnalysisView from './AnalysisView.vue'
 import FactorsView from './FactorsView.vue'
 import ReportsView from './ReportsView.vue'
@@ -266,7 +265,7 @@ function changeCreateProvince(){
   applyCreateRegionalFactor()
 }
 const scopeItems=[{title:'建材生产阶段',desc:'水泥、钢材、混凝土、玻璃等主要建材的生产与上游运输排放。'},{title:'运输配送阶段',desc:'建材从供应商到施工现场的公路运输产生的排放。'},{title:'现场施工阶段',desc:'施工用电、柴油、汽油等能源消耗产生的排放。'},{title:'回收处置阶段',desc:'建筑废料回收与再生利用带来的减碳量核算。'}]
-const guideSteps=['先完善项目基本信息与核算边界，再进入数据填报页面。','在数据填报页导入清单或逐条录入活动数据，保存草稿后可继续修改。','完成四个阶段数据后，在排放分析与成本分析页核对核算结果。','确认无误后保存版本，并导出 Excel 明细或 PDF 报告。']
+const guideSteps=['先完善项目基本信息与核算边界，再进入各阶段页面录入活动数据。','在阶段页新增记录或导入 Excel 清单，保存后即为草稿，可继续修改。','在各阶段页点击「提交核算」，草稿记录进入待复核。','完成四个阶段数据后，在排放分析与成本分析页核对核算结果。','确认无误后保存版本，并导出 Excel 明细或 PDF 报告。']
 const emissionMetrics=[{label:'净排放',value:'387.28',unit:'tCO₂e',hint:'四阶段核算结果：建材 443 + 运输 5.71 + 施工 39.76 − 回收减碳 101.19',icon:ChartPie},{label:'单位面积排放',value:'7.97',unit:'kgCO₂e/㎡',hint:'净排放 387.28 tCO₂e ÷ 建筑面积 48,600 ㎡',icon:CircleGauge}]
 const emissionComposition=[{name:'建材生产',value:'443',share:75,color:'#4b8fe2',note:'水泥、钢材、玻璃等材料生产排放'},{name:'运输配送',value:'5.71',share:1,color:'#5fb4d4',note:'材料公路运输与车辆记录排放'},{name:'现场施工',value:'39.76',share:7,color:'#8ea9e8',note:'施工用电与化石能源消耗排放'},{name:'回收减碳',value:'101.19',share:17,color:'#66c9ab',note:'建筑废料回收处置带来的减碳量'}]
 const emissionDonut=computed(()=>{let acc=0;const stops=emissionComposition.map(c=>{const from=acc;acc+=c.share;return `${c.color} ${from}% ${acc}%`});return `conic-gradient(${stops.join(', ')})`})
@@ -460,7 +459,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     </section>
   </main>
 </div>
-<div v-else class="app-shell" :class="{'entry-view':activePage==='数据填报','project-view':activePage==='项目概览','sidebar-collapsed':sidebarCollapsed}"><input ref="imageInput" class="image-input" type="file" accept="image/*" @change="loadProjectImage"/><aside class="sidebar workspace-sidebar" :class="{'sidebar-collapsed':sidebarCollapsed}"><button type="button" class="sidebar-toggle" :class="{'sidebar-toggle-collapsed':sidebarCollapsed}" :aria-label="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" :title="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" @click="toggleSidebar"><ChevronsLeft v-if="!sidebarCollapsed" :size="14"/><ChevronsRight v-else :size="14"/></button><div class="brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div><div class="project-chip"><span class="project-avatar">CL</span><span><b>{{currentProject?.projectName}}</b><small>{{currentProject?.accountingPeriod||'建造碳数据'}}</small></span></div><button class="sidebar-back" @click="view='projects'"><ArrowLeft :size="16"/>返回项目目录</button><div class="nav-label">项目导航</div>
+<div v-else class="app-shell" :class="{'project-view':activePage==='项目概览','sidebar-collapsed':sidebarCollapsed}"><input ref="imageInput" class="image-input" type="file" accept="image/*" @change="loadProjectImage"/><aside class="sidebar workspace-sidebar" :class="{'sidebar-collapsed':sidebarCollapsed}"><button type="button" class="sidebar-toggle" :class="{'sidebar-toggle-collapsed':sidebarCollapsed}" :aria-label="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" :title="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" @click="toggleSidebar"><ChevronsLeft v-if="!sidebarCollapsed" :size="14"/><ChevronsRight v-else :size="14"/></button><div class="brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div><div class="project-chip"><span class="project-avatar">CL</span><span><b>{{currentProject?.projectName}}</b><small>{{currentProject?.accountingPeriod||'建造碳数据'}}</small></span></div><button class="sidebar-back" @click="view='projects'"><ArrowLeft :size="16"/>返回项目目录</button><div class="nav-label">项目导航</div>
     <button class="stage-nav" :class="{active:activePage==='项目概览'}" @click="activePage='项目概览'"><span class="stage-num">01</span><span>项目概览</span></button>
     <button class="stage-nav" :class="{active:activePage==='项目信息'}" @click="activePage='项目信息'"><span class="stage-num">02</span><span>项目信息</span></button>
     <button class="stage-nav" :class="{active:activePage==='建材碳排放'}" @click="activePage='建材碳排放'"><span class="stage-num">03</span><span>建材碳排放</span></button>
@@ -475,7 +474,6 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
 <StageView v-else-if="stagePages.includes(activePage) && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 
 <ReportsView v-else-if="(activePage==='版本与报告'||activePage==='导出报告') && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
-<EntryView v-else-if="activePage==='数据填报' && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace"/>
 <AnalysisView v-else-if="activePage==='排放分析' && currentProject && workspace" :page="activePage" mode="emission" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 <AnalysisView v-else-if="activePage==='成本分析' && currentProject && workspace" :page="activePage" mode="cost" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
   <section v-else-if="activePage==='项目信息'" class="info-page">

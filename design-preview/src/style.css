@@ -1680,6 +1680,17 @@ tbody tr:hover { background: #fafcfe; }
 .sc-transport .sc-line-tags.sc-tags-transport span.is-low { transform: translate(-50%, 40%); }
 
 /* ================= 字体与响应式数据排版收尾 ================= */
+/* 窄屏页头：标题与操作区各占一行，避免按钮组把页面撑出横向滚动 */
+@media (max-width: 540px) {
+  .page-title { flex-direction: column; align-items: stretch; }
+  .title-actions { flex-shrink: 0; flex-wrap: wrap; justify-content: flex-start; }
+}
+/* 窄屏栅格：单列时必须允许收缩，否则宽表格的最小内容宽度会把整页撑出横向滚动 */
+@media (max-width: 1000px) {
+  .analysis-grid, .cost-layout, .info-layout, .version-layout, .factor-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  .analysis-grid > *, .cost-layout > *, .info-layout > *, .version-layout > *, .factor-layout > * { min-width: 0; }
+  .wcard, .wcard-body, .wcard-head, .table-wrap { min-width: 0; }
+}
 .tabular-nums { font-variant-numeric: tabular-nums; }
 .wtable td.tabular-nums, .stage-table td.tabular-nums, .admin-table td.tabular-nums,
 .wtable td .tabular-nums, .stage-table td .tabular-nums, .admin-table td .tabular-nums { font-variant-numeric: tabular-nums; }
