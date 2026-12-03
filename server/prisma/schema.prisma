@@ -151,7 +151,7 @@ model BuildMaterial {
   recyclingCoefficient                Float   @default(0)
   isCustomMaterial                    Boolean @default(false)
   // 派生字段（服务端计算后存储）
-  emissionAmount                      Float
+  emissionAmount                      Float // tCO2e
   totalPrice                          Float
   isParticipatingInRecyclingCalculation Boolean @default(false)
 
@@ -176,7 +176,7 @@ model TransportRecord {
   transportUnitPrice  Float
   isCustomMaterial    Boolean @default(false)
   // 派生字段
-  emissionAmount      Float
+  emissionAmount   Float // tCO2e
   transportTotalPrice Float
 
   @@index([projectId])
@@ -199,7 +199,7 @@ model ConstructionRecord {
   // 派生字段
   energyUnit       String
   totalEnergy      Float
-  emissionAmount   Float // kg
+  emissionAmount   Float // kg（唯一以 kg 存储的阶段，对外统一换算为 tCO2e）
   totalPrice       Float
 
   @@index([projectId])
