@@ -54,7 +54,16 @@ i, em { font-style: normal; }
 .side-bottom small { font-size: 11px; }
 .online-dot { width: 6px; height: 6px; border-radius: 50%; background: #63dfb0; }
 .main-area { flex: 1; min-width: 0; background: #f3f6fa; }
-.topbar { height: 76px; padding: 0 32px; display: flex; justify-content: space-between; align-items: center; background: #fff; border-bottom: 1px solid var(--border); font-size: 14px; }
+.topbar { height: 76px; padding: 0 32px; display: flex; justify-content: space-between; align-items: center; background: #fff; border-bottom: 1px solid var(--border); font-size: 14px; position: relative; }
+/* 顶栏当前时间：居中、等宽数字，颜色与顶栏辅助文字一致 */
+.top-clock {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-size: 14px; font-weight: 550; letter-spacing: .4px;
+  font-variant-numeric: tabular-nums; color: #64768d;
+  pointer-events: none; white-space: nowrap;
+}
+.project-view .top-clock { color: #adbed2; }
+@media (max-width: 1180px) { .top-clock { display: none; } }
 .crumb { color: #738399; }
 .slash { color: #a0adbf; margin: 0 13px; }
 .top-actions { display: flex; align-items: center; gap: 22px; }

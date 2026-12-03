@@ -8,7 +8,7 @@ import AnalysisView from './AnalysisView.vue'
 import FactorsView from './FactorsView.vue'
 import ReportsView from './ReportsView.vue'
 const stagePages=['建材碳排放','运输碳排放','施工碳排放','回收减碳']
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { apiRequest } from './api.js'
 import { useAuth } from './useAuth.js'
 import { Boxes, ClipboardList, Truck, Factory, Recycle, PackageCheck, ChevronRight, ChevronsLeft, ChevronsRight, Plus, Download, Search, CheckCircle2, ImagePlus, Trash2, ArrowLeft, LogIn, LogOut, User, Lock, UserPlus, ShieldCheck, LayoutGrid, Building2, X, Check, Ban, Users, FileText, Clock, MapPin, Info, ChartPie, ChartColumn, Calculator, SlidersHorizontal, History, FileSpreadsheet, FileDown, Upload, Save, Send, TrendingUp, CircleGauge, Coins, Wallet, PenLine, CalendarDays, Ruler, Layers, Tags } from 'lucide-vue-next'
@@ -16,6 +16,15 @@ const activePage=ref('项目概览'), notice=ref(''), search=ref(''), projectIma
 /* 左侧栏收起/展开：状态持久化，收起后主区域自动占满宽度（参考旧版前端的边缘按钮交互）。 */
 const sidebarCollapsed=ref(localStorage.getItem('carbonledger-sidebar-collapsed')==='1')
 function toggleSidebar(){sidebarCollapsed.value=!sidebarCollapsed.value;localStorage.setItem('carbonledger-sidebar-collapsed',sidebarCollapsed.value?'1':'0')}
+/* 顶栏当前时间：与系统时间一致，每秒刷新，样式沿用顶栏辅助文字 */
+const nowText=ref('')
+let clockTimer=null
+function tickClock(){
+  const d=new Date(), pad=n=>String(n).padStart(2,'0')
+  nowText.value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+onMounted(()=>{tickClock();clockTimer=setInterval(tickClock,1000)})
+onUnmounted(()=>{if(clockTimer)clearInterval(clockTimer)})
 const view=ref('login'), adminTab=ref('pending'), showCreate=ref(false), showDelete=ref(false)
 const authNotice=ref(''), loginError=ref(''), loginUsername=ref(''), loginPassword=ref('')
 const registerForm=ref({username:'',password:'',displayName:'',organization:'',applicationReason:''}), registerConfirm=ref('')
@@ -351,6 +360,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
   <main class="main-area">
     <header class="topbar">
       <div><span class="crumb">碳建智算平台</span><span class="slash">/</span><b>项目目录</b></div>
+      <div class="top-clock" aria-label="当前时间">{{ nowText }}</div>
       <div class="top-actions">
         <button v-if="sessionUser?.role==='ADMIN'" class="outline-btn" @click="view='admin'"><ShieldCheck :size="16"/>管理端</button>
         <button class="primary-btn" @click="showCreate=true"><Plus :size="17"/>新建项目</button>
@@ -409,6 +419,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
   <main class="main-area">
     <header class="topbar">
       <div><span class="crumb">碳建智算平台</span><span class="slash">/</span><b>管理端</b></div>
+      <div class="top-clock" aria-label="当前时间">{{ nowText }}</div>
       <div class="top-actions"><span class="period">管理员 · {{sessionUser?.username}}</span><button class="outline-btn" @click="logout"><LogOut :size="16"/>退出登录</button></div>
     </header>
     <section class="admin-page">
@@ -446,7 +457,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     <button class="stage-nav" :class="{active:activePage==='排放分析'}" @click="activePage='排放分析'"><span class="stage-num">07</span><span>排放分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='成本分析'}" @click="activePage='成本分析'"><span class="stage-num">08</span><span>成本分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='导出报告'}" @click="activePage='导出报告'"><span class="stage-num">09</span><span>导出报告</span></button>
-    <div class="side-bottom"><span class="online-dot"></span>{{workspace?'项目数据已加载':'正在加载项目数据'}}</div></aside><main class="main-area"><header class="topbar"><div><span class="crumb">碳排放管理</span><span class="slash">/</span><b>{{activePage}}</b></div><div class="top-actions"><span class="period">{{currentProject?.accountingPeriod||'核算周期未填写'}}</span><button class="avatar" :title="sessionUser?.username">{{sessionUser?.username?.slice(0,1)||'用'}}</button></div></header>
+    <div class="side-bottom"><span class="online-dot"></span>{{workspace?'项目数据已加载':'正在加载项目数据'}}</div></aside><main class="main-area"><header class="topbar"><div><span class="crumb">碳排放管理</span><span class="slash">/</span><b>{{activePage}}</b></div><div class="top-clock" aria-label="当前时间">{{ nowText }}</div><div class="top-actions"><span class="period">{{currentProject?.accountingPeriod||'核算周期未填写'}}</span><button class="avatar" :title="sessionUser?.username">{{sessionUser?.username?.slice(0,1)||'用'}}</button></div></header>
 <OverviewView v-if="activePage==='项目概览' && currentProject && workspace" :project="currentProject" :workspace="workspace" :project-image="projectImage" :refresh="refreshWorkspace" @navigate="activePage=$event" @pick-image="openImagePicker" @remove-image="removeProjectImage"/>
 <StageView v-else-if="stagePages.includes(activePage) && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 <FactorsView v-else-if="activePage==='因子配置' && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace"/>

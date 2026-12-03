@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { Download, FileText, FileSpreadsheet, FileDown, Info, Save, PenLine, Trash2, X, History as HistoryIcon } from 'lucide-vue-next'
 import { useWorkspace, number as n } from './useWorkspace.js'
+import { apiRequest } from './api.js'
 import { regionOfProvince } from './data/regionGridFactors.js'
 /* 版本与报告 / 导出报告两页：结构照搬原型 version-page 与 report-page，
    只把静态示例数据换成 useWorkspace 提供的真实版本、汇总与活动记录。 */
@@ -28,20 +29,56 @@ const latestVersion = computed(() => versions.value[0] || null)
 const recentVersions = computed(() => versions.value.slice(0, 4))
 const detailRecordCount = computed(() => (detail.value?.buildMaterials?.length || 0) + (detail.value?.transportRecords?.length || 0) + (detail.value?.constructionRecords?.length || 0) + (detail.value?.recyclingRecords?.length || 0))
 
-/* 导出报告：项目概况与封面元数据全部来自项目 / 工作区真实数据。 */
+/* 导出报告：封面信息可填写并保存到项目（PATCH /reports/metadata），项目概况来自项目 / 工作区数据。 */
 const area = computed(() => Number(info.value.buildingArea) || 0)
-const coverRows = computed(() => [
-  { label: '报告编号', value: text(info.value.reportNumber) },
-  { label: '编制单位', value: text(info.value.compilingOrganization) },
-  { label: '委托单位', value: text(info.value.commissioningOrganization) },
-  { label: '核算基准期', value: baselineText.value },
-  { label: '签发日期', value: text(info.value.reportIssueDate) },
-])
-const baselineText = computed(() => {
-  const start = String(info.value.reportBaselineStart || '').trim(), end = String(info.value.reportBaselineEnd || '').trim()
-  if (start || end) return `${start || '—'} — ${end || '—'}`
-  return text(info.value.accountingPeriod, '未填写')
-})
+const coverFields = [
+  { key: 'reportNumber', label: '报告编号', placeholder: '如 GB/T51366-2019-项目名称' },
+  { key: 'compilingOrganization', label: '编制单位', placeholder: '填写编制单位' },
+  { key: 'commissioningOrganization', label: '委托单位', placeholder: '填写委托单位' },
+  { key: 'baselineStart', label: '核算基准期（起）', placeholder: '如 2025-01-01' },
+  { key: 'baselineEnd', label: '核算基准期（止）', placeholder: '如 2025-12-31' },
+  { key: 'issueDate', label: '签发日期', placeholder: '如 2025-12-31' },
+  { key: 'compiler', label: '编制人', placeholder: '填写编制人' },
+  { key: 'reviewer', label: '审核人', placeholder: '填写审核人' },
+  { key: 'approver', label: '批准人', placeholder: '填写批准人' },
+]
+const cover = reactive({ reportNumber: '', compilingOrganization: '', commissioningOrganization: '', baselineStart: '', baselineEnd: '', issueDate: '', compiler: '', reviewer: '', approver: '' })
+const coverLoading = ref(false), coverSaving = ref(false), coverNotice = ref('')
+function fillCover(source) {
+  for (const field of coverFields) {
+    const value = source?.[field.key]
+    cover[field.key] = value == null ? '' : String(value)
+  }
+}
+async function loadCover() {
+  if (!props.project?.id) return
+  coverLoading.value = true
+  coverNotice.value = ''
+  try {
+    const metadata = await apiRequest(`/projects/${props.project.id}/reports/metadata`)
+    fillCover(metadata)
+  } catch (error) {
+    coverNotice.value = error.message || '封面信息加载失败'
+  } finally {
+    coverLoading.value = false
+  }
+}
+async function saveCover() {
+  if (!props.project?.id || coverSaving.value) return
+  coverSaving.value = true
+  coverNotice.value = ''
+  try {
+    const payload = Object.fromEntries(coverFields.map(field => [field.key, String(cover[field.key] ?? '').trim()]))
+    fillCover(await apiRequest(`/projects/${props.project.id}/reports/metadata`, { method: 'PATCH', body: payload }))
+    coverNotice.value = '封面信息已保存，导出的报告将使用这些内容'
+    await props.refresh?.()
+  } catch (error) {
+    coverNotice.value = error.message || '保存失败'
+  } finally {
+    coverSaving.value = false
+  }
+}
+watch(() => props.project?.id, () => { if (props.page === '导出报告') loadCover() }, { immediate: true })
 const overviewRows = computed(() => [
   ['项目名称', text(info.value.projectName), '项目地址', text(info.value.address)],
   ['建筑类型 / 功能', text(info.value.buildingType), '地上 / 地下建筑面积', areaText.value],
@@ -189,10 +226,13 @@ const stageSummaryRows = computed(() => {
   </div>
   <div class="report-main">
     <article class="wcard">
-      <header class="wcard-head"><div><h2>报告封面信息</h2><p>报告编号、编制与委托单位、核算基准期与签发日期。</p></div><span class="wcard-hint">随项目资料生成</span></header>
-      <div class="wcard-body"><div class="report-cover">
-        <label v-for="row in coverRows" :key="row.label">{{row.label}}<input :value="row.value" readonly title="只读：随项目资料生成"/></label>
-      </div></div>
+      <header class="wcard-head"><div><h2>报告封面信息</h2><p>可在此填写，保存后导出报告即使用这些内容；留空时报告显示【填写】。</p></div><div class="title-actions"><button class="outline-btn" type="button" :disabled="coverLoading||coverSaving" @click="loadCover">{{ coverLoading ? '读取中…' : '重新读取' }}</button><button class="primary-btn" type="button" :disabled="coverSaving" @click="saveCover"><Save :size="16"/>{{ coverSaving ? '保存中…' : '保存封面信息' }}</button></div></header>
+      <div class="wcard-body">
+        <div v-if="coverNotice" class="report-cover-notice" role="status">{{ coverNotice }}</div>
+        <div class="report-cover">
+          <label v-for="field in coverFields" :key="field.key">{{field.label}}<input v-model="cover[field.key]" :placeholder="field.placeholder" :maxlength="field.key==='reportNumber'?120:120"/></label>
+        </div>
+      </div>
     </article>
     <article class="wcard">
       <header class="wcard-head"><div><h2>项目概况</h2><p>项目基本信息与核算边界。</p></div></header>
