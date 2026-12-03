@@ -64,8 +64,6 @@ const WIDTHS = {
   construction: [1900, 700, 700, 1100, 1100, 950, 1000, 850, 1338],
   recycling: [1700, 1000, 1050, 900, 800, 1050, 1050, 1088],
   summary: [1500, 1500, 1500, 1100, 1400, 1000, 638],
-  composition: [1200, 2109, 2109, 2109, 2111],
-  appendix: [1600, 5638, 2400],
 } as const
 
 /**
@@ -107,13 +105,16 @@ export class WordReportRenderer {
     const stages = [
       { name: '建材生产', emission: Number(summary.build?.totalEmission) || 0, cost: buildCost },
       { name: '建材运输', emission: Number(summary.transport?.totalEmission) || 0, cost: transportCost },
-      { name: '建筑建造', emission: (Number(summary.construction?.totalEmission) || 0) / 1000, cost: constructionCost },
+      { name: '建造', emission: (Number(summary.construction?.totalEmission) || 0) / 1000, cost: constructionCost },
     ]
     const recyclingEmission = -(Number(summary.recycling?.totalReduction) || 0)
     const grossEmission = stages.reduce((sum, stage) => sum + Math.max(0, stage.emission), 0)
     const positiveCost = stages.reduce((sum, stage) => sum + Math.max(0, stage.cost), 0)
     const netEmission = Number(summary.emission?.netEmission) || 0
-    const lifecycle = [...stages, { name: '回收与再利用', emission: recyclingEmission, cost: recyclingCost }]
+    const lifecycle = [...stages, { name: '回收', emission: recyclingEmission, cost: recyclingCost }]
+    /* 报告模板的阶段名称：建材生产阶段 / 建材运输阶段 / 建造阶段 / 回收阶段 */
+    const stageLabel = (name: string) => `${name}阶段`
+    const chartLabels = lifecycle.map(stage => stageLabel(stage.name))
 
     /* 占比只按三阶段正值计算；回收减碳单独列示，不参与占比。 */
     const emissionShare = (emission: number) => grossEmission > 0 ? `${percentText(emission / grossEmission * 100)}` : DASH
@@ -123,9 +124,8 @@ export class WordReportRenderer {
 
     const blocks: string[] = []
 
-    /* ---------- 封面 ---------- */
-    blocks.push(this.p('CoverTitle', reportTitle))
-    blocks.push(this.p('CoverSubtitle', project.projectName))
+    /* ---------- 封面（按报告模板：项目名 + 报告名称 + 五项封面信息） ---------- */
+    blocks.push(this.p('CoverTitle', `${project.projectName}项目建筑碳排放及成本计算分析报告`))
     blocks.push(this.p('CoverMeta', `报告编号：${reportNumber}`))
     blocks.push(this.p('CoverMeta', `编制单位：${metadata.compilingOrganization || '【填写】'}`))
     blocks.push(this.p('CoverMeta', `委托单位：${metadata.commissioningOrganization || '【填写】'}`))
@@ -137,9 +137,9 @@ export class WordReportRenderer {
 
     /* ---------- 声明与签署 ---------- */
     blocks.push(this.h1('声明与签署'))
-    blocks.push(this.body('核算声明：本报告为施工开工前的成本和碳计算，是依据设计文件和施工方案开展的碳排放预测、成本平衡、方案比选和目标制定。'))
-    blocks.push(this.body('活动数据来源于项目原始记录与资料凭证，报告数据、参数、假设、排除项已如实披露，数据来源可追溯。'))
-    blocks.push(this.body('围绕建材生产、建材运输、建筑建造、回收与再利用四个阶段，形成“计算—分析—比选—优化—评价”的管理闭环。'))
+    blocks.push(this.bullet('核算声明：本报告为施工开工前的成本和碳计算。是依据设计文件和施工方案开展的碳排放预测、成本平衡、方案比选和目标制定。'))
+    blocks.push(this.bullet('活动数据来源于项目原始记录与资料凭证，报告数据、参数、假设、排除项已如实披露，数据来源可追溯。'))
+    blocks.push(this.bullet('围绕建材生产、建材运输、建筑建造与拆除、回收与再利用四个阶段，归集能源、建材、机械、运输及废弃物数据，形成“计算—分析—比选—优化—评价”的管理闭环。'))
     blocks.push(this.table(['编制人', '审核人', '批准人'], [[
       metadata.compiler || '【填写】',
       metadata.reviewer || '【填写】',
@@ -148,35 +148,26 @@ export class WordReportRenderer {
     blocks.push(this.body(`项目现场踏勘日期：【填写】　工程地点：${projectAddress || '【填写】'}　报告签发单位：${metadata.compilingOrganization || '【填写】'}`))
     blocks.push(this.pageBreak())
 
-    /* ---------- 1 项目概况 ---------- */
-    blocks.push(this.h1('1 项目概况'))
-    blocks.push(this.h2('1.1 项目基本信息'))
-    blocks.push(this.caption('表 1-1 项目基本信息'))
+    /* ---------- 1. 项目概况 ---------- */
+    blocks.push(this.h1('1. 项目概况'))
     blocks.push(this.table(['字段', '内容'], [
       ['项目名称', project.projectName],
       ['项目地址', projectAddress || DASH],
       ['建筑类型/功能', project.buildingType || DASH],
-      ['地上/地下建筑面积（m²）', this.areaSplit(project)],
+      ['地上/地下建筑面积', this.areaSplit(project)],
       ['结构形式', project.structureType || DASH],
-      ['设计使用年限（年）', project.designLife || DASH],
-      ['核算期（年）', project.accountingPeriod || `${project.startDate ?? ''}—${project.plannedCompletionDate ?? ''}`],
+      ['设计使用年限', project.designLife ? `${project.designLife} 年` : DASH],
+      ['核算期', project.accountingPeriod ? `${project.accountingPeriod} 年` : DASH],
       ['主要能源系统', project.primaryEnergySystems || DASH],
-      ['电网排放因子及年份', `${gridFactor === null ? DASH : factorText(gridFactor)} kgCO₂e/kWh${project.gridEmissionFactorYear ? `（${project.gridEmissionFactorYear} 年）` : ''}`],
-      ['总建筑面积（m²）', quantityText(buildingArea)],
+      ['电网排放因子及年份', gridFactor === null ? DASH : `${factorText(gridFactor)} kgCO₂e/kWh${project.gridEmissionFactorYear ? `（${project.gridEmissionFactorYear} 年）` : ''}`],
     ], WIDTHS.project, { headerFill: true }))
 
-    blocks.push(this.h2('1.2 核算依据与边界'))
-    blocks.push(this.body('核算依据：《建筑碳排放计算标准》GB/T 51366-2019。'))
-    blocks.push(this.body('排放因子来源：建材碳排放因子取自附录 D；各类运输方式碳排放因子取自附录 E；施工机械台班能源消耗取自附录 B。'))
-    blocks.push(this.body(`电力排放因子：按项目所在省份匹配区域电网因子，取 ${gridFactor === null ? DASH : factorText(gridFactor)} kgCO₂e/kWh${project.gridEmissionFactorYear ? `（${project.gridEmissionFactorYear} 年公布值）` : ''}。`))
-    blocks.push(this.body('核算边界：建材生产、建材运输、建筑建造、回收与再利用四个阶段。回收与再利用为减碳量，在汇总时抵扣净排放，单独列示，不参与排放占比计算。'))
+    /* ---------- 2. 建筑碳排放与成本计算 ---------- */
+    blocks.push(this.h1('2. 建筑碳排放与成本计算'))
 
-    /* ---------- 2 建筑碳排放与成本计算 ---------- */
-    blocks.push(this.h1('2 建筑碳排放与成本计算'))
     blocks.push(this.h2('2.1 建材生产阶段'))
-    blocks.push(this.caption('表 2-1 建材生产阶段清单'))
     blocks.push(this.table(
-      ['材料名称', '类型', '用量', '碳排放因子', '碳排放量（tCO₂e）', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数'],
+      ['材料名称', '类型', '用量', '碳排放因子', '碳排放量', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数'],
       [
         ...snapshot.buildMaterials.map(item => [
           item.materialName,
@@ -197,9 +188,8 @@ export class WordReportRenderer {
     ))
 
     blocks.push(this.h2('2.2 建材运输阶段'))
-    blocks.push(this.caption('表 2-2 建材运输阶段清单'))
     blocks.push(this.table(
-      ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子（kgCO₂e/t·km）', '碳排放量（tCO₂e）', '运输单价（元/t·km）', '运输总价（元）'],
+      ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子 (kgCO₂/t·km)', '碳排放量', '运输单价（元）', '运输总价（元）'],
       [
         ...snapshot.transportRecords.map(item => [
           item.vehicleName,
@@ -218,10 +208,9 @@ export class WordReportRenderer {
       { fontSize: 16, numeric: [2, 3, 5, 6, 7, 8], summaryRow: true },
     ))
 
-    blocks.push(this.h2('2.3 建筑建造阶段'))
-    blocks.push(this.caption('表 2-3 建筑建造阶段清单'))
+    blocks.push(this.h2('2.3 建造阶段'))
     blocks.push(this.table(
-      ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源总耗', '碳排放因子', '碳排放量（tCO₂e）', '台班单价（元）', '台班总价（万元）'],
+      ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源总耗', '碳排放因子', '碳排放量', '台班单价（元）', '台班总价（万元）'],
       [
         ...snapshot.constructionRecords.map(item => [
           item.machineryName,
@@ -240,10 +229,9 @@ export class WordReportRenderer {
       { fontSize: 16, numeric: [1, 3, 4, 5, 6, 7, 8], summaryRow: true },
     ))
 
-    blocks.push(this.h2('2.4 回收与再利用阶段'))
-    blocks.push(this.caption('表 2-4 回收与再利用阶段清单'))
+    blocks.push(this.h2('2.4 回收利用'))
     blocks.push(this.table(
-      ['回收材料', '材料类别', '回收量', '回收因子', '回收系数', '回收减碳量（tCO₂e）', '回收单价（元）', '回收残值（万元）'],
+      ['回收材料', '材料类别', '回收量', '回收因子', '回收系数', '回收减碳量', '回收单价（元）', '回收残值（万元）'],
       [
         ...snapshot.recyclingRecords.map(item => [
           item.materialName,
@@ -261,16 +249,15 @@ export class WordReportRenderer {
       { fontSize: 16, numeric: [2, 3, 4, 5, 6, 7], summaryRow: true },
     ))
 
-    /* ---------- 3 数据汇总 ---------- */
-    blocks.push(this.h1('3 数据汇总'))
-    blocks.push(this.caption('表 3-1 各阶段排放与成本汇总'))
+    /* ---------- 3. 数据汇总 ---------- */
+    blocks.push(this.h1('3. 数据汇总'))
     blocks.push(this.table(
-      ['阶段', '碳排放总量（tCO₂e）', '单位面积排放（kgCO₂e/㎡）', '成本（万元）', '单位碳排放成本（元/tCO₂e）', '碳排放占比（%）', '成本占比（%）'],
+      ['阶段', '碳排放总量（tCO₂e）', '单位面积碳排放量（kgCO₂e/㎡）', '成本（万元）', '单位碳排放成本（元/tCO₂e）', '碳排放占比（%）', '成本占比（%）'],
       [
         ...lifecycle.map(stage => {
-          const isRecycling = stage.name === '回收与再利用'
+          const isRecycling = stage.name === '回收'
           return [
-            stage.name,
+            stageLabel(stage.name),
             emissionText(stage.emission),
             unitAreaEmission(stage.emission),
             wanYuanText(stage.cost),
@@ -279,52 +266,22 @@ export class WordReportRenderer {
             isRecycling ? '不计入' : costShare(stage.cost),
           ]
         }),
-        ['汇总', emissionText(netEmission), unitAreaEmission(netEmission), wanYuanText(netCost), costPerEmission(netEmission, netCost), grossEmission > 0 ? '100.0' : DASH, positiveCost > 0 ? '100.0' : DASH],
+        ['汇总', emissionText(netEmission), unitAreaEmission(netEmission), wanYuanText(netCost), costPerEmission(netEmission, netCost), '-', '-'],
       ],
       WIDTHS.summary,
-      { fontSize: 16, numeric: [1, 2, 3, 4, 5, 6], summaryRow: true },
+      { fontSize: 16, numeric: [1, 2, 3, 4], summaryRow: true },
     ))
-    blocks.push(this.body('注：占比按建材生产、建材运输、建筑建造三阶段计算；回收与再利用为减碳量与成本抵扣，单独列示，不计入占比。'))
-    blocks.push(this.chartBlock(1, '图 3-1 碳排放构成（tCO₂e）'))
-    blocks.push(this.chartBlock(2, '图 3-2 成本构成（万元）'))
 
-    /* ---------- 4 分析与优化建议 ---------- */
-    blocks.push(this.h1('4 分析与优化建议'))
-    blocks.push(this.h2('4.1 排放构成分析'))
-    blocks.push(this.body(`三阶段排放合计 ${emissionText(grossEmission)} tCO₂e，其中建材生产 ${emissionText(stages[0].emission)} tCO₂e（占 ${emissionShare(stages[0].emission)}%）、建材运输 ${emissionText(stages[1].emission)} tCO₂e（占 ${emissionShare(stages[1].emission)}%）、建筑建造 ${emissionText(stages[2].emission)} tCO₂e（占 ${emissionShare(stages[2].emission)}%）。`))
-    blocks.push(this.body(`回收与再利用减碳 ${emissionText(Math.abs(recyclingEmission))} tCO₂e，抵扣后净排放 ${emissionText(netEmission)} tCO₂e。`))
-    blocks.push(this.h2('4.2 成本构成分析'))
-    blocks.push(this.body(`三阶段成本合计 ${wanYuanText(positiveCost)} 万元，其中建材生产 ${wanYuanText(buildCost)} 万元（占 ${costShare(buildCost)}%）、建材运输 ${wanYuanText(transportCost)} 万元（占 ${costShare(transportCost)}%）、建筑建造 ${wanYuanText(constructionCost)} 万元（占 ${costShare(constructionCost)}%）。`))
-    blocks.push(this.body(`回收与再利用残值抵扣 ${wanYuanText(Math.abs(recyclingCost))} 万元，项目净成本 ${wanYuanText(netCost)} 万元。`))
-    blocks.push(this.h2('4.3 优化建议'))
-    blocks.push(this.body('优先核查排放占比高的建材与运输方式；结合替代材料、运输距离、施工机械能效及回收方案进行情景比选，并将比选结果回填至版本快照以便追溯。'))
-
-    /* ---------- 5 结论 ---------- */
-    blocks.push(this.h1('5 结论'))
-    blocks.push(this.body(`本项目（${project.projectName}）核算期 ${project.accountingPeriod || DASH}，三阶段排放合计 ${emissionText(grossEmission)} tCO₂e，回收减碳 ${emissionText(Math.abs(recyclingEmission))} tCO₂e，净排放 ${emissionText(netEmission)} tCO₂e，单位面积排放 ${unitAreaEmission(netEmission)} kgCO₂e/㎡。`))
-    blocks.push(this.body(`项目净成本 ${wanYuanText(netCost)} 万元，单位碳排放成本 ${costPerEmission(netEmission, netCost)} 元/tCO₂e。`))
-    blocks.push(this.body('本报告数据来源于项目台账与原始凭证，可用于方案比选、目标制定与后续复核；如活动数据或排放因子调整，应重新核算并生成新版本。'))
-
-    /* ---------- 附录 A ---------- */
-    blocks.push(this.h1('附录 A 排放因子来源'))
-    blocks.push(this.caption('表 A-1 排放因子与区域电网因子来源'))
-    blocks.push(this.table(
-      ['项目', '内容', '依据'],
-      [
-        ['建材碳排放因子', '各类建材生产阶段单位排放因子', 'GB/T 51366-2019 附录 D'],
-        ['运输碳排放因子', '各类运输方式单位周转量排放因子', 'GB/T 51366-2019 附录 E'],
-        ['施工机械能耗', '施工机械台班能源消耗量', 'GB/T 51366-2019 附录 B'],
-        ['区域电网因子', `${gridFactor === null ? DASH : factorText(gridFactor)} kgCO₂e/kWh${project.gridEmissionFactorYear ? `（${project.gridEmissionFactorYear} 年）` : ''}`, '按项目所在省份匹配区域电网公布值'],
-      ],
-      WIDTHS.appendix,
-      { fontSize: 18, headerFill: true },
-    ))
+    blocks.push(this.h2('碳排放分析图'))
+    blocks.push(this.chartBlock(1, '碳排放分析图'))
+    blocks.push(this.h2('成本分析图'))
+    blocks.push(this.chartBlock(2, '成本分析图'))
 
     const charts = [
-      { title: '碳排放构成（tCO₂e）', labels: lifecycle.map(stage => stage.name), values: lifecycle.map(stage => stage.emission) },
-      { title: '成本构成（万元）', labels: lifecycle.map(stage => stage.name), values: lifecycle.map(stage => stage.cost) },
+      { title: '碳排放分析图', labels: chartLabels, values: lifecycle.map(stage => stage.emission) },
+      { title: '成本分析图', labels: chartLabels, values: lifecycle.map(stage => stage.cost) },
     ]
-    return this.toDocx(blocks.join(''), charts, coverImage, { reportTitle: `${project.projectName} ${reportTitle}`, reportNumber })
+    return this.toDocx(blocks.join(''), charts, coverImage, { reportTitle: `${project.projectName}项目建筑碳排放及成本计算分析报告`, reportNumber })
   }
 
   /** 地上/地下面积缺失时回退到总建筑面积，完全缺失时显示“未填写”，避免出现“ / ”。 */
@@ -357,8 +314,9 @@ export class WordReportRenderer {
     return this.p('Heading2', text, { keepNext: true })
   }
 
-  private caption(text: string): string {
-    return this.p('Caption', text, { keepNext: true })
+  /** 声明条目：模板用「•」行首符号，不做首行缩进。 */
+  private bullet(text: string): string {
+    return this.p('Bullet', `• ${text}`)
   }
 
   private body(text: string): string {
@@ -416,14 +374,13 @@ export class WordReportRenderer {
     return scaled
   }
 
-  private chartBlock(index: number, caption: string): string {
-    /* 图题在图下方：图内段落 keepNext，图题本身不 keepNext，避免与下一段绑定。 */
-    return '<w:p><w:pPr><w:keepNext/><w:jc w:val="center"/><w:spacing w:before="120" w:after="60"/></w:pPr><w:r><w:drawing>'
+  private chartBlock(index: number, label: string): string {
+    /* 图表标题由章节标题给出，图本身不再重复图题。 */
+    return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="240"/></w:pPr><w:r><w:drawing>`
       + '<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="5486400" cy="2743200"/>'
-      + `<wp:docPr id="${100 + index}" name="${this.xml(caption)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">`
+      + `<wp:docPr id="${100 + index}" name="${this.xml(label)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">`
       + `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="chart${index}"/></a:graphicData>`
       + '</a:graphic></wp:inline></w:drawing></w:r></w:p>'
-      + `<w:p><w:pPr><w:pStyle w:val="Caption"/><w:keepNext w:val="0"/><w:spacing w:before="60" w:after="240"/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">${this.xml(caption)}</w:t></w:r></w:p>`
   }
 
   private coverImageDrawing(image: Buffer): string {
@@ -447,7 +404,7 @@ export class WordReportRenderer {
       const id = index + 1
       const categories = chart.labels.map((label, i) => `<c:pt idx="${i}"><c:v>${this.xml(label)}</c:v></c:pt>`).join('')
       const values = chart.values.map((value, i) => `<c:pt idx="${i}"><c:v>${Number.isFinite(value) ? value : 0}</c:v></c:pt>`).join('')
-      zip.addFile(`word/charts/chart${id}.xml`, Buffer.from(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>${this.xml(chart.title)}</a:t></a:r></a:p></c:rich></c:tx></c:title><c:plotArea><c:layout/><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>${this.xml(chart.title)}</c:v></c:tx><c:cat><c:strLit><c:ptCount val="${chart.labels.length}"/>${categories}</c:strLit></c:cat><c:val><c:numLit><c:formatCode>0.00</c:formatCode><c:ptCount val="${chart.values.length}"/>${values}</c:numLit></c:val></c:ser><c:axId val="10"/><c:axId val="20"/></c:barChart><c:catAx><c:axId val="10"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="b"/><c:crossAx val="20"/><c:crosses val="autoZero"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx><c:valAx><c:axId val="20"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="l"/><c:numFmt formatCode="0.00" sourceLinked="0"/><c:crossAx val="10"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx></c:plotArea><c:plotVisOnly val="1"/></c:chart></c:chartSpace>`))
+      zip.addFile(`word/charts/chart${id}.xml`, Buffer.from(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:layout/><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>${this.xml(chart.title)}</c:v></c:tx><c:cat><c:strLit><c:ptCount val="${chart.labels.length}"/>${categories}</c:strLit></c:cat><c:val><c:numLit><c:formatCode>0.00</c:formatCode><c:ptCount val="${chart.values.length}"/>${values}</c:numLit></c:val></c:ser><c:axId val="10"/><c:axId val="20"/></c:barChart><c:catAx><c:axId val="10"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="b"/><c:crossAx val="20"/><c:crosses val="autoZero"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx><c:valAx><c:axId val="20"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="l"/><c:numFmt formatCode="0.00" sourceLinked="0"/><c:crossAx val="10"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx></c:plotArea><c:plotVisOnly val="1"/></c:chart></c:chartSpace>`))
     })
 
     zip.addFile('[Content_Types].xml', Buffer.from(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${coverImage ? '<Default Extension="png" ContentType="image/png"/>' : ''}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>${charts.map((_, index) => `<Override PartName="/word/charts/chart${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('')}</Types>`))
@@ -463,6 +420,7 @@ export class WordReportRenderer {
       + '<w:style w:type="paragraph" w:styleId="Body"><w:name w:val="Body Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:firstLineChars="200" w:firstLine="420"/><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="21"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="180"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style>'
+      + '<w:style w:type="paragraph" w:styleId="Bullet"><w:name w:val="Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="21"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="80"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="18"/><w:color w:val="595959"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="16"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="CoverTitle"><w:name w:val="Cover Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="2400" w:after="240"/><w:jc w:val="center"/></w:pPr><w:rPr><w:b/><w:sz w:val="44"/></w:rPr></w:style>'
