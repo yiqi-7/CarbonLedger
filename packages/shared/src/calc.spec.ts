@@ -13,6 +13,7 @@ import {
   constructionEmission,
   constructionTotalEnergy,
   constructionTotalPrice,
+  defaultTransportDistance,
   defaultUnitForCategory,
   mapRecyclingCategory,
   recalcBuildMaterial,
@@ -36,6 +37,17 @@ import type {
 } from '../src/models'
 
 // ---------- 单条公式 ----------
+
+
+describe('transport defaults (GB/T 51366-2019 表 E.0.1)', () => {
+  it('uses 40 km for concrete and 500 km for other materials', () => {
+    expect(defaultTransportDistance('预拌混凝土')).toBe(40)
+    expect(defaultTransportDistance('C30 混凝土')).toBe(40)
+    expect(defaultTransportDistance('钢材')).toBe(500)
+    expect(defaultTransportDistance('')).toBe(500)
+    expect(defaultTransportDistance(undefined)).toBe(500)
+  })
+})
 
 describe('建材公式（旧版口径）', () => {
   it('排放量 = 用量 × 因子 ÷ 1000', () => {

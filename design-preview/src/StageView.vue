@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { Plus, Upload, Download, Trash2, X, RefreshCw, Save, Send } from 'lucide-vue-next'
 import { useWorkspace, number as n, stageNames } from './useWorkspace.js'
 import { apiRequest } from './api.js'
+import { defaultTransportDistance } from './transportDefaults.js'
 
 /* 生命周期阶段页：结构照 proto-App.vue 的 stage-page，数据全部取自服务端 workspace。
    单位约定：阶段值 = 建材 build.totalEmission / 运输 transport.totalEmission /
@@ -111,7 +112,7 @@ const recycleDonut = computed(() => {
 /* ---------------- 记录表列定义（与 WorkspaceContent 保持一致） ---------------- */
 const columns = [
   ['材料名称', '类别', '用量（含计量单位）', '碳排放因子 (kgCO₂e/单位)', '排放量 (tCO₂e)', '市场价 (元/单位)', '成交价 (元/单位)', '总价 (万元)', '回收因子 (kgCO₂e/单位)', '回收系数 (0–1)'],
-  ['车辆 / 货物', '运输量 (t)', '运距 (km)', '能源类型', '排放因子 (kgCO₂e/(t·km))', '排放量 (tCO₂e)', '运输单价 (元/km)', '总价 (万元)'],
+  ['车辆', '运输货物', '运输量 (t)', '运距 (km)', '能源类型', '排放因子 (kgCO₂e/(t·km))', '排放量 (tCO₂e)', '运输单价 (元/km)', '总价 (万元)'],
   ['机械名称', '台班数（台班）', '能源类型', '台班能耗 (能源单位/台班)', '能源总耗 (能源单位)', '排放量 (tCO₂e)', '台班单价 (元)', '总价 (万元)'],
   ['回收材料', '类别', '回收量（含计量单位）', '回收因子 (kgCO₂e/单位)', '回收系数 (0–1)', '减碳量 (tCO₂e)', '回收单价 (元/单位)', '残值 (万元)']
 ]
@@ -119,12 +120,12 @@ const stageColumns = computed(() => columns[stageIndex.value] || [])
 function cells(stage, row) {
   return [
     [row.materialName || '—', row.type || '—', `${n(row.quantity)} ${row.unit || ''}`.trim(), n(row.emissionFactor, 6), n(row.emissionAmount), n(row.marketPrice), n(row.unitPrice), n(row.totalPrice), n(row.recyclingFactor, 6), n(row.recyclingCoefficient)],
-    [`${row.vehicleName || '—'} / ${row.transportedMaterial || '—'}`, n(row.transportQuantity), n(row.transportDistance), row.energyType || '—', n(row.emissionFactor, 6), n(row.emissionAmount), n(row.transportUnitPrice), n(row.transportTotalPrice)],
+    [row.vehicleName || '—', row.transportedMaterial || '—', n(row.transportQuantity), n(row.transportDistance), row.energyType || '—', n(row.emissionFactor, 6), n(row.emissionAmount), n(row.transportUnitPrice), n(row.transportTotalPrice)],
     [`${row.machineryName || '—'} ${row.standardSpecification || ''}`.trim(), n(row.shiftCount), row.energyType || '—', `${n(row.energyPerShift)} ${row.energyUnit || ''}`.trim(), `${n(row.totalEnergy)} ${row.energyUnit || ''}`.trim(), n((Number(row.emissionAmount) || 0) / 1000), n(row.shiftUnitPrice), n(row.totalPrice)],
     [row.materialName || '—', row.materialType || '—', `${n(row.recyclingQuantity)} ${row.unit || ''}`.trim(), n(row.recyclingFactor, 6), n(row.recyclingCoefficient), n(row.reductionAmount), n(row.recyclingUnitPrice), n(row.residualValue)]
   ][stage] || []
 }
-const numericCellIndexes = [[2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 4, 5, 6, 7], [1, 3, 4, 5, 6, 7], [2, 3, 4, 5, 6, 7]]
+const numericCellIndexes = [[2, 3, 4, 5, 6, 7, 8, 9], [2, 3, 5, 6, 7, 8], [1, 3, 4, 5, 6, 7], [2, 3, 4, 5, 6, 7]]
 const isNumericCell = (stage, index) => numericCellIndexes[stage]?.includes(index)
 
 /* ---------------- 导入 / 导出 / 刷新 ---------------- */
@@ -204,17 +205,23 @@ const inlineError = ref('')
 const inlineMessage = ref('')
 const inlineForm = ref({})
 const firstField = ref(null)
+/* 运距默认值来自 GB/T 51366-2019 表 E.0.1：混凝土 40km、其他建材 500km；
+   用户手动改过之后不再被运输货物名称覆盖。 */
+const distanceTouched = ref(false)
 const transportStandards = ref([])
 const machineryStandards = ref([])
 const BUILD_TYPES = ['金属', '水泥及砂浆', '砌体', '保温材料', '玻璃', '其他']
 const RECYCLING_TYPES = ['金属', '保温材料', '玻璃', '其他']
+/* 运输货物直接从已录入的建材清单里选，不混入标准附录条目 */
+const buildMaterialNames = computed(() => [...new Set((records.value[0] || []).map(row => row.materialName).filter(Boolean))])
 // 仅用于行内预览：施工能源的排放因子（实际数值以服务端核算为准）
 const ENERGY_PREVIEW_FACTOR = { 柴油: 2.63, 汽油: 2.34, 电力: 0.581 }
 
 function resetInlineForm() {
   const stage = stageIndex.value
+  distanceTouched.value = false
   if (stage === 0) inlineForm.value = { materialName: '', type: '金属', unit: 't', quantity: '', emissionFactor: '', marketPrice: '', unitPrice: '', recyclingFactor: '', recyclingCoefficient: '' }
-  else if (stage === 1) inlineForm.value = { standardNo: '', transportedMaterial: '', transportQuantity: '', transportDistance: '', transportUnitPrice: '' }
+  else if (stage === 1) inlineForm.value = { standardNo: '', transportedMaterial: '', transportQuantity: '', transportDistance: String(defaultTransportDistance('')), transportUnitPrice: '' }
   else if (stage === 2) inlineForm.value = { standardMachineryNo: '', shiftCount: '', shiftUnitPrice: '' }
   else inlineForm.value = { materialName: '', materialType: '金属', unit: 't', recyclingQuantity: '', recyclingFactor: '', recyclingCoefficient: '0.8', recyclingUnitPrice: '' }
 }
@@ -240,6 +247,14 @@ function cancelInline() {
   inlineForm.value = {}
 }
 const selectedTransport = computed(() => transportStandards.value.find(item => String(item.standardNo) === String(inlineForm.value.standardNo)) || null)
+/* 选择/修改运输货物时刷新默认运距；用户手动改过运距就不再覆盖 */
+watch(() => inlineForm.value.transportedMaterial, name => {
+  if (!inlineOpen.value || stageIndex.value !== 1 || distanceTouched.value) return
+  inlineForm.value.transportDistance = String(defaultTransportDistance(name))
+})
+function markDistanceTouched() {
+  distanceTouched.value = true
+}
 const selectedMachine = computed(() => machineryStandards.value.find(item => String(item.standardNo) === String(inlineForm.value.standardMachineryNo)) || null)
 const machineEnergyType = computed(() => selectedMachine.value?.availableEnergyTypes?.[0] || '')
 const machineEnergyPerShift = computed(() => {
@@ -496,6 +511,8 @@ async function saveInline() {
         </div>
       </header>
       <p v-if="stageIndex === 3" class="stage-import-note">回收材料由建材清单中填写了回收因子的材料自动生成；非建材类回收仍可用「新增记录」补充。</p>
+      <p v-if="stageIndex === 1" class="stage-import-note">新增记录默认运距：混凝土 40 km，其他建材 500 km（GB/T 51366-2019 表 E.0.1）；排放因子随所选运输方式自动带入，两者录入后均可修改。</p>
+      <datalist id="transport-material-options"><option v-for="name in buildMaterialNames" :key="name" :value="name"></option></datalist>
 
       <div class="table-wrap">
         <table class="stage-table">
@@ -522,10 +539,11 @@ async function saveInline() {
               </template>
 
               <template v-else-if="stageIndex === 1">
-                <td><select ref="firstField" v-model="inlineForm.standardNo" class="cell-input" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"><option value="">选择运输方式</option><option v-for="s in transportStandards" :key="s.standardNo" :value="String(s.standardNo)">{{ s.name }} · {{ n(s.emissionFactorKgPerTonneKm, 3) }} kgCO₂e/(t·km)</option></select></td>
+                <td><select ref="firstField" v-model="inlineForm.standardNo" class="cell-input" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"><option value="">选择运输方式</option><option v-for="s in transportStandards" :key="s.standardNo" :value="String(s.standardNo)">{{ s.name }}</option></select></td>
+                <td><input v-model="inlineForm.transportedMaterial" class="cell-input" list="transport-material-options" placeholder="运输货物" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
                 <td><input v-model="inlineForm.transportQuantity" class="cell-input" type="number" min="0" step="any" placeholder="t" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><input v-model="inlineForm.transportDistance" class="cell-input" type="number" min="0" step="any" placeholder="km" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><input v-model="inlineForm.transportedMaterial" class="cell-input" placeholder="运输货物" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
+                <td><input v-model="inlineForm.transportDistance" class="cell-input" type="number" min="0" step="any" title="默认运距：混凝土 40 km，其他建材 500 km，可修改" @input="markDistanceTouched" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
+                <td class="cell-readonly">{{ selectedTransport?.energyType || '—' }}</td>
                 <td class="cell-readonly">{{ selectedTransport ? n(selectedTransport.emissionFactorKgPerTonneKm, 3) : '—' }}</td>
                 <td class="cell-readonly">{{ n(inlinePreview.emission) }}</td>
                 <td><input v-model="inlineForm.transportUnitPrice" class="cell-input" type="number" min="0" step="any" placeholder="元/(t·km)" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>

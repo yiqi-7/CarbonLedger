@@ -38,6 +38,18 @@ export const BUILD_MATERIAL_DEFAULT_UNITS: Record<string, string> = {
 /** 上传文件大小上限（与旧版一致：20MB） */
 export const MAX_IMPORT_FILE_SIZE = 20 * 1024 * 1024
 
+/**
+ * GB/T 51366-2019 表 E.0.1 条文说明：混凝土的默认运输距离为 40 km，
+ * 其他建材的默认运输距离为 500 km。仅作为新建运输记录时的默认值，录入后可修改。
+ */
+export const TRANSPORT_DEFAULT_DISTANCE = { concrete: 40, other: 500 } as const
+
+/** 按建材名称返回默认运输距离（含“混凝土”取 40 km，其余 500 km）。 */
+export function defaultTransportDistance(materialName: unknown): number {
+  const name = typeof materialName === 'string' ? materialName : ''
+  return /混凝土/.test(name) ? TRANSPORT_DEFAULT_DISTANCE.concrete : TRANSPORT_DEFAULT_DISTANCE.other
+}
+
 /** 项目模型图片上限（与旧版一致：10MB） */
 export const MAX_MODEL_IMAGE_SIZE = 10 * 1024 * 1024
 

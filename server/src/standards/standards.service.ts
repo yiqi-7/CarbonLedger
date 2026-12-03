@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
+import { defaultTransportDistance } from '@carbonledger/shared'
 import machineryCatalog from './machinery-catalog.json'
 import transportCatalog from './transport-factor-catalog.json'
 
@@ -54,7 +55,7 @@ export class StandardsService {
   }
 
   getDefaultTransportDistance(materialName: string): number {
-    return /混凝土/.test(materialName) ? 40 : 500
+    return defaultTransportDistance(materialName)
   }
 
   getDefaultMachineryEnergy(standardNo: number, energyType?: MachineryEnergyType) {
