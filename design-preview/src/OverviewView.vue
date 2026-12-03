@@ -66,8 +66,18 @@ const netEmission = computed(() => zero(summary.value.emission?.netEmission))
 const hasEmission = computed(() => stages.value.some(stage => stage.value !== 0) || netEmission.value !== 0)
 
 /* ---------- 施工碳排放 ---------- */
+/* 机械名称里常带规格（75kW / 15t / 1m³），图例与轴标签只保留名称，规格放进 tooltip。 */
+const machineNameOnly = value => {
+  const text = String(value || '').trim() || '未命名机械'
+  const stripped = text
+    .replace(/\s*[（(][^）)]*[）)]\s*$/u, '')
+    .replace(/\s+\d+(?:\.\d+)?\s*(?:kW|KW|kw|m³|m3|㎡|t|T|吨|kVA|HP|马力|L|升)\s*$/u, '')
+    .trim()
+  return stripped || text
+}
 const constructionRows = computed(() => rowsOf('constructionRecords').map((row, index) => ({
   key: row.id ?? index,
+  machine: machineNameOnly(row.machineryName),
   name: [row.machineryName, row.standardSpecification].filter(Boolean).join(' ') || '未命名机械',
   value: zero(row.emissionAmount) / 1000,
   cost: zero(row.totalPrice),
@@ -168,24 +178,27 @@ const transportRows = computed(() => rowsOf('transportRecords').map((row, index)
 const transportChart = computed(() => {
   const rows = transportRows.value
   const maxBar = Math.max(...rows.map(row => row.value), 0)
-  const maxLine = Math.max(...rows.map(row => row.price), 0) * 1.08
-  const steps = Math.max(rows.length, 2)
-  const X = index => 40 + (index / (steps - 1)) * 240
-  const Y = value => (maxLine > 0 ? 10 + (1 - value / maxLine) * 80 : 90)
-  const tags = rows.map((row, index) => ({
-    text: n(row.price, 1),
-    xp: (X(index) / 320) * 100,
-    yp: (Y(row.price) / 100) * 100,
-  }))
+  const maxPrice = Math.max(...rows.map(row => row.price), 0)
+  const count = rows.length || 1
+  /* 柱与折线共用同一百分比坐标系：柱心取等分带中心，折线点也取同一 x，避免错位。 */
+  const xPct = index => ((index + 0.5) / count) * 100
+  const yPct = value => (maxPrice > 0 ? 16 + (1 - value / (maxPrice * 1.08)) * 68 : 84)
+  const dots = rows.map((row, index) => ({ key: row.key, x: xPct(index), y: yPct(row.price), price: row.price }))
   return {
     hasLine: rows.some(row => row.price > 0),
     bars: rows.map(row => ({ ...row, h: barPercent(row.value, maxBar) })),
-    points: rows.map((row, index) => `${X(index).toFixed(1)},${Y(row.price).toFixed(1)}`).join(' '),
-    dots: rows.map((row, index) => ({ x: X(index).toFixed(1), y: Y(row.price).toFixed(1) })),
-    tags: layoutLabels(tags, 500),
+    line: dots.map(dot => `${dot.x.toFixed(2)},${dot.y.toFixed(2)}`).join(' '),
+    dots,
     ticks: ticksOf(maxBar),
   }
 })
+/* 运输总价量级很小（万元），按大小自动给足有效位，避免全部显示成 0。 */
+const priceText = value => {
+  if (!(value > 0)) return '0'
+  if (value < 0.01) return value.toFixed(3)
+  if (value < 1) return value.toFixed(2)
+  return n(value, 1)
+}
 
 /* ---------- 项目碳排放总览 ---------- */
 const totalChart = computed(() => {
@@ -289,7 +302,7 @@ const summaryRows = computed(() => {
             <div v-for="bar in constructionChart.bars" :key="bar.key" class="sc-col">
               <b>{{ n(bar.value, 1) }}</b>
               <div class="sc-bar" :style="{ height: bar.h + '%', background: '#DF795D' }"></div>
-              <span :title="bar.name">{{ bar.name }}</span>
+              <span :title="bar.name">{{ bar.machine }}</span>
             </div>
           </div>
         </div>
@@ -300,7 +313,7 @@ const summaryRows = computed(() => {
         <div class="sc-donut-row">
           <div class="sc-donut" :style="{ background: constructionCostDonut }"><div><b>{{ n(constructionCostTotal, 1) }}</b><small>万元</small></div></div>
           <ul class="sc-legend-list">
-            <li v-for="(row, i) in constructionCostRows.slice(0, 5)" :key="row.key"><i :style="{ background: DONUT_COLORS[i % DONUT_COLORS.length] }"></i>{{ row.name }}<b>{{ n(row.cost, 1) }}</b></li>
+            <li v-for="(row, i) in constructionCostRows.slice(0, 5)" :key="row.key"><i :style="{ background: DONUT_COLORS[i % DONUT_COLORS.length] }"></i><span :title="row.name">{{ row.machine }}</span><b>{{ n(row.cost, 1) }}</b></li>
           </ul>
         </div>
       </template>
@@ -385,13 +398,18 @@ const summaryRows = computed(() => {
               <div class="sc-bar" :class="{ 'sc-bar-low': bar.h < 20 }" :style="{ height: bar.h + '%', background: '#4E89E7' }"><b>{{ n(bar.value, 2) }}</b></div>
             </div>
           </div>
-          <svg v-if="transportChart.hasLine" class="sc-overlay" viewBox="0 0 320 100" preserveAspectRatio="none" aria-hidden="true">
-            <polyline :points="transportChart.points" fill="none" stroke="#4ad6b0" stroke-width="2" vector-effect="non-scaling-stroke"/>
-            <g fill="#0d2440" stroke="#4ad6b0" stroke-width="2"><circle v-for="(dot, i) in transportChart.dots" :key="'t' + i" :cx="dot.x" :cy="dot.y" r="3.2"/></g>
+          <svg v-if="transportChart.hasLine" class="sc-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polyline :points="transportChart.line" fill="none" stroke="#4ad6b0" stroke-width="2" vector-effect="non-scaling-stroke"/>
           </svg>
-          <div v-if="transportChart.hasLine" class="sc-line-tags sc-tags-transport">
-            <span v-for="(tag, i) in transportChart.tags" :key="i" :style="{ left: tag.xp + '%', top: tag.yp + '%' }">{{ tag.text }}</span>
-          </div>
+          <template v-if="transportChart.hasLine">
+            <!-- 标记点用 HTML 正圆：SVG 拉伸会把 circle 压成椭圆，这里与折线共用同一百分比坐标 -->
+            <div class="sc-line-points" aria-hidden="true">
+              <i v-for="dot in transportChart.dots" :key="'p' + dot.key" :style="{ left: dot.x + '%', top: dot.y + '%' }"></i>
+            </div>
+            <div class="sc-line-tags sc-tags-transport">
+              <span v-for="dot in transportChart.dots" :key="'t' + dot.key" :class="{ 'is-low': dot.y > 78 }" :style="{ left: dot.x + '%', top: dot.y + '%' }">{{ priceText(dot.price) }}</span>
+            </div>
+          </template>
         </div>
       </div>
       <div v-else class="sc-empty">暂无运输记录，新增运输后生成图表。</div>

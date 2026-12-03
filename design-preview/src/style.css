@@ -1229,7 +1229,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-line-tags .t-m, .sc-line-tags .t-d { font-size: 12px; }
 
 /* ================= 运输末端标签：彻底避开短柱数值 ================= */
-.sc-tags-transport span:nth-child(4) { left: 87.5% !important; top: 86% !important; transform: translate(-140%,-50%) !important; }
+/* 第 4 个运输标签改为按数据定位，见文件末尾运输图表收尾 */
 .sc-cols-transport .sc-bar-low b { position: absolute; bottom: 2px; }
 
 /* ================= 左右两列底部对齐，消除大片空白 ================= */
@@ -1503,7 +1503,7 @@ tbody tr:hover { background: #fafcfe; }
 .wtable td, .stage-table td { font-size: 14px; }
 .report-page .report-table th, .report-page .report-table td { font-size: 13.5px; }
 /* 运输末点折线值上移，避免压住轴标签 */
-.sc-tags-transport span:nth-child(4) { top: 82% !important; transform: translate(-50%,-210%) !important; }
+/* 第 4 个运输标签改为按数据定位，见文件末尾运输图表收尾 */
 
 /* ================= 柱图数值与轴标签不再重叠 ================= */
 .sc-plot-area { padding-bottom: 36px; }
@@ -1543,7 +1543,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-cols-transport .sc-bar b { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); margin: 0; color: #fff; font-size: 12px; z-index: 3; }
 .sc-cols-transport .sc-bar-low b { bottom: auto; top: -20px; }
 /* 折线值：前三点在点上方，末点固定在扇形区域内 */
-.sc-tags-transport span:nth-child(4) { top: 74% !important; left: 87.5% !important; transform: translate(-50%, -50%) !important; }
+/* 第 4 个运输标签改为按数据定位，见文件末尾运输图表收尾 */
 .sc-transport .sc-plot-area { margin-bottom: 4px; }
 
 /* 建材柱图标签单行显示 */
@@ -1563,7 +1563,7 @@ tbody tr:hover { background: #fafcfe; }
 /* 0.2 数值放入短柱内部，与折线末点标签彻底分开 */
 .sc-cols-transport .sc-bar-low b { top: auto !important; bottom: 1px !important; font-size: 11px; }
 /* 1.26 移到末柱左侧，与柱内 0.2 分离 */
-.sc-tags-transport span:nth-child(4) { left: 79% !important; top: 84% !important; transform: translate(-50%,-50%) !important; }
+/* 第 4 个运输标签改为按数据定位，见文件末尾运输图表收尾 */
 
 /* 运输阶段折线图收尾：标签明确在点上方，高度收紧，留白更均衡 */
 .stage-line-chart { height: 268px; }
@@ -1635,6 +1635,26 @@ tbody tr:hover { background: #fafcfe; }
 /* 总览柱值以柱端为中心对齐，负值单独配色 */
 .sc-total-tags span { transform: translate(-50%, -50%); }
 .sc-total-tags span.is-negative { color: #8ee6c8; }
+
+/* ================= 运输概览图：柱、折线、圆点、标签共用同一绘图区 ================= */
+/* 旧版把轴标签塞在绘图区里，才留了 46px/20px 的底部空白；标签移到独立一行后必须归零，
+   否则柱子会悬在零线上方，折线与柱子的纵向比例也不一致。 */
+.sc-transport .sc-yaxis { padding-bottom: 0; }
+.sc-transport .sc-gridlines { inset: 0; }
+.sc-transport .sc-cols { inset: 0; }
+/* 去掉列间距，柱心才等于等分带中心，折线点与柱子完全同轴 */
+.sc-transport .sc-cols-transport { gap: 0; }
+.sc-transport .sc-cols-transport .sc-col { padding-bottom: 0; }
+.sc-transport .sc-overlay { position: absolute; inset: 0; height: 100%; width: 100%; }
+.sc-line-points { position: absolute; inset: 0; pointer-events: none; }
+.sc-line-points i {
+  position: absolute; width: 9px; height: 9px; box-sizing: border-box;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: #0d2440; border: 2px solid #4ad6b0;
+}
+.sc-transport .sc-line-tags.sc-tags-transport { top: 0; }
+.sc-transport .sc-line-tags.sc-tags-transport span { transform: translate(-50%, -130%); white-space: nowrap; }
+.sc-transport .sc-line-tags.sc-tags-transport span.is-low { transform: translate(-50%, 40%); }
 
 /* ================= 字体与响应式数据排版收尾 ================= */
 .tabular-nums { font-variant-numeric: tabular-nums; }
