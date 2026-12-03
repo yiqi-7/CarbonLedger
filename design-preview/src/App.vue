@@ -414,7 +414,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
   <main class="main-area">
     <header class="topbar">
       <div><span class="crumb">碳建智算平台</span><span class="slash">/</span><b>管理端</b></div>
-      <div class="top-actions"><span class="period">管理员 · {{sessionUser?.username}}</span><button class="outline-btn" @click="logout"><LogOut :size="16"/>退出登录</button></div>
+      <div class="top-actions"><button class="outline-btn" @click="logout"><LogOut :size="16"/>退出登录</button></div>
     </header>
     <section class="admin-page">
       <div class="page-title">
@@ -427,11 +427,11 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
         <button type="button" role="tab" :class="{active:adminTab==='factors'}" @click="openFactorTab"><SlidersHorizontal :size="16"/>因子填报</button>
       </div>
       <section v-if="adminTab==='pending'" class="admin-panel">
-        <header class="admin-panel-head"><h2>待审批账号</h2><span class="panel-hint">{{adminLoading?'加载中…':'实时数据'}}</span></header>
+        <header class="admin-panel-head"><h2>待审批账号</h2></header>
         <div class="table-wrap"><table class="admin-table"><thead><tr><th>账号</th><th>所属单位</th><th>申请用途</th><th>申请时间</th><th>操作</th></tr></thead><tbody><tr v-for="a in pendingAccountsView" :key="a.username"><td><b>{{a.username}}</b><small>{{a.name}}</small></td><td>{{a.org}}</td><td>{{a.reason}}</td><td>{{a.time}}</td><td><span class="admin-actions"><button class="mini-btn approve" @click="reviewAccount(a.id,'approve')"><Check :size="14"/>通过</button><button class="mini-btn reject" @click="reviewAccount(a.id,'reject')"><X :size="14"/>拒绝</button></span></td></tr></tbody></table></div>
       </section>
       <section v-else-if="adminTab==='users'" class="admin-panel">
-        <header class="admin-panel-head"><h2>用户管理</h2><span class="panel-hint">{{adminLoading?'加载中…':'实时数据'}}</span></header>
+        <header class="admin-panel-head"><h2>用户管理</h2></header>
         <div class="table-wrap"><table class="admin-table"><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>所属项目</th><th>最近登录</th><th>操作</th></tr></thead><tbody><tr v-for="u in platformUsersView" :key="u.username"><td><b>{{u.username}}</b></td><td>{{u.name}}</td><td><span class="role-badge" :class="u.roleClass">{{u.role}}</span></td><td>{{u.project}}</td><td>{{u.last}}</td><td><span>{{u.status==='APPROVED'?'已通过':u.status==='REJECTED'?'已拒绝':'待审批'}}</span></td></tr></tbody></table></div>
       </section>
       <section v-else-if="adminTab==='factors'" class="admin-panel admin-factor-panel">

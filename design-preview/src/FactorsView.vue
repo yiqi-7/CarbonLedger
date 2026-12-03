@@ -152,7 +152,6 @@ async function submit() {
             </tr>
           </tbody>
         </table></div>
-        <div class="info-note"><Info :size="17"/><span>项目实际取用的因子由「项目信息」中的省份与核算期自动匹配；未公布年度沿用最近公布值。</span></div>
       </div>
     </article>
   </div>
