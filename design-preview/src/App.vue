@@ -1,6 +1,7 @@
 <script setup>
 import { machineCatalog, transportVehicles } from './data/referenceData.js'
 import { ACCOUNTING_YEARS, PROVINCES, regionOfProvince, regionalFactor, regionalFactorLabel, regionalFactorDetail } from './data/regionGridFactors.js'
+import { citiesOfProvince } from './data/provinceCities.js'
 import OverviewView from './OverviewView.vue'
 import StageView from './StageView.vue'
 import EntryView from './EntryView.vue'
@@ -249,6 +250,13 @@ function changeProvince(){
   projectInfo.value.city=''
   applyRegionalFactor()
 }
+/* 项目信息与新建项目的「市/区」都用省份联动的固定选项 */
+const infoCityOptions=computed(()=>citiesOfProvince(projectInfo.value.province))
+const createCityOptions=computed(()=>citiesOfProvince(projectForm.value.province))
+function changeCreateProvince(){
+  projectForm.value.cityDistrict=''
+  applyCreateRegionalFactor()
+}
 const scopeItems=[{title:'建材生产阶段',desc:'水泥、钢材、混凝土、玻璃等主要建材的生产与上游运输排放。'},{title:'运输配送阶段',desc:'建材从供应商到施工现场的公路运输产生的排放。'},{title:'现场施工阶段',desc:'施工用电、柴油、汽油等能源消耗产生的排放。'},{title:'回收处置阶段',desc:'建筑废料回收与再生利用带来的减碳量核算。'}]
 const guideSteps=['先完善项目基本信息与核算边界，再进入数据填报页面。','在数据填报页导入清单或逐条录入活动数据，保存草稿后可继续修改。','完成四个阶段数据后，在排放分析与成本分析页核对核算结果。','确认无误后保存版本，并导出 Excel 明细或 PDF 报告。']
 const emissionMetrics=[{label:'净排放',value:'387.28',unit:'tCO₂e',hint:'四阶段核算结果：建材 443 + 运输 5.71 + 施工 39.76 − 回收减碳 101.19',icon:ChartPie},{label:'单位面积排放',value:'7.97',unit:'kgCO₂e/㎡',hint:'净排放 387.28 tCO₂e ÷ 建筑面积 48,600 ㎡',icon:CircleGauge}]
@@ -270,7 +278,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     <div class="auth-brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div>
     <div class="auth-aside-body">
       <div class="eyebrow auth-eyebrow">CARBONLEDGER · 建筑碳数据平台</div>
-      <h2>让每一栋建筑<br/>的碳账本，算得清、核得实、可追溯。</h2>
+      <h2>让每一栋建筑<br/>的碳账本，算得清、核得可追溯。</h2>
       <p>覆盖建材生产、运输配送、现场施工与回收处置四个生命周期阶段，形成从数据到决策、从决策到证据的管理闭环。</p>
       <div class="auth-points">
         <div><ShieldCheck :size="18"/><span>分阶段核算与台账留痕</span></div>
@@ -373,7 +381,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
         <div class="modal-form">
           <label>项目名称<input v-model="projectForm.projectName" maxlength="120" placeholder="请输入项目名称"/></label>
           <label>建筑面积（㎡）<input v-model="projectForm.buildingArea" type="number" min="0.000001" placeholder="例如：48600"/></label>
-          <label>省份<select v-model="projectForm.province" @change="applyCreateRegionalFactor"><option value="">请选择省份</option><option v-for="p in PROVINCES" :key="p" :value="p">{{p}}</option></select></label><label>市 / 区<input v-model="projectForm.cityDistrict" placeholder="例如：杭州市"/></label>
+          <label>省份<select v-model="projectForm.province" @change="changeCreateProvince"><option value="">请选择省份</option><option v-for="p in PROVINCES" :key="p" :value="p">{{p}}</option></select></label><label>市 / 区<select v-model="projectForm.cityDistrict" :disabled="!projectForm.province"><option value="">{{projectForm.province?'请选择城市':'请先选择省份'}}</option><option v-for="c in createCityOptions" :key="c" :value="c">{{c}}</option></select></label>
         </div>
         <footer><button class="outline-btn" @click="showCreate=false">取消</button><button class="primary-btn" @click="createProject"><Plus :size="16"/>创建项目</button></footer>
       </div>
@@ -468,7 +476,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
             <div class="info-form">
               <label class="span-2">项目名称<input v-model="projectInfo.name" placeholder="请输入项目名称"/></label>
               <label>省份<select v-model="projectInfo.province" @change="changeProvince"><option value="">请选择省份</option><option v-for="p in PROVINCES" :key="p" :value="p">{{p}}</option></select></label>
-              <label>市 / 区<input v-model="projectInfo.city" placeholder="如 杭州市"/></label>
+              <label>市 / 区<select v-model="projectInfo.city" :disabled="!projectInfo.province"><option value="">{{projectInfo.province?'请选择城市':'请先选择省份'}}</option><option v-if="projectInfo.city && !infoCityOptions.includes(projectInfo.city)" :value="projectInfo.city">{{projectInfo.city}}（历史填写）</option><option v-for="c in infoCityOptions" :key="c" :value="c">{{c}}</option></select></label>
               <label>建筑类型 / 功能<select v-model="projectInfo.buildingType"><option v-for="t in buildingTypes" :key="t">{{t}}</option></select></label>
               <label>总建筑面积（㎡）<input v-model="projectInfo.area" type="number" min="0.000001" placeholder="例如：48600"/></label>
               <label>楼层数<input v-model="projectInfo.floors" placeholder="例如：地上18层 / 地下2层"/></label>
