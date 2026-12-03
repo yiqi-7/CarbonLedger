@@ -20,28 +20,10 @@ const emptyHint = computed(() => stageIndex.value < 3 ? '，或导入 Excel 清�
 const stageValue = computed(() => Number(stages.value[stageIndex.value]?.value) || 0)
 const totalAbs = computed(() => stages.value.reduce((sum, s) => sum + Math.abs(Number(s.value) || 0), 0))
 const shareText = computed(() => totalAbs.value > 0 ? `${n(Math.abs(stageValue.value) / totalAbs.value * 100, 1)}%` : '—')
-const totalCount = computed(() => records.value.reduce((sum, rows) => sum + rows.length, 0))
 
 const analysisTitles = ['主要材料排放排行', '运输记录排放趋势', '施工能源构成', '回收类别减排构成']
 const importTitles = ['2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用']
 const recycleColors = ['#a98ae8', '#61acdc', '#7ad0b6', '#fac379']
-
-const summaryRows = computed(() => stages.value.map((stage, index) => {
-  const value = Number(stage.value) || 0
-  const signed = index === 3 ? -Math.abs(value) : value
-  return {
-    name: stage.name,
-    value: signed,
-    signed: `${signed < 0 ? '−' : ''}${n(Math.abs(signed))}`,
-    count: (records.value[index] || []).length,
-    share: totalAbs.value > 0 ? Math.abs(value) / totalAbs.value * 100 : 0
-  }
-}))
-// 服务端净排放优先，缺失时按“排放 − 回收减碳”回退，避免出现空值。
-const netEmission = computed(() => {
-  const net = Number(summary.value.emission?.netEmission)
-  return Number.isFinite(net) ? net : summaryRows.value.reduce((sum, row) => sum + row.value, 0)
-})
 
 /* ---------------- 图表数据（建材 / 运输 / 施工 / 回收） ---------------- */
 const barWidth = (value, max) => `${max > 0 ? Math.min(Math.abs(Number(value) || 0) / max * 100, 100).toFixed(2) : 0}%`
@@ -523,32 +505,6 @@ async function saveInline() {
       </div>
     </article>
   </div>
-
-  <article class="wcard stage-summary-card">
-    <header class="wcard-head">
-      <div><h2>阶段汇总表</h2><p>四个生命周期阶段的核算结果与占项目总排放比例，回收阶段从净排放中扣减。</p></div>
-      <span class="wcard-hint">{{ totalCount }} 条记录</span>
-    </header>
-    <div class="table-wrap">
-      <table class="wtable">
-        <thead><tr><th>阶段</th><th>排放量（tCO₂e）</th><th>记录数</th><th>占项目总排放（%）</th></tr></thead>
-        <tbody>
-          <tr v-for="row in summaryRows" :key="row.name">
-            <td>{{ row.name }}</td>
-            <td>{{ row.signed }}</td>
-            <td>{{ row.count }}</td>
-            <td>{{ n(row.share, 1) }}</td>
-          </tr>
-          <tr class="stage-table-sum">
-            <td>项目净排放</td>
-            <td>{{ n(netEmission) }}</td>
-            <td>{{ totalCount }}</td>
-            <td>100</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </article>
 </section>
 </template>
 
@@ -560,7 +516,6 @@ async function saveInline() {
 .stage-import-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .stage-record-count { font-size: 14px; color: #8d9db0; padding-top: 5px; white-space: nowrap; }
 .stage-import-note { margin: 0 0 16px; color: #7c8ea3; font-size: 13.5px; line-height: 1.6; }
-.stage-summary-card { margin-top: 22px; }
 /* 去掉核算说明后，阶段汇总占满整行，避免右侧留空 */
 .stage-summary.stage-summary-compact { grid-template-columns: minmax(0, 1fr); }
 /* ---------- 行内录入行 ---------- */
