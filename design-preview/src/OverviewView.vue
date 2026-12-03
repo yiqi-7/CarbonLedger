@@ -343,7 +343,6 @@ const summaryRows = computed(() => {
     <article class="sc-panel">
       <header class="sc-head">
         <i class="sc-dot"></i><h2>建材生产碳排放</h2>
-        <a class="sc-price-link" href="https://www.zjzj.net/" target="_blank" rel="noopener noreferrer">市场指导价格</a>
       </header>
       <div class="sc-legend"><span><i class="sc-sw" style="background:#4E89E7"></i>碳排放量（tCO₂e）</span></div>
       <div v-if="buildRows.length" class="sc-plot">

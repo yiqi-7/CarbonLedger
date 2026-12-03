@@ -1002,8 +1002,6 @@ tbody tr:hover { background: #fafcfe; }
 .sc-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: #eaf4ff; }
 .sc-head-center { justify-content: flex-start; }
 .sc-dot { width: 9px; height: 9px; border-radius: 2px; background: #4fc3f7; flex: 0 0 9px; }
-.sc-price-link { margin-left: auto; font-size: 12px; color: #6fb6e8; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
-.sc-price-link:hover { color: #a8d8f7; }
 .sc-legend { display: flex; justify-content: center; gap: 18px; color: #9fbcd6; font-size: 12px; margin-bottom: 6px; }
 .sc-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .sc-sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
@@ -1236,7 +1234,6 @@ tbody tr:hover { background: #fafcfe; }
 .sc-center-foot { padding-top: 10px; margin-top: 4px; gap: 12px; }
 .sc-center-body { margin-bottom: 4px; }
 /* 5) 甯傚満鎸囧浠锋牸瀛楀彿 = 闈㈡澘鏍囬瀛楀彿 */
-.sc-head .sc-price-link { font-size: 15px; font-weight: 600; }
 /* 6) 鏁翠綋瀛楀彿鍐嶆斁澶т竴妗?*/
 .sc-panel h2 { font-size: 16px; }
 .sc-legend { font-size: 13.5px; }
@@ -1272,7 +1269,6 @@ tbody tr:hover { background: #fafcfe; }
 .analysis-page .wcard, .cost-page .wcard, .factor-page .wcard { display: flex; flex-direction: column; }
 .analysis-page .wcard-body, .cost-page .wcard-body, .factor-page .wcard-body { flex: 1 1 auto; }
 /* 甯傚満鎸囧浠锋牸瀛楀彿涓庨潰鏉挎爣棰樺畬鍏ㄤ竴鑷?*/
-.sc-head .sc-price-link { font-size: 16px; font-weight: 600; letter-spacing: 0; }
 
 /* 鏁板€兼爣绛惧姞娣辫壊搴曠墖锛屽帇鍦ㄦ姌绾夸笂涔熻兘鐪嬫竻 */
 .sc-line-tags span, .sc-tags-transport span, .sc-total-tags span {
