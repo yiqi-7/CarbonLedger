@@ -900,6 +900,53 @@ describe('CarbonLedger API (e2e)', () => {
     expect(zip.readAsText('word/charts/chart2.xml')).toContain('成本分析图')
   })
 
+  it('报告导出自动留痕：同编号两次导出指纹不同，报告内含导出时间与指纹', async () => {
+    const project = await server().post('/api/projects')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ projectName: '报告留痕', buildingArea: 120 }).expect(201)
+    const base = `/api/projects/${project.body.id}`
+    const material = await server().post(`${base}/build-materials`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ materialName: '留痕材料', type: '金属', unit: 't', quantity: 1, emissionFactor: 10, unitPrice: 100, recyclingFactor: 0, recyclingCoefficient: 0 })
+      .expect(201)
+
+    const firstWord = await server().get(`${base}/reports/current/word`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .buffer(true)
+      .parse((response, callback) => {
+        const chunks: Buffer[] = []
+        response.on('data', (chunk: Buffer) => chunks.push(chunk))
+        response.on('end', () => callback(null, Buffer.concat(chunks)))
+      })
+      .expect(200)
+    const firstXml = new AdmZip(firstWord.body as Buffer).readAsText('word/document.xml')
+    expect(firstXml).toContain('导出时间')
+    expect(firstXml).toContain('数据指纹')
+
+    // 数据未变时重复导出，指纹应保持一致
+    await server().get(`${base}/reports/current/excel`)
+      .set('Authorization', `Bearer ${userToken}`).expect(200)
+    const before = await server().get(`${base}/reports/snapshots`)
+      .set('Authorization', `Bearer ${userToken}`).expect(200)
+    expect(before.body).toHaveLength(2)
+    expect(before.body[0].dataFingerprint).toBe(before.body[1].dataFingerprint)
+    const firstFingerprint = before.body[0].dataFingerprint
+    expect(firstFingerprint).toMatch(/^[0-9a-f]{12}$/)
+    expect(firstXml).toContain(firstFingerprint)
+
+    // 改数据后再导一次：指纹必须变化，旧快照仍在
+    await server().patch(`${base}/build-materials/${material.body.id}`)
+      .set('Authorization', `Bearer ${userToken}`).send({ quantity: 4 }).expect(200)
+    await server().get(`${base}/reports/current/word`)
+      .set('Authorization', `Bearer ${userToken}`).expect(200)
+
+    const after = await server().get(`${base}/reports/snapshots`)
+      .set('Authorization', `Bearer ${userToken}`).expect(200)
+    expect(after.body).toHaveLength(3)
+    expect(after.body[0].dataFingerprint).not.toBe(firstFingerprint)
+    await server().delete(base).set('Authorization', `Bearer ${userToken}`).expect(200)
+  })
+
   it('回收清单重复导入不会产生重复记录', async () => {
     const project = await server().post('/api/projects')
       .set('Authorization', `Bearer ${userToken}`)

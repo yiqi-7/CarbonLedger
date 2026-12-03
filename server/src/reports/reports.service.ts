@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
+import { createHash } from 'node:crypto'
 import { PrismaService } from '../prisma/prisma.service'
 import { ProjectsService } from '../projects/projects.service'
 import { AnalysisService } from '../analysis/analysis.service'
@@ -33,6 +34,54 @@ export class ReportsService {
       constructionRecords: bundle.constructionRecords,
       recyclingRecords: bundle.recyclingRecords,
       summary: bundle.summary,
+    }
+  }
+
+
+  /** 快照指纹：同一批数据得到同一指纹，数据改动后指纹变化。 */
+  private fingerprint(snapshot: ReportSnapshot): string {
+    // 指纹只覆盖业务数据：导出的时间戳与操作人每次都变，不能参与计算
+    const { savedAt: _savedAt, savedByUserId: _savedBy, ...stable } = snapshot
+    return createHash('sha256').update(JSON.stringify(stable)).digest('hex').slice(0, 12)
+  }
+
+  /**
+   * 导出前留存一份快照：报告可据指纹判断对应哪批数据，
+   * 数据被修改后仍能核对当初导出的结果（界面上不体现版本概念）。
+   */
+  private async persistSnapshot(
+    projectId: number,
+    userId: number,
+    snapshot: ReportSnapshot,
+    metadata: { reportNumber?: string },
+    fingerprint: string,
+  ): Promise<void> {
+    await this.prisma.reportSnapshot.create({
+      data: {
+        projectId,
+        createdByUserId: userId,
+        reportNumber: metadata.reportNumber || '',
+        dataFingerprint: fingerprint,
+        snapshot: JSON.stringify(snapshot),
+      },
+    })
+  }
+
+  /** 组织一次导出所需的快照、元数据与导出信息。 */
+  private async exportContext(projectId: number, userId: number) {
+    const [snapshot, metadata] = await Promise.all([
+      this.buildReportSnapshot(projectId, userId),
+      this.getMetadata(projectId, userId),
+    ])
+    const fingerprint = this.fingerprint(snapshot)
+    await this.persistSnapshot(projectId, userId, snapshot, metadata, fingerprint)
+    return {
+      snapshot,
+      metadata: {
+        ...metadata,
+        exportedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+        dataFingerprint: fingerprint,
+      },
     }
   }
 
@@ -74,32 +123,35 @@ export class ReportsService {
   }
 
   async exportCurrentWord(projectId: number, userId: number): Promise<Buffer> {
-    const [snapshot, metadata] = await Promise.all([
-      this.buildReportSnapshot(projectId, userId),
-      this.getMetadata(projectId, userId),
-    ])
+    const { snapshot, metadata } = await this.exportContext(projectId, userId)
     const bytes = await this.wordRenderer.render(snapshot, metadata)
     await this.audit.record(userId, 'REPORT_EXPORTED', 'PROJECT', String(projectId), '当前核算 Word')
     return bytes
   }
 
   async exportCurrentExcel(projectId: number, userId: number): Promise<Buffer> {
-    const [snapshot, metadata] = await Promise.all([
-      this.buildReportSnapshot(projectId, userId),
-      this.getMetadata(projectId, userId),
-    ])
+    const { snapshot, metadata } = await this.exportContext(projectId, userId)
     const bytes = await this.excelRenderer.render(snapshot, metadata)
     await this.audit.record(userId, 'REPORT_EXPORTED', 'PROJECT', String(projectId), '当前核算 Excel')
     return bytes
   }
 
   async exportCurrentPdf(projectId: number, userId: number): Promise<Buffer> {
-    const [snapshot, metadata] = await Promise.all([
-      this.buildReportSnapshot(projectId, userId),
-      this.getMetadata(projectId, userId),
-    ])
+    const { snapshot, metadata } = await this.exportContext(projectId, userId)
     const bytes = await this.pdfRenderer.render(snapshot, metadata)
     await this.audit.record(userId, 'REPORT_EXPORTED', 'PROJECT', String(projectId), '当前核算 PDF')
     return bytes
+  }
+
+  /** 导出留痕列表：按时间倒序，供审计核对报告与数据批次。 */
+  async listSnapshots(projectId: number, userId: number) {
+    await this.projects.assertCanRead(projectId, userId)
+    const rows = await this.prisma.reportSnapshot.findMany({
+      where: { projectId },
+      orderBy: { id: 'desc' },
+      take: 50,
+      select: { id: true, reportNumber: true, dataFingerprint: true, createdAt: true },
+    })
+    return rows
   }
 }

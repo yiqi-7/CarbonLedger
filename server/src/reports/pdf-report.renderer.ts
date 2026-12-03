@@ -100,6 +100,8 @@ export class PdfReportRenderer {
       ['委托单位', data.cover.commissioningOrganization],
       ['核算基准期', `${data.cover.baselineStart} — ${data.cover.baselineEnd}`],
       ['签发日期', data.cover.issueDate],
+      ['导出时间', data.cover.exportedAt],
+      ['数据指纹', data.cover.dataFingerprint],
     ]
     document.moveDown(1.2)
     for (const [label, value] of coverRows) {

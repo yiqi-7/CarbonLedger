@@ -12,76 +12,77 @@ datasource db {
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
-  username     String   @unique
-  passwordHash String
-  remark       String   @default("")
-  displayName  String   @default("")
-  organization String   @default("")
-  applicationReason String @default("")
-  lastLoginAt  DateTime?
-  role         String   @default("USER") // ADMIN | USER
-  status       String   @default("PENDING") // PENDING | APPROVED | REJECTED
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  projects     Project[]
-  auditLogs    AuditLog[]
+  id                 Int              @id @default(autoincrement())
+  username           String           @unique
+  passwordHash       String
+  remark             String           @default("")
+  displayName        String           @default("")
+  organization       String           @default("")
+  applicationReason  String           @default("")
+  lastLoginAt        DateTime?
+  role               String           @default("USER") // ADMIN | USER
+  status             String           @default("PENDING") // PENDING | APPROVED | REJECTED
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  projects           Project[]
+  auditLogs          AuditLog[]
+  reportSnapshots    ReportSnapshot[]
   projectMemberships ProjectMember[]
-  notifications Notification[]
+  notifications      Notification[]
 }
 
 model Notification {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   userId    Int
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   type      String
   title     String
   content   String
   readAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
   @@index([userId, readAt])
 }
 
 model Project {
-  id                    Int       @id @default(autoincrement())
-  ownerId               Int
-  owner                 User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  projectName           String
-  province              String    @default("")
-  cityDistrict          String    @default("")
-  address               String    @default("")
-  buildingArea          Float
-  aboveGroundArea       Float?
-  belowGroundArea       Float?
-  accountingPeriod      String    @default("")
-  workflowStatus        String    @default("ACCOUNTING") // ACCOUNTING | IN_REVIEW | ARCHIVED
-  outputValueWanYuan     Float?
-  primaryEnergySystems  String    @default("")
-  gridEmissionFactor    Float?
-  gridEmissionFactorYear Int?
-  compilingOrganization String    @default("")
-  commissioningOrganization String @default("")
-  reportNumber          String    @default("")
-  reportBaselineStart   String    @default("")
-  reportBaselineEnd     String    @default("")
-  reportIssueDate       String    @default("")
-  reportCompiler        String    @default("")
-  reportReviewer        String    @default("")
-  reportApprover        String    @default("")
-  floorCount            String    @default("")
-  buildingType          String    @default("")
-  structureType         String    @default("")
-  designLife            String    @default("")
-  modelImage            String? // data URL，≤10MB
-  modelImageName        String    @default("")
-  startDate             String    @default("")
-  plannedCompletionDate String    @default("")
-  projectManager        String    @default("")
-  accountingStandard    String    @default("GB/T 51366-2019")
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+  id                        Int      @id @default(autoincrement())
+  ownerId                   Int
+  owner                     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  projectName               String
+  province                  String   @default("")
+  cityDistrict              String   @default("")
+  address                   String   @default("")
+  buildingArea              Float
+  aboveGroundArea           Float?
+  belowGroundArea           Float?
+  accountingPeriod          String   @default("")
+  workflowStatus            String   @default("ACCOUNTING") // ACCOUNTING | IN_REVIEW | ARCHIVED
+  outputValueWanYuan        Float?
+  primaryEnergySystems      String   @default("")
+  gridEmissionFactor        Float?
+  gridEmissionFactorYear    Int?
+  compilingOrganization     String   @default("")
+  commissioningOrganization String   @default("")
+  reportNumber              String   @default("")
+  reportBaselineStart       String   @default("")
+  reportBaselineEnd         String   @default("")
+  reportIssueDate           String   @default("")
+  reportCompiler            String   @default("")
+  reportReviewer            String   @default("")
+  reportApprover            String   @default("")
+  floorCount                String   @default("")
+  buildingType              String   @default("")
+  structureType             String   @default("")
+  designLife                String   @default("")
+  modelImage                String? // data URL，≤10MB
+  modelImageName            String   @default("")
+  startDate                 String   @default("")
+  plannedCompletionDate     String   @default("")
+  projectManager            String   @default("")
+  accountingStandard        String   @default("GB/T 51366-2019")
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
 
   buildFactorConfigs     BuildFactorConfig[]
   transportFactorConfigs TransportFactorConfig[]
@@ -90,6 +91,7 @@ model Project {
   constructionRecords    ConstructionRecord[]
   recyclingRecords       RecyclingRecord[]
   members                ProjectMember[]
+  reportSnapshots        ReportSnapshot[]
 }
 
 model ProjectMember {
@@ -98,7 +100,7 @@ model ProjectMember {
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   userId    Int
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role      String   // EDITOR | VIEWER; validated by the API
+  role      String // EDITOR | VIEWER; validated by the API
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -136,23 +138,23 @@ model TransportFactorConfig {
 }
 
 model BuildMaterial {
-  id                                  Int     @id @default(autoincrement())
-  projectId                           Int
-  project                             Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  materialName                        String
-  dataSource                          String  @default("")
-  type                                String
-  quantity                            Float
-  unit                                String
-  emissionFactor                      Float
-  marketPrice                         Float?
-  unitPrice                           Float
-  recyclingFactor                     Float   @default(0)
-  recyclingCoefficient                Float   @default(0)
-  isCustomMaterial                    Boolean @default(false)
+  id                                    Int     @id @default(autoincrement())
+  projectId                             Int
+  project                               Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  materialName                          String
+  dataSource                            String  @default("")
+  type                                  String
+  quantity                              Float
+  unit                                  String
+  emissionFactor                        Float
+  marketPrice                           Float?
+  unitPrice                             Float
+  recyclingFactor                       Float   @default(0)
+  recyclingCoefficient                  Float   @default(0)
+  isCustomMaterial                      Boolean @default(false)
   // 派生字段（服务端计算后存储）
-  emissionAmount                      Float // tCO2e
-  totalPrice                          Float
+  emissionAmount                        Float // tCO2e
+  totalPrice                            Float
   isParticipatingInRecyclingCalculation Boolean @default(false)
 
   recyclingRecords RecyclingRecord[]
@@ -176,50 +178,50 @@ model TransportRecord {
   transportUnitPrice  Float
   isCustomMaterial    Boolean @default(false)
   // 派生字段
-  emissionAmount   Float // tCO2e
+  emissionAmount      Float // tCO2e
   transportTotalPrice Float
 
   @@index([projectId])
 }
 
 model ConstructionRecord {
-  id               Int     @id @default(autoincrement())
-  projectId        Int
-  project          Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  machineryName    String
-  dataSource       String  @default("")
-  shiftCount       Int
-  energyType       String // 电力 | 柴油 | 汽油
-  standardMachineryNo Int?
-  standardSpecification String @default("")
-  energyPerShift   Float
-  emissionFactor   Float
-  shiftUnitPrice   Float
-  isCustomMaterial Boolean @default(false)
+  id                    Int     @id @default(autoincrement())
+  projectId             Int
+  project               Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  machineryName         String
+  dataSource            String  @default("")
+  shiftCount            Int
+  energyType            String // 电力 | 柴油 | 汽油
+  standardMachineryNo   Int?
+  standardSpecification String  @default("")
+  energyPerShift        Float
+  emissionFactor        Float
+  shiftUnitPrice        Float
+  isCustomMaterial      Boolean @default(false)
   // 派生字段
-  energyUnit       String
-  totalEnergy      Float
-  emissionAmount   Float // kg（唯一以 kg 存储的阶段，对外统一换算为 tCO2e）
-  totalPrice       Float
+  energyUnit            String
+  totalEnergy           Float
+  emissionAmount        Float // kg（唯一以 kg 存储的阶段，对外统一换算为 tCO2e）
+  totalPrice            Float
 
   @@index([projectId])
 }
 
 model RecyclingRecord {
-  id                    Int     @id @default(autoincrement())
+  id                    Int            @id @default(autoincrement())
   projectId             Int
-  project               Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project               Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
   materialName          String
   materialType          String // 金属 | 保温材料 | 玻璃 | 其他
-  dataSource            String  @default("")
+  dataSource            String         @default("")
   recyclingQuantity     Float
   unit                  String
   recyclingFactor       Float
   recyclingCoefficient  Float
-  recyclingUnitPrice    Float   @default(0)
+  recyclingUnitPrice    Float          @default(0)
   sourceBuildMaterialId Int?
   sourceBuildMaterial   BuildMaterial? @relation(fields: [sourceBuildMaterialId], references: [id], onDelete: SetNull)
-  isCustomMaterial      Boolean @default(false)
+  isCustomMaterial      Boolean        @default(false)
   // 派生字段
   reductionAmount       Float
   residualValue         Float
@@ -227,7 +229,6 @@ model RecyclingRecord {
   @@index([projectId])
   @@index([sourceBuildMaterialId])
 }
-
 
 model AuditLog {
   id         Int      @id @default(autoincrement())
@@ -241,4 +242,19 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// 导出报告时自动留存的快照：报告可据此复现，界面上不做版本管理
+model ReportSnapshot {
+  id              Int      @id @default(autoincrement())
+  projectId       Int
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reportNumber    String   @default("")
+  dataFingerprint String   @default("")
+  snapshot        String // ReportSnapshot JSON
+  createdAt       DateTime @default(now())
+  createdByUserId Int
+  createdBy       User     @relation(fields: [createdByUserId], references: [id])
+
+  @@index([projectId])
 }

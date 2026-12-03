@@ -11,6 +11,10 @@ export interface ReportMetadata {
   compiler?: string
   reviewer?: string
   approver?: string
+  /** 导出时间（ISO 字符串）：每次导出写入，用于区分同编号报告的不同数据批次 */
+  exportedAt?: string
+  /** 快照数据指纹（sha256 前 12 位）：核对报告与数据批次是否一致 */
+  dataFingerprint?: string
 }
 
 /** 报告统一占位符：空值、非数字、越界值一律显示为“—”。 */
@@ -76,6 +80,8 @@ export interface ReportData {
     reviewer: string
     approver: string
     engineeringSite: string
+    exportedAt: string
+    dataFingerprint: string
   }
   declaration: string[]
   projectRows: [string, string][]
@@ -275,6 +281,8 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
       compiler: metadata.compiler || '【填写】',
       reviewer: metadata.reviewer || '【填写】',
       approver: metadata.approver || '【填写】',
+      exportedAt: metadata.exportedAt || DASH,
+      dataFingerprint: metadata.dataFingerprint || DASH,
       engineeringSite: projectAddress || '【填写】',
     },
     declaration: [

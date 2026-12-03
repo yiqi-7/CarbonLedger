@@ -42,6 +42,14 @@ export class ReportsController {
     return this.reports.updateMetadata(projectId, user.userId, dto)
   }
 
+  @Get('snapshots')
+  listSnapshots(
+    @CurrentUser() user: AuthUser,
+    @Param('projectId', ParseIntPipe) projectId: number,
+  ) {
+    return this.reports.listSnapshots(projectId, user.userId)
+  }
+
   @Get('current/word')
   async currentWord(
     @CurrentUser() user: AuthUser,
