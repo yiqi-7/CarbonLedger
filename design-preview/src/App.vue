@@ -413,13 +413,13 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     </header>
     <section class="admin-page">
       <div class="page-title">
-        <div><div class="eyebrow">平台管理 · 仅管理员可见</div><h1>管理端 <span class="title-tag admin-tag">admin</span></h1><p>审核真实注册申请，查看平台账号与审计记录。</p></div>
+        <div><div class="eyebrow">平台管理 · 仅管理员可见</div><h1>管理端 <span class="title-tag admin-tag">admin</span></h1></div>
         <div class="title-actions"><button class="outline-btn" @click="view='projects'"><ArrowLeft :size="16"/>返回项目目录</button></div>
       </div>
       <div class="admin-tabs" role="tablist">
         <button type="button" role="tab" :class="{active:adminTab==='pending'}" @click="adminTab='pending'"><Users :size="16"/>待审批账号<span class="tab-count">{{pendingAccounts.length}}</span></button>
         <button type="button" role="tab" :class="{active:adminTab==='users'}" @click="adminTab='users'"><User :size="16"/>用户管理<span class="tab-count">{{platformUsers.length}}</span></button>
-        <button type="button" role="tab" :class="{active:adminTab==='logs'}" @click="adminTab='logs'"><FileText :size="16"/>审计日志<span class="tab-count">{{auditLogs.length}}</span></button>
+        <button type="button" role="tab" :class="{active:adminTab==='logs'}" @click="adminTab='logs'"><FileText :size="16"/>审计日志</button>
       </div>
       <section v-if="adminTab==='pending'" class="admin-panel">
         <header class="admin-panel-head"><div><h2>待审批账号</h2><p>新注册账号需管理员审批通过后，方可访问项目数据。</p></div><span class="panel-hint">{{adminLoading?'加载中…':'实时数据'}}</span></header>
@@ -430,7 +430,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
         <div class="table-wrap"><table class="admin-table"><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>所属项目</th><th>最近登录</th><th>操作</th></tr></thead><tbody><tr v-for="u in platformUsersView" :key="u.username"><td><b>{{u.username}}</b></td><td>{{u.name}}</td><td><span class="role-badge" :class="u.roleClass">{{u.role}}</span></td><td>{{u.project}}</td><td>{{u.last}}</td><td><span>{{u.status==='APPROVED'?'已通过':u.status==='REJECTED'?'已拒绝':'待审批'}}</span></td></tr></tbody></table></div>
       </section>
       <section v-else class="admin-panel">
-        <header class="admin-panel-head"><div><h2>审计日志</h2><p>记录账号审批、项目变更与数据导出等关键操作。</p></div><span class="panel-hint">{{adminLoading?'加载中…':'实时数据'}}</span></header>
+        <header class="admin-panel-head"><div><h2>审计日志</h2><p>记录账号审批、项目变更与数据导出等关键操作。</p></div></header>
         <div class="table-wrap"><table class="admin-table"><thead><tr><th>时间</th><th>操作</th><th>操作人</th><th>结果</th></tr></thead><tbody><tr v-for="log in auditLogsView" :key="log.time+log.action"><td>{{log.time}}</td><td><b class="audit-action">{{log.action}}</b></td><td>{{log.operator}}</td><td><span class="audit-result" :class="log.ok?'result-success':'result-fail'"><i></i>{{log.result}}</span></td></tr></tbody></table></div>
       </section>
     </section>
