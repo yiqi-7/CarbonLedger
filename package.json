@@ -5,19 +5,16 @@
   "description": "CarbonLedger - 建筑工程建造阶段碳排放核算多用户 Web 平台",
   "workspaces": [
     "packages/shared",
-    "server",
-    "web"
+    "server"
   ],
   "scripts": {
     "build:shared": "npm run build -w @carbonledger/shared",
     "dev:server": "npm run dev -w server",
-    "dev:web": "npm run dev -w web",
-    "typecheck": "npm run typecheck -w @carbonledger/shared && npm run typecheck -w server && npm run typecheck -w web",
-    "build": "npm run build:shared && npm run build -w server && npm run build -w web",
-    "check:bundle": "npm run check:bundle -w web",
+    "typecheck": "npm run typecheck -w @carbonledger/shared && npm run typecheck -w server",
+    "build": "npm run build:shared && npm run build -w server",
     "smoke:production": "node scripts/smoke-production.mjs",
     "test": "npm run test --workspaces --if-present",
-    "check": "npm run typecheck && npm test && npm run build && npm run check:bundle"
+    "check": "npm run typecheck && npm test && npm run build"
   },
   "overrides": {
     "uuid": "11.1.1",

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, extname, relative, resolve } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
@@ -65,6 +65,8 @@ describe('architecture dependency boundaries', () => {
   })
 
   it('keeps web source independent from server and Prisma', () => {
+    // 旧版 web 工作区已下线；目录不存在时该约束自动成立
+    if (!existsSync(webSource)) return
     const violations = filesIn(webSource).flatMap(file => importsFrom(file).flatMap(specifier => {
       if (specifier.startsWith('@prisma')) return [`${relativeSource(file)} -> ${specifier}`]
       const resolved = resolveImport(file, specifier)

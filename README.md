@@ -5,35 +5,50 @@
 以旧项目 ProjectCarbonCal（Vue 3 单机版）为业务基线，保留其全部核算功能与口径，新增：
 
 - 服务器端数据持久化（注册申请 / 管理员审批 / 登录 / 多用户项目隔离）
-- 核算版本（手动保存、不可变快照、历史可查）
-- PDF + Excel 报告导出（沿用旧版报告内容）
-- 建材 / 运输 / 施工 XLSX 清单导入导出（沿用旧版格式）
-- Linux 云服务器部署与域名 HTTPS 访问（后续上云）
+- Word / PDF / Excel 报告导出（按 GB/T 51366-2019 报告模板生成）
+- 建材 / 运输 / 施工 / 回收四类 XLSX 清单导入导出（导出文件可原样再导入）
+- 项目级碳排因子配置与区域电网因子自动匹配
 
 ## 仓库结构
 
 ```
 CarbonLedger/
-├─ packages/shared/   # 领域类型 + 核算引擎（前后端共享，公式与旧版一致）
-├─ server/            # NestJS + TypeScript + Prisma 后端 API
-├─ web/               # Vue 3 + TypeScript + Vite 前端
-└─ docs/              # 架构与部署文档
+├─ packages/shared/    # 领域类型 + 核算引擎（前后端共享，公式与旧版一致）
+├─ server/             # NestJS + TypeScript + Prisma 后端 API
+├─ design-preview/     # Vue 3 + Vite 前端（当前交付界面）
+└─ docs/               # 架构与部署文档
 ```
 
 ## 本地开发
 
 ```bash
-npm install          # 根目录一次安装全部 workspace
-npm run build       # 按 shared → server → web 顺序构建
-npm run typecheck   # 三个 workspace 的 TypeScript 检查
-npm run dev:server  # 后端 http://localhost:3000
-npm run dev:web     # 前端 http://localhost:5173
-npm test            # 运行全部测试
-npm run check       # 发布前完整检查：类型、测试、构建与 bundle 预算
-npm run preview -w web -- --host 127.0.0.1  # 预览 web/dist（默认 4173 端口）
-npm run smoke:production  # HTTP + Chrome/CDP 浏览器挂载冒烟（需先构建并启动 preview）
+npm install                          # 根目录一次安装全部 workspace
+npm run build                        # 按 shared → server 顺序构建
+npm run typecheck                    # shared 与 server 的 TypeScript 检查
+npm run dev:server                   # 后端 http://127.0.0.1:3000
+npm test                             # 运行服务端测试
+npm run check                        # 发布前完整检查：类型、测试、构建
 ```
 
-`npm run smoke:production` 不新增 npm 依赖：它通过 Node 内置模块检查首页、客户页和设计预览页的 HTML/module 资源，并在本机已有 Chrome/Chromium 下用 CDP 确认 Vue 挂载。没有浏览器时可设置 `SMOKE_SKIP_CDP=1` 只运行 HTTP 检查；设置 `SMOKE_CHROME_PATH` 可指定浏览器。可选 `SMOKE_API_URL`（例如 `http://127.0.0.1:3000/api/`）会额外检查 `/health`，但不会自动启动 API 或数据库。
+### 启动演示环境
 
-GitHub Actions 的 `Quality` 工作流执行 `npm ci`、`npm run check`，安装 Chrome 并对构建后的 Vite preview 执行浏览器冒烟；它不声称验证数据库/API 集成。详见 `docs/ARCHITECTURE.md`。
+```bash
+# 1) 后端（指向演示库，含 6 个示例项目）
+cd server
+DATABASE_URL="file:./prisma/demo.db" JWT_SECRET="<任意密钥>" PORT=3100 node dist/main.js
+
+# 2) 前端（vite preview 需先构建）
+cd design-preview
+npm run build
+npx vite preview --port 4180 --host 127.0.0.1
+```
+
+浏览器打开 <http://127.0.0.1:4180/>，账号 `admin` / `admin`。
+
+前端把 `/api` 代理到 `CARBON_API_TARGET`，缺省为 `http://127.0.0.1:3100`；后端跑在别的端口时用环境变量覆盖。
+
+## 说明
+
+- 报告与 Excel 明细始终基于**当前数据**生成，不保存历史快照；同一报告编号重复导出会反映导出时的最新数据。
+- 四个阶段的清单导出文件包含页面上的计算列（排放量、总价等），这些列只作核对参考，导入时以原始字段重算。
+- 记录录入即生效，没有草稿/复核状态流转；复核责任体现在报告封面的编制人 / 审核人 / 批准人。

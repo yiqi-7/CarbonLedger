@@ -33,7 +33,7 @@ async function fetchText(url, expectedStatus = 200) {
 }
 
 async function checkHttpSurface() {
-  const pages = ['/', '/customer.html', '/design-preview.html']
+  const pages = ['/']
   const pageBodies = new Map()
   for (const page of pages) {
     const { response, body } = await fetchText(withPath(baseUrl, page))
