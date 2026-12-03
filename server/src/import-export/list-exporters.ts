@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs'
 import type {
   BuildMaterialRecord,
   ConstructionRecord,
+  RecyclingRecord,
   TransportRecord,
 } from '@carbonledger/shared'
 
@@ -25,7 +26,7 @@ function writeTable(
   sheet.getRow(1).font = { bold: true }
 }
 
-/** 建材清单导出（旧版：材料清单工作表，8 列） */
+/** 建材清单导出（材料清单工作表，9 列；含“单位”以便导出文件可原样再导入） */
 export async function buildBuildMaterialWorkbook(
   materials: BuildMaterialRecord[],
 ): Promise<Buffer> {
@@ -36,6 +37,7 @@ export async function buildBuildMaterialWorkbook(
       { header: '材料名称', key: 'materialName', width: 20 },
       { header: '类型', key: 'type', width: 14 },
       { header: '用量', key: 'quantity', width: 12 },
+      { header: '单位', key: 'unit', width: 10 },
       { header: '碳排因子', key: 'emissionFactor', width: 14 },
       { header: '市场价（元）', key: 'marketPrice', width: 14 },
       { header: '成交价（元）', key: 'unitPrice', width: 14 },
@@ -46,6 +48,7 @@ export async function buildBuildMaterialWorkbook(
       materialName: material.materialName,
       type: material.type,
       quantity: material.quantity,
+      unit: material.unit,
       emissionFactor: material.emissionFactor,
       marketPrice: material.marketPrice,
       unitPrice: material.unitPrice,
@@ -103,6 +106,33 @@ export async function buildConstructionWorkbook(records: ConstructionRecord[]): 
       energyPerShift: record.energyPerShift,
       emissionFactor: record.emissionFactor,
       shiftUnitPrice: record.shiftUnitPrice,
+    })),
+  )
+  return toBuffer(workbook)
+}
+
+/** 回收清单导出（回收记录清单工作表，7 列；可直接再导入） */
+export async function buildRecyclingWorkbook(records: RecyclingRecord[]): Promise<Buffer> {
+  const { workbook, sheet } = newWorkbookWithSheet('回收记录清单')
+  writeTable(
+    sheet,
+    [
+      { header: '回收材料', key: 'materialName', width: 20 },
+      { header: '材料类别', key: 'materialType', width: 14 },
+      { header: '回收量', key: 'recyclingQuantity', width: 12 },
+      { header: '单位', key: 'unit', width: 10 },
+      { header: '回收因子', key: 'recyclingFactor', width: 14 },
+      { header: '回收系数', key: 'recyclingCoefficient', width: 12 },
+      { header: '回收单价（元）', key: 'recyclingUnitPrice', width: 16 },
+    ],
+    records.map(record => ({
+      materialName: record.materialName,
+      materialType: record.materialType,
+      recyclingQuantity: record.recyclingQuantity,
+      unit: record.unit,
+      recyclingFactor: record.recyclingFactor,
+      recyclingCoefficient: record.recyclingCoefficient,
+      recyclingUnitPrice: record.recyclingUnitPrice,
     })),
   )
   return toBuffer(workbook)

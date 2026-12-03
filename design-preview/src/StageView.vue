@@ -515,8 +515,8 @@ async function saveInline() {
           <h2>{{ importTitles[stageIndex] }} · 分项导入清单</h2>
         </div>
         <div class="stage-import-actions">
-          <button v-if="stageIndex < 3" class="outline-btn" type="button" :disabled="busy" @click="exportList"><Download :size="15"/>导出清单</button>
-          <button v-if="stageIndex < 3" class="outline-btn" type="button" :disabled="busy" @click="pickImport"><Upload :size="15"/>导入清单</button>
+          <button class="outline-btn" type="button" :disabled="busy" @click="exportList"><Download :size="15"/>导出清单</button>
+          <button class="outline-btn" type="button" :disabled="busy" @click="pickImport"><Upload :size="15"/>导入清单</button>
         </div>
       </header>
       <p v-if="stageIndex === 3" class="stage-import-note">回收材料由建材清单中填写了回收因子的材料自动生成；非建材类回收仍可用「新增记录」补充。</p>

@@ -56,6 +56,16 @@ export class ImportExportController {
     return this.importExport.importConstructionRecords(projectId, user.userId, this.fileBytes(file))
   }
 
+  @Post('imports/recycling-records')
+  @UseInterceptors(FileInterceptor('file'))
+  importRecyclingRecords(
+    @CurrentUser() user: AuthUser,
+    @Param('projectId', ParseIntPipe) projectId: number,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.importExport.importRecyclingRecords(projectId, user.userId, this.fileBytes(file))
+  }
+
   @Get('exports/build-materials')
   async exportBuildMaterials(
     @CurrentUser() user: AuthUser,
@@ -84,6 +94,16 @@ export class ImportExportController {
   ) {
     const bytes = await this.importExport.exportConstructionRecords(projectId, user.userId)
     sendXlsx(response, '工程台班清单.xlsx', bytes)
+  }
+
+  @Get('exports/recycling-records')
+  async exportRecyclingRecords(
+    @CurrentUser() user: AuthUser,
+    @Param('projectId', ParseIntPipe) projectId: number,
+    @Res() response: Response,
+  ) {
+    const bytes = await this.importExport.exportRecyclingRecords(projectId, user.userId)
+    sendXlsx(response, '回收记录清单.xlsx', bytes)
   }
 
   private fileBytes(file?: Express.Multer.File): Buffer {

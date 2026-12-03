@@ -4,6 +4,7 @@ import type { RecyclingRecord } from '@carbonledger/shared'
 import { PrismaService } from '../prisma/prisma.service'
 import { RecordAccessService } from './record-access.service'
 import type { CreateRecyclingRecordDto, UpdateRecyclingRecordDto } from './records.dto'
+import type { ImportedRecyclingRecordInput, ImportedRecordsWriteResult } from './import-inputs'
 
 /**
  * 回收记录的数据库与领域操作。
@@ -55,6 +56,38 @@ export class RecyclingRecordService {
       },
     })
     return created as unknown as RecyclingRecord
+  }
+
+  /** 清单导入：一次性写入回收记录，金额与减碳量按服务端公式计算。 */
+  async importRecyclingRecords(
+    projectId: number,
+    userId: number,
+    records: ImportedRecyclingRecordInput[],
+  ): Promise<ImportedRecordsWriteResult> {
+    await this.access.assertOwner(projectId, userId)
+    let imported = 0
+    for (const record of records) {
+      await this.prisma.recyclingRecord.create({
+        data: {
+          projectId,
+          materialName: record.materialName,
+          materialType: record.materialType,
+          recyclingQuantity: record.recyclingQuantity,
+          unit: record.unit,
+          recyclingFactor: record.recyclingFactor,
+          recyclingCoefficient: record.recyclingCoefficient,
+          recyclingUnitPrice: record.recyclingUnitPrice,
+          sourceBuildMaterialId: null,
+          isCustomMaterial: true,
+          dataSource: '清单导入',
+          reviewStatus: 'DRAFT',
+          reductionAmount: recyclingReduction(record.recyclingQuantity, record.recyclingFactor, record.recyclingCoefficient),
+          residualValue: recyclingResidualValue(record.recyclingQuantity, record.recyclingUnitPrice),
+        },
+      })
+      imported += 1
+    }
+    return { imported, skippedRows: 0 }
   }
 
   async updateRecyclingRecord(

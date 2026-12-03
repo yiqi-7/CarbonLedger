@@ -23,12 +23,14 @@ import type {
 import type {
   ImportedBuildMaterialsInput,
   ImportedConstructionRecordsInput,
+  ImportedRecyclingRecordsInput,
   ImportedRecordsWriteResult,
   ImportedTransportRecordsInput,
 } from './import-inputs'
 export type {
   ImportedBuildMaterialsInput,
   ImportedConstructionRecordsInput,
+  ImportedRecyclingRecordsInput,
   ImportedRecordsWriteResult,
   ImportedTransportRecordsInput,
 } from './import-inputs'
@@ -102,6 +104,15 @@ export class RecordsService {
     input: ImportedConstructionRecordsInput,
   ): Promise<ImportedRecordsWriteResult> {
     return this.constructionRecords.importConstructionRecords(projectId, input)
+  }
+
+  /** 回收清单导入（带用户校验，写入显式回收记录）。 */
+  async importRecyclingRecords(
+    projectId: number,
+    userId: number,
+    input: ImportedRecyclingRecordsInput,
+  ): Promise<ImportedRecordsWriteResult> {
+    return this.recyclingRecords.importRecyclingRecords(projectId, userId, input.records)
   }
 
   // ==================== 运输 ====================

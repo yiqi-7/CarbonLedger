@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common'
 import ExcelJS from 'exceljs'
 import { BUILD_MATERIAL_DEFAULT_UNITS, MAX_IMPORT_FILE_SIZE } from '@carbonledger/shared'
-import type { TransportEnergyType, ConstructionEnergyType } from '@carbonledger/shared'
+import type { ConstructionEnergyType, RecyclingCategory, TransportEnergyType } from '@carbonledger/shared'
 
 /**
  * 旧版 XLSX 导入规则的等价实现（表头别名、单位换算、跳过行、错误提示保持一致）。
@@ -389,6 +389,97 @@ export function parseConstructionWorkbook(workbook: ExcelJS.Workbook): {
       energyPerShift,
       emissionFactor,
       shiftUnitPrice,
+    })
+  }
+  return { records, skippedRows }
+}
+
+// ==================== 回收导入 ====================
+
+export interface ImportedRecyclingRecord {
+  materialName: string
+  materialType: RecyclingCategory
+  recyclingQuantity: number
+  unit: string
+  recyclingFactor: number
+  recyclingCoefficient: number
+  recyclingUnitPrice: number
+}
+
+const RECYCLING_TYPES: readonly string[] = ['金属', '保温材料', '玻璃', '其他']
+
+/**
+ * 回收清单解析：与“导出清单”列一一对应，
+ * 导出文件可原样导入（回收材料 / 材料类别 / 回收量 / 单位 / 回收因子 / 回收系数 / 回收单价）。
+ */
+export function parseRecyclingWorkbook(workbook: ExcelJS.Workbook): {
+  records: ImportedRecyclingRecord[]
+  skippedRows: number
+} {
+  const located = locateSheet(workbook, ['回收记录清单', '回收碳排放量', '回收清单'])
+  if (!located) throw new BadRequestException('Excel文件中没有“回收记录清单”工作表')
+  const { rows } = located
+
+  const headerIndex = rows.findIndex(row => {
+    const headers = row.map(normalizeHeader)
+    return (
+      findExactOrPartial(headers, ['回收材料', '材料名称']) >= 0 &&
+      headers.some(header => header.includes('回收量'))
+    )
+  })
+  if (headerIndex < 0) {
+    throw new BadRequestException('回收记录清单工作表没有有效的回收记录表头')
+  }
+
+  const headers = rows[headerIndex].map(normalizeHeader)
+  const indexes = {
+    materialName: requiredColumn(headers, ['回收材料', '材料名称'], '回收材料'),
+    materialType: findExactOrPartial(headers, ['材料类别', '类别', '类型']),
+    recyclingQuantity: requiredColumn(headers, ['回收量', '回收数量'], '回收量'),
+    unit: findExactOrPartial(headers, ['单位']),
+    recyclingFactor: requiredColumn(headers, ['回收因子'], '回收因子'),
+    recyclingCoefficient: findExactOrPartial(headers, ['回收系数']),
+    recyclingUnitPrice: findExactOrPartial(headers, ['回收单价', '单价']),
+  }
+
+  const records: ImportedRecyclingRecord[] = []
+  let skippedRows = 0
+  for (let rowIndex = headerIndex + 1; rowIndex < rows.length; rowIndex += 1) {
+    const row = rows[rowIndex] ?? []
+    if (row.every(value => EMPTY(value))) continue
+    const valueFor = (field: keyof typeof indexes): string =>
+      indexes[field] < 0 ? '' : String(row[indexes[field]] ?? '').trim()
+
+    const materialName = valueFor('materialName')
+    const quantityText = valueFor('recyclingQuantity')
+    const factorText = valueFor('recyclingFactor')
+    if (![materialName, quantityText, factorText].every(Boolean)) {
+      skippedRows += 1
+      continue
+    }
+    const quantity = Number(quantityText)
+    const factor = Number(factorText)
+    const coefficientText = valueFor('recyclingCoefficient')
+    const unitPriceText = valueFor('recyclingUnitPrice')
+    const coefficient = coefficientText ? Number(coefficientText) : 0
+    const unitPrice = unitPriceText ? Number(unitPriceText) : 0
+    const typeText = valueFor('materialType')
+    if (
+      !Number.isFinite(quantity) || quantity <= 0 ||
+      !Number.isFinite(factor) || factor < 0 ||
+      !Number.isFinite(coefficient) || coefficient < 0 || coefficient > 1 ||
+      !Number.isFinite(unitPrice) || unitPrice < 0
+    ) {
+      throw new BadRequestException(`第 ${rowIndex + 1} 行回收量、回收因子、回收系数或回收单价无效`)
+    }
+    records.push({
+      materialName,
+      materialType: (RECYCLING_TYPES.includes(typeText) ? typeText : '其他') as RecyclingCategory,
+      recyclingQuantity: quantity,
+      unit: valueFor('unit') || 't',
+      recyclingFactor: factor,
+      recyclingCoefficient: coefficient,
+      recyclingUnitPrice: unitPrice,
     })
   }
   return { records, skippedRows }

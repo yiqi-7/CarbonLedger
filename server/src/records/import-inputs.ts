@@ -1,4 +1,4 @@
-import type { ConstructionEnergyType, TransportEnergyType } from '@carbonledger/shared'
+import type { ConstructionEnergyType, RecyclingCategory, TransportEnergyType } from '@carbonledger/shared'
 
 /**
  * Inputs for authorized import coordination.
@@ -36,6 +36,16 @@ export interface ImportedConstructionRecordInput {
   shiftUnitPrice: number
 }
 
+export interface ImportedRecyclingRecordInput {
+  materialName: string
+  materialType: RecyclingCategory
+  recyclingQuantity: number
+  unit: string
+  recyclingFactor: number
+  recyclingCoefficient: number
+  recyclingUnitPrice: number
+}
+
 export interface ImportedBuildMaterialsInput {
   materials: ImportedBuildMaterialInput[]
 }
@@ -47,6 +57,11 @@ export interface ImportedTransportRecordsInput {
 
 export interface ImportedConstructionRecordsInput {
   records: ImportedConstructionRecordInput[]
+  skippedRows: number
+}
+
+export interface ImportedRecyclingRecordsInput {
+  records: ImportedRecyclingRecordInput[]
   skippedRows: number
 }
 

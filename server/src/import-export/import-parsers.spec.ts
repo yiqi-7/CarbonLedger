@@ -3,14 +3,16 @@ import ExcelJS from 'exceljs'
 import {
   parseBuildMaterialWorkbook,
   parseConstructionWorkbook,
+  parseRecyclingWorkbook,
   parseTransportWorkbook,
 } from './import-parsers'
 import {
   buildBuildMaterialWorkbook,
   buildConstructionWorkbook,
+  buildRecyclingWorkbook,
   buildTransportWorkbook,
 } from './list-exporters'
-import type { BuildMaterialRecord, ConstructionRecord, TransportRecord } from '@carbonledger/shared'
+import type { BuildMaterialRecord, ConstructionRecord, RecyclingRecord, TransportRecord } from '@carbonledger/shared'
 
 describe('旧版 Excel 导入规则', () => {
   it('建材表：完整导入，必需字段缺失时整表报错', async () => {
@@ -111,15 +113,124 @@ describe('旧版 Excel 导出列', () => {
 
     expect(await readHeaders(build)).toMatchObject({
       name: '材料清单',
-      headers: ['材料名称', '类型', '用量', '碳排因子', '市场价（元）', '成交价（元）', '回收因子', '回收系数'],
+      headers: ['材料名称', '类型', '用量', '单位', '碳排因子', '市场价（元）', '成交价（元）', '回收因子', '回收系数'],
     })
     expect(await readHeaders(transport)).toMatchObject({
       name: '运输记录清单',
       headers: ['车辆名称', '运输货物', '运输量', '运距', '能源类型', '碳排放因子', '运输单价（元）'],
     })
+    const recycling = await buildRecyclingWorkbook([] as RecyclingRecord[])
     expect(await readHeaders(construction)).toMatchObject({
       name: '工程台班清单',
       headers: ['机械名称', '台班数', '能源类型', '单位台班能耗', '碳排放因子', '台班单价（元）'],
+    })
+    expect(await readHeaders(recycling)).toMatchObject({
+      name: '回收记录清单',
+      headers: ['回收材料', '材料类别', '回收量', '单位', '回收因子', '回收系数', '回收单价（元）'],
+    })
+  })
+})
+
+
+describe('清单导出 → 导入 往返一致（导出格式即导入格式）', () => {
+  const materials = [
+    {
+      id: 1, materialName: '通用陶瓷砖', type: '其他', quantity: 1529, unit: '㎡',
+      emissionFactor: 21, emissionAmount: 32.109, marketPrice: 700, unitPrice: 600,
+      totalPrice: 91.74, recyclingFactor: 400, recyclingCoefficient: 0.8,
+    },
+    {
+      id: 2, materialName: '水泥P52.5', type: '水泥及砂浆', quantity: 668, unit: 't',
+      emissionFactor: 471, emissionAmount: 314.628, marketPrice: null, unitPrice: 700,
+      totalPrice: 46.76, recyclingFactor: 0, recyclingCoefficient: 0,
+    },
+  ] as unknown as BuildMaterialRecord[]
+
+  it('建材：单位、类别、价格与回收参数原样保留', async () => {
+    const buffer = await buildBuildMaterialWorkbook(materials)
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(buffer as never)
+    const parsed = parseBuildMaterialWorkbook(workbook)
+    expect(parsed.sheetName).toBe('材料清单')
+    expect(parsed.materials).toHaveLength(2)
+    parsed.materials.forEach((material, index) => {
+      const source = materials[index]
+      expect(material).toMatchObject({
+        materialName: source.materialName,
+        type: source.type,
+        quantity: source.quantity,
+        unit: source.unit,
+        emissionFactor: source.emissionFactor,
+        unitPrice: source.unitPrice,
+        recyclingFactor: source.recyclingFactor,
+        recyclingCoefficient: source.recyclingCoefficient,
+      })
+    })
+    expect(parsed.materials[1].marketPrice).toBeNull()
+  })
+
+  it('运输：车辆、货物、运量与单价原样保留', async () => {
+    const records = [{
+      id: 1, vehicleName: '轻型汽油货车运输（载重 2t）', transportedMaterial: '通用陶瓷砖',
+      transportQuantity: 153, transportDistance: 40, energyType: '汽油',
+      emissionFactor: 0.334, emissionAmount: 2.044, transportUnitPrice: 0.8, transportTotalPrice: 0.0005,
+    }] as unknown as TransportRecord[]
+    const buffer = await buildTransportWorkbook(records)
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(buffer as never)
+    const parsed = parseTransportWorkbook(workbook)
+    expect(parsed.records).toHaveLength(1)
+    expect(parsed.records[0]).toMatchObject({
+      vehicleName: records[0].vehicleName,
+      transportedMaterial: records[0].transportedMaterial,
+      transportQuantity: 153,
+      transportDistance: 40,
+      energyType: '汽油',
+      emissionFactor: 0.334,
+      transportUnitPrice: 0.8,
+    })
+  })
+
+  it('回收：类别、数量、因子与单价原样保留', async () => {
+    const records = [{
+      id: 1, materialName: '铸造生铁', materialType: '金属', recyclingQuantity: 275, unit: 't',
+      recyclingFactor: 1240, recyclingCoefficient: 0.85, reductionAmount: 289.85,
+      recyclingUnitPrice: 2100, residualValue: 57.75, isCustomMaterial: true, sourceBuildMaterialId: null,
+    }] as unknown as RecyclingRecord[]
+    const buffer = await buildRecyclingWorkbook(records)
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(buffer as never)
+    const parsed = parseRecyclingWorkbook(workbook)
+    expect(parsed.records).toHaveLength(1)
+    expect(parsed.records[0]).toMatchObject({
+      materialName: '铸造生铁',
+      materialType: '金属',
+      recyclingQuantity: 275,
+      unit: 't',
+      recyclingFactor: 1240,
+      recyclingCoefficient: 0.85,
+      recyclingUnitPrice: 2100,
+    })
+  })
+
+  it('施工：机械、台班与能耗原样保留', async () => {
+    const records = [{
+      id: 1, machineryName: '涡浆式混凝土搅拌机 250L', shiftCount: 20, energyType: '电力',
+      energyPerShift: 34.1, energyUnit: 'kWh', totalEnergy: 682, emissionFactor: 0.581,
+      emissionAmount: 396.242, shiftUnitPrice: 2000, totalPrice: 4,
+    }] as unknown as ConstructionRecord[]
+    const buffer = await buildConstructionWorkbook(records)
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(buffer as never)
+    const parsed = parseConstructionWorkbook(workbook)
+    expect(parsed.records).toHaveLength(1)
+    expect(parsed.records[0]).toMatchObject({
+      machineryName: records[0].machineryName,
+      shiftCount: 20,
+      energyType: '电力',
+      energyPerShift: 34.1,
+      emissionFactor: 0.581,
+      shiftUnitPrice: 2000,
     })
   })
 })
