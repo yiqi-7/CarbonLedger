@@ -10,7 +10,7 @@ const props = defineProps({
   projectImage: { type: String, default: '' },
   refresh: { type: Function, default: null },
 })
-const emit = defineEmits(['navigate'])
+const emit = defineEmits(['navigate', 'pick-image', 'remove-image'])
 
 const DONUT_COLORS = ['#4D8FE9', '#69C4C7', '#63B36C', '#F19B43', '#B49AFF']
 const RECYCLE_COLORS = ['#4a90e2', '#69C4C7', '#63B36C', '#F19B43', '#B49AFF']
@@ -291,14 +291,24 @@ const summaryRows = computed(() => {
     <article class="sc-panel sc-center">
       <div class="sc-center-body">
         <img v-if="projectImage" :src="projectImage" alt="项目图片"/>
-        <div v-else class="sc-placeholder">
+        <div v-else class="sc-placeholder sc-placeholder-upload" role="button" tabindex="0" title="点击导入项目图片"
+             @click="emit('pick-image')" @keydown.enter.prevent="emit('pick-image')" @keydown.space.prevent="emit('pick-image')">
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 22 24 8l16 14v18a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2Z"/></svg>
           <b>{{ projectName }}</b>
-          <small>请在项目信息中导入项目图片</small>
-          <button type="button" @click="emit('navigate', '项目信息')">项目信息</button>
+          <small>点击此处导入项目图片，或在项目信息中上传</small>
+          <span class="sc-placeholder-actions">
+            <button type="button" class="sc-upload-btn" @click.stop="emit('pick-image')">导入图片</button>
+            <button type="button" @click.stop="emit('navigate', '项目信息')">项目信息</button>
+          </span>
         </div>
       </div>
-      <div class="sc-center-foot"><span class="sc-center-name">{{ projectName }}</span></div>
+      <div class="sc-center-foot">
+        <span class="sc-center-name">{{ projectName }}</span>
+        <span v-if="projectImage" class="sc-center-actions">
+          <button type="button" @click="emit('pick-image')">更换图片</button>
+          <button type="button" @click="emit('remove-image')">移除</button>
+        </span>
+      </div>
     </article>
 
     <article class="sc-panel">
