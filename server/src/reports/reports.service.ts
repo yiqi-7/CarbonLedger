@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service'
 import { ProjectsService } from '../projects/projects.service'
 import { AnalysisService } from '../analysis/analysis.service'
 import { AuditService } from '../audit/audit.service'
-import type { CalcVersionSnapshot } from '@carbonledger/shared'
+import type { ReportSnapshot } from '@carbonledger/shared'
 import { ExcelReportRenderer } from './excel-report.renderer'
 import { PdfReportRenderer } from './pdf-report.renderer'
 import { WordReportRenderer, type WordReportMetadata } from './word-report.renderer'
@@ -20,7 +20,7 @@ export class ReportsService {
     private readonly wordRenderer: WordReportRenderer,
   ) {}
 
-  async currentSnapshot(projectId: number, userId: number): Promise<CalcVersionSnapshot> {
+  async buildReportSnapshot(projectId: number, userId: number): Promise<ReportSnapshot> {
     const bundle = await this.analysis.buildBundle(projectId, userId)
     return {
       versionNumber: 0,
@@ -75,7 +75,7 @@ export class ReportsService {
 
   async exportCurrentWord(projectId: number, userId: number): Promise<Buffer> {
     const [snapshot, metadata] = await Promise.all([
-      this.currentSnapshot(projectId, userId),
+      this.buildReportSnapshot(projectId, userId),
       this.getMetadata(projectId, userId),
     ])
     const bytes = await this.wordRenderer.render(snapshot, metadata)
@@ -85,7 +85,7 @@ export class ReportsService {
 
   async exportCurrentExcel(projectId: number, userId: number): Promise<Buffer> {
     const [snapshot, metadata] = await Promise.all([
-      this.currentSnapshot(projectId, userId),
+      this.buildReportSnapshot(projectId, userId),
       this.getMetadata(projectId, userId),
     ])
     const bytes = await this.excelRenderer.render(snapshot, metadata)
@@ -95,7 +95,7 @@ export class ReportsService {
 
   async exportCurrentPdf(projectId: number, userId: number): Promise<Buffer> {
     const [snapshot, metadata] = await Promise.all([
-      this.currentSnapshot(projectId, userId),
+      this.buildReportSnapshot(projectId, userId),
       this.getMetadata(projectId, userId),
     ])
     const bytes = await this.pdfRenderer.render(snapshot, metadata)

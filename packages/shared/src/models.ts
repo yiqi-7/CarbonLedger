@@ -244,8 +244,8 @@ export interface CostAnalysis {
   }>
 }
 
-/** 核算版本快照内容 */
-export interface CalcVersionSnapshot {
+/** 报告快照内容：导出报告所需的一次性数据集合 */
+export interface ReportSnapshot {
   versionNumber: number
   name?: string
   changeNote?: string

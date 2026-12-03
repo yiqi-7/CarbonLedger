@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import ExcelJS from 'exceljs'
 import sharp from 'sharp'
-import type { CalcVersionSnapshot } from '@carbonledger/shared'
+import type { ReportSnapshot } from '@carbonledger/shared'
 import { ExcelReportRenderer } from './excel-report.renderer'
 import { PdfReportRenderer } from './pdf-report.renderer'
 import { WordReportRenderer } from './word-report.renderer'
@@ -19,7 +19,7 @@ function wordTables(document: string): string[][][] {
       [...row.matchAll(/<w:t xml:space="preserve">(.*?)<\/w:t>/g)].map(([, text]) => text)))
 }
 
-function snapshot(image: string | null = null): CalcVersionSnapshot {
+function snapshot(image: string | null = null): ReportSnapshot {
   return {
     versionNumber: 7,
     savedAt: '2025-01-02T03:04:05.000Z',

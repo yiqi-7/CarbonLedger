@@ -1,4 +1,4 @@
-import type { CalcVersionSnapshot } from '@carbonledger/shared'
+import type { ReportSnapshot } from '@carbonledger/shared'
 
 /** 报告签署元数据（封面、声明页与导出报告页共用）。 */
 export interface ReportMetadata {
@@ -99,7 +99,7 @@ export interface ReportData {
  * 数值口径与工作区一致：全部取服务端 summary，占比只在三个正值阶段之间计算，
  * 回收与再利用单独列示、不参与占比。
  */
-export function buildReportData(snapshot: CalcVersionSnapshot, metadata: ReportMetadata = {}): ReportData {
+export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetadata = {}): ReportData {
   const project = snapshot.project
   const summary = snapshot.summary
   const buildingArea = toFiniteNumber(project.buildingArea) ?? 0

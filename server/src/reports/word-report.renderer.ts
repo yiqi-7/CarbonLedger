@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import type { CalcVersionSnapshot } from '@carbonledger/shared'
+import type { ReportSnapshot } from '@carbonledger/shared'
 import AdmZip from 'adm-zip'
 import { buildReportData, type ReportMetadata } from './report-data'
 import { reportImagePng } from './report-image'
@@ -27,7 +27,7 @@ const WIDTHS = {
  */
 @Injectable()
 export class WordReportRenderer {
-  async render(snapshot: CalcVersionSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
+  async render(snapshot: ReportSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
     const data = buildReportData(snapshot, metadata)
     const blocks: string[] = []
 

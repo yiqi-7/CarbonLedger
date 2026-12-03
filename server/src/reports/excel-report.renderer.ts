@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs'
-import type { CalcVersionSnapshot } from '@carbonledger/shared'
+import type { ReportSnapshot } from '@carbonledger/shared'
 import { buildReportData, type ReportMetadata, type ReportTable } from './report-data'
 import { reportImagePng } from './report-image'
 
@@ -20,7 +20,7 @@ function thinBorder(): Partial<ExcelJS.Borders> {
  * 封面 → 项目概况 → 2.1~2.4 四个阶段 → 数据汇总，每个阶段一张工作表。
  */
 export class ExcelReportRenderer {
-  async render(snapshot: CalcVersionSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
+  async render(snapshot: ReportSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
     const data = buildReportData(snapshot, metadata)
     const workbook = new ExcelJS.Workbook()
     workbook.creator = '碳建智算平台'
@@ -48,7 +48,7 @@ export class ExcelReportRenderer {
   private async fillCover(
     workbook: ExcelJS.Workbook,
     sheet: ExcelJS.Worksheet,
-    snapshot: CalcVersionSnapshot,
+    snapshot: ReportSnapshot,
     data: ReturnType<typeof buildReportData>,
   ): Promise<void> {
     sheet.columns = [

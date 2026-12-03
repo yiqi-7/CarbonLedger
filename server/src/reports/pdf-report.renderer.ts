@@ -2,7 +2,7 @@ import PDFDocument from 'pdfkit'
 import { Logger } from '@nestjs/common'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import type { CalcVersionSnapshot } from '@carbonledger/shared'
+import type { ReportSnapshot } from '@carbonledger/shared'
 import { buildReportData, type ReportMetadata, type ReportTable } from './report-data'
 import { reportImagePng } from './report-image'
 
@@ -21,7 +21,7 @@ const COLOR_BAR_NEGATIVE = '#2F9B80'
 export class PdfReportRenderer {
   private readonly logger = new Logger(PdfReportRenderer.name)
 
-  async render(snapshot: CalcVersionSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
+  async render(snapshot: ReportSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
     const data = buildReportData(snapshot, metadata)
     const document = new PDFDocument({
       size: 'A4',
