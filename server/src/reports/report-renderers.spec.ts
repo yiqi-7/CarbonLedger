@@ -12,6 +12,13 @@ async function modelImage(): Promise<string> {
   return `data:image/png;base64,${bytes.toString('base64')}`
 }
 
+/** Word 表格转成纯文本矩阵（按行、按单元格），用于断言列对齐。 */
+function wordTables(document: string): string[][][] {
+  return [...document.matchAll(/<w:tbl>.*?<\/w:tbl>/g)].map(([table]) =>
+    [...table.matchAll(/<w:tr>(.*?)<\/w:tr>/g)].map(([, row]) =>
+      [...row.matchAll(/<w:t xml:space="preserve">(.*?)<\/w:t>/g)].map(([, text]) => text)))
+}
+
 function snapshot(image: string | null = null): CalcVersionSnapshot {
   return {
     versionNumber: 7,
@@ -184,25 +191,45 @@ describe('report renderer output contracts', () => {
     data.summary.emission.netEmission = 3.9
     const zip = new AdmZip(await new WordReportRenderer().render(data, wordMetadata))
     const document = zip.readAsText('word/document.xml')
-    const tables = [...document.matchAll(/<w:tbl>.*?<\/w:tbl>/g)].map(([table]) =>
-      [...table.matchAll(/<w:tr>(.*?)<\/w:tr>/g)].map(([, row]) =>
-        [...row.matchAll(/<w:t xml:space="preserve">(.*?)<\/w:t>/g)].map(([, text]) => text)))
+    const tables = wordTables(document)
     const construction = tables.find(rows => rows[0][0] === '机械名称')!
     expect(construction[0][6]).toBe('碳排放量（tCO₂e）')
-    expect(construction[1][6]).toBe('2.5')
-    expect(construction[2][6]).toBe('2.5')
+    expect(construction[1][6]).toBe('2.500')
+    expect(construction[2][6]).toBe('2.500')
     const lifecycle = tables.find(rows => rows[0][0] === '阶段')!
+    expect(lifecycle[0][1]).toBe('碳排放总量（tCO₂e）')
+    expect(lifecycle[0][2]).toBe('单位面积排放（kgCO₂e/㎡）')
     expect(lifecycle[0][3]).toBe('成本（万元）')
     expect(lifecycle[0][4]).toBe('单位碳排放成本（元/tCO₂e）')
-    expect(lifecycle.slice(1).map(row => row[3])).toEqual(['5', '2', '3', '-1', '9'])
-    expect(lifecycle.slice(1).map(row => row[4])).toEqual(['40000', '80000', '12000', '', String(90000 / 3.9)])
+    expect(lifecycle.slice(1).map(row => row[1])).toEqual(['1.250', '0.250', '2.500', '-0.100', '3.900'])
+    expect(lifecycle.slice(1).map(row => row[2])).toEqual(['12.50', '2.50', '25.00', '-1.00', '39.00'])
+    expect(lifecycle.slice(1).map(row => row[3])).toEqual(['5.00', '2.00', '3.00', '-1.00', '9.00'])
+    expect(lifecycle.slice(1).map(row => row[4])).toEqual(['40000', '80000', '12000', '—', '23077'])
+    // 占比分母为正排放/正成本之和，回收阶段保留负占比，汇总行显示 100.0
+    expect(lifecycle.slice(1).map(row => row[5])).toEqual(['31.3', '6.3', '62.5', '-2.5', '100.0'])
+    expect(lifecycle.slice(1).map(row => row[6])).toEqual(['50.0', '20.0', '30.0', '-10.0', '100.0'])
+    const build = tables.find(rows => rows[0][0] === '材料名称')!
+    expect(build.at(-1)!.slice(0, 1)).toEqual(['汇总'])
+    expect(build.at(-1)![4]).toBe('1.250')
+    expect(build.at(-1)![7]).toBe('5.00')
+    const transport = tables.find(rows => rows[0][0] === '车辆')!
+    expect(transport.at(-1)!.slice(0, 3)).toEqual(['汇总', '', '1'])
+    expect(transport.at(-1)![6]).toBe('0.250')
+    expect(transport.at(-1)![8]).toBe('20000.00')
+    expect(construction.at(-1)!.slice(0, 2)).toEqual(['汇总', '2'])
+    expect(construction.at(-1)![6]).toBe('2.500')
+    expect(construction.at(-1)![8]).toBe('3.00')
+    const recycling = tables.find(rows => rows[0][0] === '回收材料')!
+    expect(recycling.at(-1)!.slice(0, 3)).toEqual(['汇总', '', '0'])
+    expect(recycling.at(-1)![5]).toBe('0.100')
+    expect(recycling.at(-1)![7]).toBe('1.00')
     const costChart = zip.readAsText('word/charts/chart2.xml')
     expect(costChart).toContain('成本分析图（万元）')
     expect([...costChart.matchAll(/<c:pt idx="\d+"><c:v>(-?[\d.]+)<\/c:v><\/c:pt>/g)].map(([, value]) => value)).toEqual(['5', '2', '3', '-1'])
     expect(document).not.toContain('碳排放量（kgCO₂e）')
   })
 
-  it.each([0, -2])('leaves Word cost per tonne empty for non-positive emissions (%s)', async emission => {
+  it.each([0, -2])('shows a dash for Word cost per tonne on non-positive emissions (%s)', async emission => {
     const data = snapshot()
     data.summary.build.totalEmission = emission
     data.summary.build.totalMaterialCost = 5
@@ -213,10 +240,93 @@ describe('report renderer output contracts', () => {
       .map(([value]) => value).find(value => value.includes('单位碳排放成本（元/tCO₂e）'))!
     const rows = [...table.matchAll(/<w:tr>(.*?)<\/w:tr>/g)].map(([, row]) =>
       [...row.matchAll(/<w:t xml:space="preserve">(.*?)<\/w:t>/g)].map(([, value]) => value))
-    expect(rows[1][4]).toBe('')
+    expect(rows[1][4]).toBe('—')
     expect(rows[2][4]).toBe('0') // Positive emissions with zero cost still have a valid zero ratio.
-    expect(rows.at(-1)![4]).toBe('')
+    expect(rows.at(-1)![4]).toBe('—')
     expect(table).not.toMatch(/NaN|Infinity/)
+  })
+
+  it('formats Word numbers with fixed decimals, no float tails and no exponent notation', async () => {
+    const data = snapshot()
+    data.project.buildingArea = 86400
+    data.buildMaterials = [{
+      id: 1, materialName: '铸造生铁', type: '金属', quantity: 324, unit: 't', emissionFactor: 1240,
+      marketPrice: null, unitPrice: 900, recyclingFactor: 0, recyclingCoefficient: 0,
+      isCustomMaterial: false, emissionAmount: 401.76, totalPrice: 29.16, isParticipatingInRecyclingCalculation: false,
+    }]
+    data.transportRecords = [{
+      id: 1, vehicleName: '轻型汽油货车运输（载重 2t）', transportedMaterial: '通用陶瓷砖', transportQuantity: 153,
+      transportDistance: 40, energyType: '汽油', emissionFactor: 0.334, emissionAmount: 2.04408,
+      transportUnitPrice: 0.8, transportTotalPrice: 0.0024, isCustomMaterial: true,
+    }]
+    data.constructionRecords = [{
+      id: 1, machineryName: '自卸汽车 15t', shiftCount: 32, energyType: '柴油', energyPerShift: 52.93,
+      energyUnit: 'kg', totalEnergy: 1693.76, emissionFactor: 2.632, emissionAmount: 4457.976319999999,
+      shiftUnitPrice: 1120, totalPrice: 3.584, isCustomMaterial: true,
+    }]
+    data.recyclingRecords = [{
+      id: 1, materialName: '钢绞板', materialType: '金属', recyclingQuantity: 65.4, unit: 't',
+      recyclingFactor: 478, recyclingCoefficient: 0.8, recyclingUnitPrice: 2600,
+      sourceBuildMaterialId: null, isCustomMaterial: true, reductionAmount: 25.00896000000001,
+      residualValue: 17.004,
+    }]
+    data.summary.build.totalEmission = 788.102
+    data.summary.build.totalMaterialCost = 198.76
+    data.summary.transport.totalEmission = 15.50356
+    data.summary.construction.totalEmission = 10233.90032
+    data.summary.recycling.totalReduction = 314.85896
+    data.summary.recycling.estimatedResidualValue = 74.754
+    data.summary.emission.netEmission = 498.9805003199999
+    const zip = new AdmZip(await new WordReportRenderer().render(data, wordMetadata))
+    const document = zip.readAsText('word/document.xml')
+    const runs = [...document.matchAll(/<w:t xml:space="preserve">(.*?)<\/w:t>/g)].map(([, value]) => value)
+    const tables = wordTables(document)
+
+    expect(runs.filter(run => /NaN|Infinity|undefined|[eE][+-]\d/.test(run))).toEqual([])
+    expect(runs.filter(run => /\d\.\d{4,}/.test(run))).toEqual([]) // 单元格内任何数字最多 3 位小数
+
+    const build = tables.find(rows => rows[0][0] === '材料名称')!
+    expect(build[1].slice(2)).toEqual(['324 t', '1240.000', '401.760', '—', '900.00', '29.16', '0.000', '0.000'])
+    const transport = tables.find(rows => rows[0][0] === '车辆')!
+    expect(transport[1].slice(5)).toEqual(['0.334', '2.044', '0.80', '24.00'])
+    const construction = tables.find(rows => rows[0][0] === '机械名称')!
+    expect(construction[1].slice(3)).toEqual(['52.93 kg', '1693.76 kg', '2.632', '4.458', '1120.00', '3.58'])
+    const recycling = tables.find(rows => rows[0][0] === '回收材料')!
+    expect(recycling[1].slice(2)).toEqual(['65.4 t', '478.000', '0.800', '25.009', '2600.00', '17.00'])
+    const lifecycle = tables.find(rows => rows[0][0] === '阶段')!
+    expect(lifecycle.slice(1).map(row => row[1])).toEqual(['788.102', '15.504', '10.234', '-314.859', '498.981'])
+    expect(lifecycle[1][2]).toBe('9.12') // 788.102 t ÷ 86400 ㎡ × 1000 = 9.1215… kgCO₂e/㎡
+    expect(lifecycle[1][4]).toBe('2522') // 198.76 万元 × 10000 ÷ 788.102 t = 2522.0085…
+    expect(lifecycle.at(-1)!.slice(1, 6)).toEqual(['498.981', '5.78', '127.59', '2557', '100.0'])
+    // 分母分别为正排放 813.839…、正成本 202.3464（198.76+0.0024+3.584），回收行显示负占比
+    expect(lifecycle.slice(1).map(row => row[5])).toEqual(['96.8', '1.9', '1.3', '-38.7', '100.0'])
+    expect(lifecycle.slice(1).map(row => row[6])).toEqual(['98.2', '0.0', '1.8', '-36.9', '100.0'])
+    expect(document).toContain('建材生产: 788.102 tCO₂e (96.8%)')
+    expect(document).toContain('建材生产: 198.76 万元')
+    expect(document).not.toContain('碳排放量（kgCO₂e）')
+  })
+
+  it('falls back for area splits and fills the engineering site and issuing organization', async () => {
+    const data = snapshot()
+    data.project.aboveGroundArea = null
+    data.project.belowGroundArea = null
+    data.project.buildingArea = 1234.5
+    const withTotal = new AdmZip(await new WordReportRenderer().render(data, { ...wordMetadata, compilingOrganization: '某某咨询有限公司' }))
+    const overview = wordTables(withTotal.readAsText('word/document.xml')).find(rows => rows[0][0] === '字段')!
+    expect(overview.find(row => row[0] === '地上/地下建筑面积（m²）')?.[1]).toBe('总建筑面积 1234.5 m²（未填写地上/地下分区）')
+    expect(withTotal.readAsText('word/document.xml')).toContain('工程地点：测试省 测试市 测试路 1 号')
+    expect(withTotal.readAsText('word/document.xml')).toContain('报告签发单位：某某咨询有限公司')
+
+    data.project.buildingArea = 0
+    data.project.province = ''
+    data.project.cityDistrict = ''
+    data.project.address = ''
+    const zip = new AdmZip(await new WordReportRenderer().render(data, { ...wordMetadata, compilingOrganization: '' }))
+    const document = zip.readAsText('word/document.xml')
+    const missing = wordTables(document).find(rows => rows[0][0] === '字段')!
+    expect(missing.find(row => row[0] === '地上/地下建筑面积（m²）')?.[1]).toBe('未填写')
+    expect(document).toContain('工程地点：【填写】')
+    expect(document).toContain('报告签发单位：【填写】')
   })
 
   it('renders Excel without a broken image and marks the unavailable image in the overview', async () => {

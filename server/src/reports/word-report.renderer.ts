@@ -4,6 +4,47 @@ import type { CalcVersionSnapshot } from '@carbonledger/shared'
 import AdmZip from 'adm-zip'
 import { reportImagePng } from './report-image'
 
+/** 报告统一占位符：空值、非数字、越界值一律显示为“—”。 */
+const DASH = '—'
+
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  return null
+}
+
+/**
+ * 报告统一的数字格式化：固定小数位并四舍五入，消除二进制浮点长尾（如 23.999999999999996）、
+ * NaN/Infinity/undefined 与科学计数法；空值回退为 fallback（默认“—”），负零归一为“0”。
+ */
+function formatNumber(value: unknown, digits: number, fallback: string = DASH): string {
+  const numeric = toFiniteNumber(value)
+  if (numeric === null || Math.abs(numeric) >= 1e21) return fallback
+  const text = numeric.toFixed(digits)
+  return /^-0(?:\.0+)?$/.test(text) ? text.slice(1) : text
+}
+
+/** 排放量 / 减碳量：3 位小数 */
+const emissionText = (value: unknown) => formatNumber(value, 3)
+/** 排放因子 / 回收因子 / 回收系数：3 位小数 */
+const factorText = (value: unknown) => formatNumber(value, 3)
+/** 成本（万元）：2 位小数 */
+const wanYuanText = (value: unknown) => formatNumber(value, 2)
+/** 金额（元）：2 位小数（运输总价四舍五入消除浮点误差） */
+const yuanText = (value: unknown) => formatNumber(value, 2)
+/** 占比（%）：1 位小数 */
+const percentText = (value: unknown) => formatNumber(value, 1)
+/** 单位面积排放（kgCO₂e/㎡）：2 位小数 */
+const unitAreaText = (value: unknown) => formatNumber(value, 2)
+/** 单位碳排放成本（元/tCO₂e）：0 位小数 */
+const unitCostText = (value: unknown) => formatNumber(value, 0)
+/** 用量 / 运距 / 台班数等数量：最多 3 位小数并去掉无意义的尾零 */
+const quantityText = (value: unknown) =>
+  formatNumber(value, 3).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
+
 export interface WordReportMetadata {
   reportNumber: string
   compilingOrganization: string
@@ -23,8 +64,19 @@ export class WordReportRenderer {
     const workbook = new ExcelJS.Workbook()
     const sheet = workbook.addWorksheet('内容')
     sheet.columns = [{ width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 18 }]
+    const project = snapshot.project
+    const summary = snapshot.summary
+    const projectAddress = [project.province, project.cityDistrict, project.address]
+      .map(part => (part ?? '').trim())
+      .filter(Boolean)
+      .join(' ')
+    const buildingArea = toFiniteNumber(project.buildingArea) ?? 0
+    const transportQuantity = snapshot.transportRecords.reduce((sum, item) => sum + item.transportQuantity, 0)
+    const transportCost = snapshot.transportRecords.reduce((sum, item) => sum + item.transportTotalPrice, 0)
+    const constructionCost = snapshot.constructionRecords.reduce((sum, item) => sum + item.totalPrice, 0)
+    const gridFactor = toFiniteNumber(project.gridEmissionFactor)
     sheet.addRow(['建筑碳排放及成本计算分析报告'])
-    sheet.addRow([`报告编号：${metadata.reportNumber || `GB/T51366-2019-${snapshot.project.projectName}`}`])
+    sheet.addRow([`报告编号：${metadata.reportNumber || `GB/T51366-2019-${project.projectName}`}`])
     sheet.addRow([`编制单位：${metadata.compilingOrganization || '【填写】'}`])
     sheet.addRow([`委托单位：${metadata.commissioningOrganization || '【填写】'}`])
     sheet.addRow([`核算基准期：${metadata.baselineStart || '【填写】'} — ${metadata.baselineEnd || '【填写】'}`])
@@ -35,59 +87,114 @@ export class WordReportRenderer {
     sheet.addRow(['活动数据来源于项目原始记录与资料凭证，报告数据、参数、假设、排除项已如实披露，数据来源可追溯。'])
     sheet.addRow(['围绕建材生产、建材运输、建筑建造、回收与再利用四个阶段，形成“计算—分析—比选—优化—评价”的管理闭环。'])
     sheet.addRow([`编制人：${metadata.compiler || '【填写】'}`, `审核人：${metadata.reviewer || '【填写】'}`, `批准人：${metadata.approver || '【填写】'}`])
-    sheet.addRow(['项目现场踏勘日期：【填写】', '工程地点：【填写】', '报告签发单位：【填写】'])
+    sheet.addRow(['项目现场踏勘日期：【填写】', `工程地点：${projectAddress || '【填写】'}`, `报告签发单位：${metadata.compilingOrganization || '【填写】'}`])
     this.addSection(sheet, '1. 项目概况')
     this.addTable(sheet, ['字段', '内容'], [
-      ['项目名称', snapshot.project.projectName],
-      ['项目地址', [snapshot.project.province, snapshot.project.cityDistrict, snapshot.project.address].filter(Boolean).join(' ')],
-      ['建筑类型/功能', snapshot.project.buildingType],
-      ['地上/地下建筑面积（m²）', `${snapshot.project.aboveGroundArea ?? ''} / ${snapshot.project.belowGroundArea ?? ''}`],
-      ['结构形式', snapshot.project.structureType],
-      ['设计使用年限（年）', snapshot.project.designLife],
-      ['核算期（年）', snapshot.project.accountingPeriod || `${snapshot.project.startDate}—${snapshot.project.plannedCompletionDate}`],
-      ['主要能源系统', snapshot.project.primaryEnergySystems || ''],
-      ['电网排放因子及年份', `${snapshot.project.gridEmissionFactor ?? ''}${snapshot.project.gridEmissionFactorYear ? `（${snapshot.project.gridEmissionFactorYear} 年）` : ''}`],
+      ['项目名称', project.projectName],
+      ['项目地址', projectAddress],
+      ['建筑类型/功能', project.buildingType],
+      ['地上/地下建筑面积（m²）', this.areaSplit(project)],
+      ['结构形式', project.structureType],
+      ['设计使用年限（年）', project.designLife],
+      ['核算期（年）', project.accountingPeriod || `${project.startDate}—${project.plannedCompletionDate}`],
+      ['主要能源系统', project.primaryEnergySystems || ''],
+      ['电网排放因子及年份', `${gridFactor === null ? DASH : factorText(gridFactor)}${project.gridEmissionFactorYear ? `（${project.gridEmissionFactorYear} 年）` : ''}`],
     ])
     this.addSection(sheet, '2. 建筑碳排放与成本计算')
     this.addTable(sheet, ['材料名称', '类型', '用量', '碳排放因子', '碳排放量（tCO₂e）', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数'], [
-      ...snapshot.buildMaterials.map(item => [item.materialName, item.type, `${item.quantity} ${item.unit}`, item.emissionFactor, item.emissionAmount, item.marketPrice ?? '', item.unitPrice, item.totalPrice, item.recyclingFactor, item.recyclingCoefficient]),
-      ['汇总', '', '', '', snapshot.summary.build.totalEmission, '', '', snapshot.summary.build.totalMaterialCost, '', ''],
+      ...snapshot.buildMaterials.map(item => [
+        item.materialName,
+        item.type,
+        `${quantityText(item.quantity)} ${item.unit}`,
+        factorText(item.emissionFactor),
+        emissionText(item.emissionAmount),
+        yuanText(item.marketPrice),
+        yuanText(item.unitPrice),
+        wanYuanText(item.totalPrice),
+        factorText(item.recyclingFactor),
+        factorText(item.recyclingCoefficient),
+      ]),
+      ['汇总', '', '', '', emissionText(summary.build.totalEmission), '', '', wanYuanText(summary.build.totalMaterialCost), '', ''],
     ])
     this.addTable(sheet, ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子（kgCO₂e/t·km）', '碳排放量（tCO₂e）', '运输单价（元）', '运输总价（元）'], [
-      ...snapshot.transportRecords.map(item => [item.vehicleName, item.transportedMaterial, item.transportQuantity, item.transportDistance, item.energyType, item.emissionFactor, item.emissionAmount, item.transportUnitPrice, item.transportTotalPrice * 10000]),
-      ['汇总', '', snapshot.transportRecords.reduce((sum, x) => sum + x.transportQuantity, 0), '', '', '', snapshot.summary.transport.totalEmission, '', snapshot.transportRecords.reduce((sum, x) => sum + x.transportTotalPrice, 0) * 10000],
+      ...snapshot.transportRecords.map(item => [
+        item.vehicleName,
+        item.transportedMaterial,
+        quantityText(item.transportQuantity),
+        quantityText(item.transportDistance),
+        item.energyType,
+        factorText(item.emissionFactor),
+        emissionText(item.emissionAmount),
+        yuanText(item.transportUnitPrice),
+        yuanText(item.transportTotalPrice * 10000),
+      ]),
+      ['汇总', '', quantityText(transportQuantity), '', '', '', emissionText(summary.transport.totalEmission), '', yuanText(transportCost * 10000)],
     ])
     this.addTable(sheet, ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源总耗', '碳排放因子', '碳排放量（tCO₂e）', '台班单价（元）', '台班总价（万元）'], [
-      ...snapshot.constructionRecords.map(item => [item.machineryName, item.shiftCount, item.energyType, `${item.energyPerShift} ${item.energyUnit}`, `${item.totalEnergy} ${item.energyUnit}`, item.emissionFactor, item.emissionAmount / 1000, item.shiftUnitPrice, item.totalPrice]),
-      ['汇总', snapshot.summary.construction.totalShiftCount, '', '', '', '', snapshot.summary.construction.totalEmission / 1000, '', snapshot.constructionRecords.reduce((sum, x) => sum + x.totalPrice, 0)],
+      ...snapshot.constructionRecords.map(item => [
+        item.machineryName,
+        quantityText(item.shiftCount),
+        item.energyType,
+        `${quantityText(item.energyPerShift)} ${item.energyUnit}`,
+        `${quantityText(item.totalEnergy)} ${item.energyUnit}`,
+        factorText(item.emissionFactor),
+        emissionText(item.emissionAmount / 1000),
+        yuanText(item.shiftUnitPrice),
+        wanYuanText(item.totalPrice),
+      ]),
+      ['汇总', quantityText(summary.construction.totalShiftCount), '', '', '', '', emissionText(summary.construction.totalEmission / 1000), '', wanYuanText(constructionCost)],
     ])
     this.addTable(sheet, ['回收材料', '材料类别', '回收量', '回收因子', '回收系数', '回收减碳量（tCO₂e）', '回收单价（元）', '回收残值（万元）'], [
-      ...snapshot.recyclingRecords.map(item => [item.materialName, item.materialType, `${item.recyclingQuantity} ${item.unit}`, item.recyclingFactor, item.recyclingCoefficient, item.reductionAmount, item.recyclingUnitPrice, item.residualValue]),
-      ['汇总', '', snapshot.summary.recycling.totalRecyclingQuantity, '', '', snapshot.summary.recycling.totalReduction, '', snapshot.summary.recycling.estimatedResidualValue],
+      ...snapshot.recyclingRecords.map(item => [
+        item.materialName,
+        item.materialType,
+        `${quantityText(item.recyclingQuantity)} ${item.unit}`,
+        factorText(item.recyclingFactor),
+        factorText(item.recyclingCoefficient),
+        emissionText(item.reductionAmount),
+        yuanText(item.recyclingUnitPrice),
+        wanYuanText(item.residualValue),
+      ]),
+      ['汇总', '', quantityText(summary.recycling.totalRecyclingQuantity), '', '', emissionText(summary.recycling.totalReduction), '', wanYuanText(summary.recycling.estimatedResidualValue)],
     ])
     this.addSection(sheet, '3. 数据汇总')
     const stages = [
-      { name: '建材生产', emission: snapshot.summary.build.totalEmission },
-      { name: '建材运输', emission: snapshot.summary.transport.totalEmission },
-      { name: '建筑建造', emission: snapshot.summary.construction.totalEmission / 1000 },
+      { name: '建材生产', emission: summary.build.totalEmission },
+      { name: '建材运输', emission: summary.transport.totalEmission },
+      { name: '建筑建造', emission: summary.construction.totalEmission / 1000 },
     ]
     const lifecycleCosts = [
-      snapshot.summary.build.totalMaterialCost,
-      snapshot.transportRecords.reduce((sum, item) => sum + item.transportTotalPrice, 0),
-      snapshot.constructionRecords.reduce((sum, item) => sum + item.totalPrice, 0),
-      -snapshot.summary.recycling.estimatedResidualValue,
+      summary.build.totalMaterialCost,
+      transportCost,
+      constructionCost,
+      -summary.recycling.estimatedResidualValue,
     ]
     const grossEmission = stages.reduce((sum, stage) => sum + Math.max(0, stage.emission), 0)
+    const positiveCost = lifecycleCosts.reduce((sum, value) => sum + Math.max(0, value), 0)
     const totalCost = lifecycleCosts.reduce((sum, value) => sum + value, 0)
-    const lifecycle = [...stages, { name: '回收与再利用', emission: -snapshot.summary.recycling.totalReduction }]
-    this.addTable(sheet, ['阶段', '碳排放总量（tCO₂e）', '单位面积排放（tCO₂e/㎡）', '成本（万元）', '单位碳排放成本（元/tCO₂e）', '碳排放占比（%）', '成本占比（%）'], [
-      ...lifecycle.map((stage, index) => [stage.name, stage.emission, snapshot.project.buildingArea ? stage.emission / snapshot.project.buildingArea : 0, lifecycleCosts[index], stage.emission > 0 ? lifecycleCosts[index] * 10000 / stage.emission : '', grossEmission ? Math.max(0, stage.emission) / grossEmission * 100 : 0, totalCost ? lifecycleCosts[index] / totalCost * 100 : 0]),
-      ['汇总', snapshot.summary.emission.netEmission, snapshot.project.buildingArea ? snapshot.summary.emission.netEmission / snapshot.project.buildingArea : 0, totalCost, snapshot.summary.emission.netEmission > 0 ? totalCost * 10000 / snapshot.summary.emission.netEmission : '', '-', '-'],
+    const netEmission = summary.emission.netEmission
+    const lifecycle = [...stages, { name: '回收与再利用', emission: -summary.recycling.totalReduction }]
+    const unitAreaEmission = (emission: number) => buildingArea > 0 ? unitAreaText(emission * 1000 / buildingArea) : DASH
+    const costPerEmission = (emission: number, cost: number) => emission > 0 ? unitCostText(cost * 10000 / emission) : DASH
+    // 占比以“正值阶段之和”为分母，回收阶段保留负占比（与其排放/成本符号一致）。
+    const emissionShare = (emission: number) => grossEmission > 0 ? percentText(emission / grossEmission * 100) : DASH
+    const costShare = (cost: number) => positiveCost > 0 ? percentText(cost / positiveCost * 100) : DASH
+    this.addTable(sheet, ['阶段', '碳排放总量（tCO₂e）', '单位面积排放（kgCO₂e/㎡）', '成本（万元）', '单位碳排放成本（元/tCO₂e）', '碳排放占比（%）', '成本占比（%）'], [
+      ...lifecycle.map((stage, index) => [
+        stage.name,
+        emissionText(stage.emission),
+        unitAreaEmission(stage.emission),
+        wanYuanText(lifecycleCosts[index]),
+        costPerEmission(stage.emission, lifecycleCosts[index]),
+        emissionShare(stage.emission),
+        costShare(lifecycleCosts[index]),
+      ]),
+      ['汇总', emissionText(netEmission), unitAreaEmission(netEmission), wanYuanText(totalCost), costPerEmission(netEmission, totalCost), grossEmission > 0 ? percentText(100) : DASH, positiveCost > 0 ? percentText(100) : DASH],
     ])
     sheet.addRow([])
     this.addSection(sheet, '4. 分析与优化建议')
-    sheet.addRow(['碳排放构成', ...lifecycle.map(stage => `${stage.name}: ${stage.emission} tCO₂e (${grossEmission ? (stage.emission / grossEmission * 100).toFixed(2) : '0.00'}%)`)])
-    sheet.addRow(['成本构成', ...lifecycleCosts.map((value, index) => `${lifecycle[index]?.name ?? '阶段'}: ${value} 万元`)])
+    sheet.addRow(['碳排放构成', ...lifecycle.map(stage => `${stage.name}: ${emissionText(stage.emission)} tCO₂e (${grossEmission > 0 ? `${emissionShare(stage.emission)}%` : DASH})`)])
+    sheet.addRow(['成本构成', ...lifecycleCosts.map((value, index) => `${lifecycle[index]?.name ?? '阶段'}: ${wanYuanText(value)} 万元`)])
     sheet.addRow(['优化建议', '优先核查排放占比高的建材与运输方式；结合替代材料、运输距离、施工机械能效及回收方案进行情景比选。'])
 
     const tables = sheet.getSheetValues().slice(1) as unknown[][]
@@ -96,6 +203,19 @@ export class WordReportRenderer {
       { title: '碳排放分析图（tCO₂e）', labels: lifecycle.map(stage => stage.name), values: lifecycle.map(stage => stage.emission) },
       { title: '成本分析图（万元）', labels: lifecycle.map(stage => stage.name), values: lifecycleCosts },
     ], coverImage)
+  }
+
+  /** 地上/地下面积缺失时回退到总建筑面积，完全缺失时显示“未填写”，避免出现“ / ”。 */
+  private areaSplit(project: CalcVersionSnapshot['project']): string {
+    const above = toFiniteNumber(project.aboveGroundArea)
+    const below = toFiniteNumber(project.belowGroundArea)
+    if (above !== null && below !== null) return `${quantityText(above)} / ${quantityText(below)}`
+    if (above !== null || below !== null) {
+      return `${above === null ? '未填写' : quantityText(above)} / ${below === null ? '未填写' : quantityText(below)}`
+    }
+    const total = toFiniteNumber(project.buildingArea)
+    if (total !== null && total > 0) return `总建筑面积 ${quantityText(total)} m²（未填写地上/地下分区）`
+    return '未填写'
   }
 
   private addSection(sheet: ExcelJS.Worksheet, title: string) {
