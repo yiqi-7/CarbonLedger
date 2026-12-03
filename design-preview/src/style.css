@@ -1,4 +1,4 @@
-/* Carbon ledger isolated preview — complete stylesheet.
+/* Carbon ledger isolated preview 鈥?complete stylesheet.
    Six cards occupy a three-column / two-row dashboard. The project image
    card spans both rows; its reserved lower area houses the overview card. */
 /* Carbon Sans subset is generated for current preview source. Missing/user-entered glyphs fall back to platform CJK fonts. */@font-face {
@@ -83,7 +83,7 @@ i, em { font-style: normal; }
 .online-dot { width: 6px; height: 6px; border-radius: 50%; background: #63dfb0; }
 .main-area { flex: 1; min-width: 0; background: #f3f6fa; }
 .topbar { height: 76px; padding: 0 32px; display: flex; justify-content: space-between; align-items: center; background: #fff; border-bottom: 1px solid var(--border); font-size: 14px; position: relative; }
-/* 顶栏当前时间：居中、等宽数字，颜色与顶栏辅助文字一致 */
+/* 椤舵爮褰撳墠鏃堕棿锛氬眳涓€佺瓑瀹芥暟瀛楋紝棰滆壊涓庨《鏍忚緟鍔╂枃瀛椾竴鑷?*/
 .top-clock {
   position: absolute; left: 50%; transform: translateX(-50%);
   font-size: 18px; font-weight: 600; letter-spacing: .6px;
@@ -271,7 +271,7 @@ tbody tr:hover { background: #fafcfe; }
 .stage-summary .summary-desc { font-size: 18px; font-weight: 600; }
 .stage-summary span { font-size: 14px; color: #7e90a5; line-height: 1.7; }
 .stage-summary .stage-badge { color: #36816b; background: #e7f5ee; border: 1px solid #cde9dc; border-radius: 7px; padding: 8px 12px; white-space: nowrap; }
-/* 阶段汇总信息条：一行四列，把原来只剩一个数字的整宽大卡压缩成紧凑条 */
+/* 闃舵姹囨€讳俊鎭潯锛氫竴琛屽洓鍒楋紝鎶婂師鏉ュ彧鍓╀竴涓暟瀛楃殑鏁村澶у崱鍘嬬缉鎴愮揣鍑戞潯 */
 .stage-summary.stage-summary-strip {
   grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
   align-items: center; gap: 10px 24px; padding: 16px 24px; margin-bottom: 18px;
@@ -290,7 +290,7 @@ tbody tr:hover { background: #fafcfe; }
   .stage-summary-strip .stage-summary-main b { font-size: 24px; }
   .stage-summary-strip .stage-summary-metric b { font-size: 19px; }
 }
-/* 单类别分析：只有一个类别时不画环图/满宽堆叠条，改为三列指标 */
+/* 鍗曠被鍒垎鏋愶細鍙湁涓€涓被鍒椂涓嶇敾鐜浘/婊″鍫嗗彔鏉★紝鏀逛负涓夊垪鎸囨爣 */
 .stage-single { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 18px 20px; border: 1px solid #e3ebf3; border-radius: 10px; background: #f7fbff; }
 .stage-single > div { display: flex; flex-direction: column; gap: 7px; }
 .stage-single small { color: #7b8fa6; font-size: 13px; }
@@ -301,7 +301,7 @@ tbody tr:hover { background: #fafcfe; }
 .stage-detail-grid { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.35fr); gap: 22px; align-items: stretch; }
 .stage-card { min-width: 0; min-height: 460px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 26px; }
 .stage-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; margin-bottom: 30px; }
-/* 阶段分析小标与标题同一行，右侧链接与「服务端核算数据」也保持同一行基线 */
+/* 闃舵鍒嗘瀽灏忔爣涓庢爣棰樺悓涓€琛岋紝鍙充晶閾炬帴涓庛€屾湇鍔＄鏍哥畻鏁版嵁銆嶄篃淇濇寔鍚屼竴琛屽熀绾?*/
 .stage-card .stage-head-main { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
 .stage-card .stage-head-side { display: flex; align-items: baseline; gap: 18px; flex-shrink: 0; }
 .stage-card header h2 { margin-top: 0; }
@@ -475,8 +475,8 @@ tbody tr:hover { background: #fafcfe; }
   *, *::before, *::after { transition: none !important; }
 }
 /* ==========================================================================
-   平台层：登录 / 注册 / 项目目录 / 管理端（设计预览，示例数据）
-   仅新增选择器，不改动既有 .sidebar / .dashboard-grid / .stage-* / .entry-* 规则。
+   骞冲彴灞傦細鐧诲綍 / 娉ㄥ唽 / 椤圭洰鐩綍 / 绠＄悊绔紙璁捐棰勮锛岀ず渚嬫暟鎹級
+   浠呮柊澧為€夋嫨鍣紝涓嶆敼鍔ㄦ棦鏈?.sidebar / .dashboard-grid / .stage-* / .entry-* 瑙勫垯銆?
    ========================================================================== */
 .auth-screen {
   min-height: 100vh;
@@ -605,7 +605,7 @@ tbody tr:hover { background: #fafcfe; }
 }
 .auth-demo b { color: #4d637c; font-size: 13px; }
 
-/* 项目目录 */
+/* 椤圭洰鐩綍 */
 .sidebar-back {
   width: 100%;
   min-height: 42px;
@@ -666,7 +666,7 @@ tbody tr:hover { background: #fafcfe; }
 .pcard-delete { width: 34px; height: 34px; padding: 0; border: 1px solid #f0dcd8; border-radius: 7px; background: #fff; color: #b9645c; }
 .pcard-delete:hover { border-color: #ecc9c3; background: #fdf1ef; }
 
-/* 新建 / 删除弹窗 */
+/* 鏂板缓 / 鍒犻櫎寮圭獥 */
 .modal-backdrop { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: #0c192c66; backdrop-filter: blur(2px); }
 .modal-card { width: 100%; max-width: 520px; padding: 28px; border: 1px solid var(--border); border-radius: 14px; background: #fff; box-shadow: 0 30px 70px #0c192c33; }
 .modal-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -686,7 +686,7 @@ tbody tr:hover { background: #fafcfe; }
 .modal-delete-confirm { width: auto; min-height: 40px; padding: 0 16px; border-color: #a9483f; border-radius: 7px; background: #b5534a; color: #fff; font-size: 14px; font-weight: 600; }
 .modal-delete-confirm:hover { background: #a2463e; border-color: #963d36; }
 
-/* 管理端 */
+/* 绠＄悊绔?*/
 .admin-page { max-width: 1920px; margin: 0 auto; padding: 30px 28px 40px; }
 .admin-tag { border: 1px solid #d3e5fb; background: #e9f2ff; color: #2f6fbe; }
 .admin-tabs {
@@ -767,8 +767,8 @@ tbody tr:hover { background: #fafcfe; }
 }
 
 /* ==========================================================================
-   工作区扩展页面：项目信息 / 排放分析 / 成本分析 / 因子配置 / 版本与报告
-   仅追加新选择器，不改动既有 .sidebar / .dashboard-grid / .stage-* / .entry-* 规则。
+   宸ヤ綔鍖烘墿灞曢〉闈細椤圭洰淇℃伅 / 鎺掓斁鍒嗘瀽 / 鎴愭湰鍒嗘瀽 / 鍥犲瓙閰嶇疆 / 鐗堟湰涓庢姤鍛?
+   浠呰拷鍔犳柊閫夋嫨鍣紝涓嶆敼鍔ㄦ棦鏈?.sidebar / .dashboard-grid / .stage-* / .entry-* 瑙勫垯銆?
    ========================================================================== */
 .workspace-sidebar { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #2c405a transparent; }
 .workspace-sidebar::-webkit-scrollbar { width: 6px; }
@@ -784,7 +784,7 @@ tbody tr:hover { background: #fafcfe; }
 }
 .info-page h1, .analysis-page h1, .cost-page h1, .factor-page h1, .version-page h1 { font-size: 28px; letter-spacing: -.4px; }
 
-/* 通用卡片 */
+/* 閫氱敤鍗＄墖 */
 .wcard {
   min-width: 0;
   border: 1px solid var(--border);
@@ -798,7 +798,7 @@ tbody tr:hover { background: #fafcfe; }
 .wcard-body { padding: 0 24px 24px; }
 .wcard-hint { flex: 0 0 auto; padding: 5px 10px; border-radius: 5px; background: #f2f6fa; color: #8496aa; font-size: 13px; white-space: nowrap; }
 
-/* 通用表格与标签 */
+/* 閫氱敤琛ㄦ牸涓庢爣绛?*/
 .wtable { font-size: 15px; }
 .wtable th { padding: 14px 18px; background: #f7f9fc; border-top: 1px solid #e5ebf2; border-bottom: 1px solid #e5ebf2; font-size: 14px; font-weight: 500; color: #627790; }
 .wtable td { padding: 16px 18px; border-bottom: 1px solid #edf1f6; color: #5d7289; font-size: 15px; }
@@ -813,7 +813,7 @@ tbody tr:hover { background: #fafcfe; }
 .inline-share small { color: #69809a; font-size: 13px; font-variant-numeric: tabular-nums; }
 .current-tag { display: inline-block; margin-left: 9px; padding: 3px 7px; border-radius: 5px; background: #e9f6f1; color: #237a61; font-size: 12px; font-weight: 600; }
 
-/* 指标卡（等高） */
+/* 鎸囨爣鍗★紙绛夐珮锛?*/
 .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
 .metric-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .metric-card { display: flex; flex-direction: column; gap: 10px; height: 100%; min-width: 0; padding: 22px 24px; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: 0 5px 18px #21324c06; }
@@ -824,7 +824,7 @@ tbody tr:hover { background: #fafcfe; }
 .metric-value i { color: #8294aa; font-size: 14px; font-style: normal; font-weight: 500; }
 .metric-hint { margin-top: auto; color: #8294aa; font-size: 14px; line-height: 1.7; }
 
-/* 项目信息页 */
+/* 椤圭洰淇℃伅椤?*/
 .info-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, .9fr); gap: 20px; align-items: start; }
 .info-stack, .info-side { display: grid; gap: 20px; align-content: start; }
 .info-form { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; }
@@ -854,7 +854,7 @@ tbody tr:hover { background: #fafcfe; }
 .info-note { display: flex; align-items: flex-start; gap: 9px; margin-top: 18px; padding: 13px 14px; border: 1px solid #dbe8f4; border-radius: 9px; background: #f4f9ff; color: #4b6685; font-size: 14px; line-height: 1.75; }
 .info-note svg { flex: 0 0 auto; margin-top: 2px; color: #2f6fbe; }
 
-/* 排放分析页 */
+/* 鎺掓斁鍒嗘瀽椤?*/
 .analysis-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .analysis-col { display: grid; gap: 20px; align-content: start; }
 .chart-line { display: flex; align-items: center; justify-content: space-around; gap: 26px; padding: 6px 0 22px; flex-wrap: wrap; }
@@ -885,11 +885,11 @@ tbody tr:hover { background: #fafcfe; }
 .stat-list b small { margin-left: 3px; color: #8294aa; font-size: 12.5px; font-weight: 500; }
 .stat-list .green-text { color: #24836a; }
 
-/* 成本分析页 */
+/* 鎴愭湰鍒嗘瀽椤?*/
 .cost-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: stretch; margin-bottom: 20px; }
 .cost-chart { display: flex; align-items: stretch; gap: 24px; height: 268px; padding: 8px 6px 0; }
 .cost-col { display: flex; flex-direction: column; align-items: center; flex: 1; height: 100%; min-width: 0; gap: 8px; }
-/* 以零线为界：上段放正成本，下段放回收残值抵扣（负值） */
+/* 浠ラ浂绾夸负鐣岋細涓婃鏀炬鎴愭湰锛屼笅娈垫斁鍥炴敹娈嬪€兼姷鎵ｏ紙璐熷€硷級 */
 .cost-plot { display: flex; flex-direction: column; width: 100%; max-width: 88px; flex: 1 1 auto; min-height: 0; }
 .cost-plot-up { flex: 3 1 0; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid #dbe6f2; }
 .cost-plot-down { flex: 1.1 1 0; display: flex; align-items: flex-start; justify-content: center; }
@@ -908,9 +908,9 @@ tbody tr:hover { background: #fafcfe; }
 .cost-legend { margin-bottom: 4px; }
 .cost-table-card .wtable td b { color: #304864; }
 
-/* 因子配置页 */
+/* 鍥犲瓙閰嶇疆椤?*/
 .factor-layout { display: grid; gap: 20px; }
-/* 因子配置：填报卡与只读区域因子卡上下排列，表单宽度更充裕 */
+/* 鍥犲瓙閰嶇疆锛氬～鎶ュ崱涓庡彧璇诲尯鍩熷洜瀛愬崱涓婁笅鎺掑垪锛岃〃鍗曞搴︽洿鍏呰 */
 .factor-page .factor-layout { grid-template-columns: minmax(0, 1fr); }
 .factor-form-actions { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
 .factor-banner { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; padding: 11px 14px; border-radius: 8px; font-size: 14px; }
@@ -918,7 +918,7 @@ tbody tr:hover { background: #fafcfe; }
 .factor-banner.error { color: #9c3b34; background: #fdf1ef; border: 1px solid #f0c9c4; }
 .factor-region-provinces { color: #5d7289; font-size: 13.5px; line-height: 1.6; white-space: normal; }
 .factor-region-table td, .factor-region-table th { vertical-align: top; }
-/* 管理端内嵌：去掉项目页留白，跟随管理端面板宽度 */
+/* 绠＄悊绔唴宓岋細鍘绘帀椤圭洰椤电暀鐧斤紝璺熼殢绠＄悊绔潰鏉垮搴?*/
 .factor-page-embedded { padding: 0 !important; background: none; min-height: 0; }
 .admin-factor-panel .factor-layout { gap: 18px; }
 .admin-factor-project { display: inline-flex; align-items: center; gap: 10px; color: #49617b; font-size: 14px; font-weight: 600; }
@@ -927,7 +927,7 @@ tbody tr:hover { background: #fafcfe; }
 .factor-layout .wcard-head { align-items: center; }
 .factor-layout .wcard-head .outline-btn { min-height: 38px; padding: 8px 13px; font-size: 13.5px; }
 
-/* 版本与报告页 */
+/* 鐗堟湰涓庢姤鍛婇〉 */
 .version-layout { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, .9fr); gap: 20px; align-items: start; }
 .version-side { display: grid; gap: 20px; }
 .report-options { display: grid; gap: 14px; }
@@ -938,7 +938,7 @@ tbody tr:hover { background: #fafcfe; }
 .report-option small { display: block; margin-top: 5px; color: #8294aa; font-size: 13.5px; line-height: 1.6; }
 .report-option .outline-btn, .report-option .primary-btn { min-height: 37px; padding: 8px 12px; font-size: 13.5px; flex: 0 0 auto; }
 
-/* 数据填报页增强：导入 / 导出清单与草稿操作区 */
+/* 鏁版嵁濉姤椤靛寮猴細瀵煎叆 / 瀵煎嚭娓呭崟涓庤崏绋挎搷浣滃尯 */
 .entry-actionbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 24px 18px; padding: 14px 18px; border: 1px solid #e3ebf3; border-radius: 10px; background: #f8fbfe; }
 .entry-actionbar > div { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; }
 .entry-actionbar small { color: #8294aa; font-size: 14px; line-height: 1.6; }
@@ -990,7 +990,7 @@ tbody tr:hover { background: #fafcfe; }
   .entry-btn-group { flex-wrap: wrap; }
 }
 
-/* ============ 项目展示页（按参考截图重建） ============ */
+/* ============ 椤圭洰灞曠ず椤碉紙鎸夊弬鑰冩埅鍥鹃噸寤猴級 ============ */
 .sc-page { min-height: 100%; padding: 12px 18px 18px; background: radial-gradient(120% 90% at 50% 40%, #0a2043 0%, #08172d 62%, #071427 100%); color: #dbe9f7; }
 .sc-kpis { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); align-items: baseline; gap: 10px; padding: 6px 8px 16px; }
 .sc-kpi { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
@@ -1047,7 +1047,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-placeholder small { font-size: 13px; color: #8fb0cc; }
 .sc-placeholder button, .sc-img-tools button { border: 1px solid #2b5980; border-radius: 4px; background: #123454; color: #d6ecff; font-size: 12px; padding: 6px 12px; cursor: pointer; }
 .sc-placeholder button:hover, .sc-img-tools button:hover { background: #1a4670; }
-/* 概览中间的图片卡：整块可点击导入，底部提供更换/移除 */
+/* 姒傝涓棿鐨勫浘鐗囧崱锛氭暣鍧楀彲鐐瑰嚮瀵煎叆锛屽簳閮ㄦ彁渚涙洿鎹?绉婚櫎 */
 .sc-placeholder-upload { width: 100%; height: 100%; justify-content: center; cursor: pointer; border-radius: 6px; transition: background-color .18s ease, box-shadow .18s ease; }
 .sc-placeholder-upload:hover { background: #0b2540; box-shadow: inset 0 0 0 1px #2b5980; }
 .sc-placeholder-upload:focus-visible { outline: 2px solid #4a9ed4; outline-offset: 2px; }
@@ -1093,7 +1093,7 @@ tbody tr:hover { background: #fafcfe; }
   .sc-kpi b { font-size: 24px; }
 }
 
-/* --- 一屏适配与总览零线柱 --- */
+/* --- 涓€灞忛€傞厤涓庢€昏闆剁嚎鏌?--- */
 .sc-page { height: calc(100vh - 76px); display: flex; flex-direction: column; box-sizing: border-box; }
 .sc-kpis { flex: 0 0 auto; padding-bottom: 12px; }
 .sc-grid { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0,1.5fr) minmax(0,1fr); }
@@ -1120,7 +1120,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-page { min-height: 0; }
 .main-area:has(> .sc-page) { min-height: 0; }
 
-/* ---------- 折线点标签 / 总览负值柱 ---------- */
+/* ---------- 鎶樼嚎鐐规爣绛?/ 鎬昏璐熷€兼煴 ---------- */
 .sc-line-plot { position: relative; flex: 1 1 auto; min-height: 0; }
 .sc-line-tags { position: absolute; inset: 0; pointer-events: none; }
 .sc-line-tags span { position: absolute; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 10px; line-height: 1.1; white-space: nowrap; }
@@ -1133,7 +1133,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-line-labels, .sc-line-labels-top { display: none; }
 .sc-xlabels { padding-top: 6px; }
 
-/* ---------- 总览 SVG 柱图 ---------- */
+/* ---------- 鎬昏 SVG 鏌卞浘 ---------- */
 .sc-total-plot { position: relative; flex: 1 1 auto; min-height: 0; margin-left: 42px; }
 .sc-total-plot > svg { position: absolute; inset: 0 0 22px 0; width: 100%; height: calc(100% - 22px); }
 .sc-total-y { position: absolute; left: -42px; right: calc(100% + 4px); top: 0; bottom: 22px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; color: #7f9ab5; font-size: 11px; }
@@ -1141,7 +1141,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-total-tags span { position: absolute; transform: translate(-50%,-120%); color: #d6ecff; font-size: 10.5px; white-space: nowrap; }
 .sc-total-x { position: absolute; left: 0; right: 0; bottom: 0; display: flex; }
 .sc-total-x span { flex: 1 1 0; text-align: center; color: #9fbcd6; font-size: 10.5px; }
-/* 折线数值：市价在上、成交价在下 */
+/* 鎶樼嚎鏁板€硷細甯備环鍦ㄤ笂銆佹垚浜や环鍦ㄤ笅 */
 .sc-line-tags .t-m { transform: translate(-50%,-150%); color: #9fd0ef; font-size: 9.5px; }
 .sc-line-tags .t-d { transform: translate(-50%,-20%); color: #7fe0c0; font-size: 9.5px; }
 .sc-tags-transport span { transform: translate(-50%,-150%); }
@@ -1153,7 +1153,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-line-tags .t-d { transform: translate(-50%,-15%); }
 .sc-total-tags span { transform: translate(-50%,-135%); }
 
-/* ---------- 可读性修复：字号放大、避免重叠与裁切 ---------- */
+/* ---------- 鍙鎬т慨澶嶏細瀛楀彿鏀惧ぇ銆侀伩鍏嶉噸鍙犱笌瑁佸垏 ---------- */
 .sc-line-tags .t-m { font-size: 11px; transform: translate(-50%,-160%); }
 .sc-line-tags .t-d { font-size: 11px; transform: translate(-50%,-10%); }
 .sc-tags-transport span { font-size: 11.5px; transform: translate(-50%,-165%); }
@@ -1180,64 +1180,64 @@ tbody tr:hover { background: #fafcfe; }
 .sc-yaxis { font-size: 12px; }
 .sc-col b { font-size: 11.5px; }
 .sc-col > span { font-size: 11px; }
-/* 运输折线标签移到数据点右侧/左侧，彻底避开柱内数值 */
+/* 杩愯緭鎶樼嚎鏍囩绉诲埌鏁版嵁鐐瑰彸渚?宸︿晶锛屽交搴曢伩寮€鏌卞唴鏁板€?*/
 .sc-tags-transport span:nth-child(1) { transform: translate(10%,-150%); }
 .sc-tags-transport span:nth-child(2) { transform: translate(10%,-150%); }
 .sc-tags-transport span:nth-child(3) { transform: translate(10%,-150%); }
 .sc-tags-transport span:nth-child(4) { transform: translate(-105%,-15%); }
-/* 运输柱值移到底部柱内，远离顶部折线标签 */
+/* 杩愯緭鏌卞€肩Щ鍒板簳閮ㄦ煴鍐咃紝杩滅椤堕儴鎶樼嚎鏍囩 */
 .sc-cols-transport .sc-bar b { top: auto; bottom: 5px; }
 .sc-cols-transport .sc-bar-low b { bottom: 100%; margin-bottom: 2px; }
-/* 0.2 数值放入短柱内部，避免与 1.26 折线标签相交 */
+/* 0.2 鏁板€兼斁鍏ョ煭鏌卞唴閮紝閬垮厤涓?1.26 鎶樼嚎鏍囩鐩镐氦 */
 .sc-cols-transport .sc-bar-low b { top: auto; bottom: 2px; margin: 0; }
-/* 折线图容器高度与 SVG 对齐，标签按百分比贴点 */
+/* 鎶樼嚎鍥惧鍣ㄩ珮搴︿笌 SVG 瀵归綈锛屾爣绛炬寜鐧惧垎姣旇创鐐?*/
 .sc-line-plot { display: flex; flex-direction: column; min-height: 74px; }
 .sc-line-plot > svg { display: block; width: 100%; height: 100%; flex: 1 1 auto; }
-/* 运输 X 轴：单行短标签，留出底部空间避免裁切 */
+/* 杩愯緭 X 杞达細鍗曡鐭爣绛撅紝鐣欏嚭搴曢儴绌洪棿閬垮厤瑁佸垏 */
 .sc-cols-transport .sc-col > span { white-space: nowrap; font-size: 10px; bottom: 0; width: auto; }
 .sc-plot:has(.sc-cols-transport) .sc-plot-area { padding-bottom: 26px; }
 .sc-tags-transport span { font-size: 12px; }
 .sc-line-tags .t-m, .sc-line-tags .t-d { font-size: 11.5px; }
-/* 运输轴标签在自己列内换行，避免相邻粘连 */
+/* 杩愯緭杞存爣绛惧湪鑷繁鍒楀唴鎹㈣锛岄伩鍏嶇浉閭荤矘杩?*/
 .sc-cols-transport .sc-col > span { white-space: normal; width: 100%; font-size: 9.5px; line-height: 1.25; word-break: break-all; }
 .sc-plot:has(.sc-cols-transport) .sc-plot-area { padding-bottom: 34px; }
-/* 建材价格标签再抬高，避免压线 */
+/* 寤烘潗浠锋牸鏍囩鍐嶆姮楂橈紝閬垮厤鍘嬬嚎 */
 .sc-line-tags .t-m { transform: translate(-50%,-185%); }
 .sc-line-tags .t-d { transform: translate(-50%,-25%); }
 
-/* 运输 X 轴：固定两行（车型 + 载重），列内不粘连 */
+/* 杩愯緭 X 杞达細鍥哄畾涓よ锛堣溅鍨?+ 杞介噸锛夛紝鍒楀唴涓嶇矘杩?*/
 .sc-cols-transport .sc-col > span { white-space: normal; width: 100%; font-size: 10px; line-height: 1.3; word-break: keep-all; }
 .sc-cols-transport .sc-col > span i { display: block; font-style: normal; font-size: 9px; color: #8fb0cc; }
-/* 运输 X 轴最终形态：上下两行、自身宽度不被列宽压缩 */
+/* 杩愯緭 X 杞存渶缁堝舰鎬侊細涓婁笅涓よ銆佽嚜韬搴︿笉琚垪瀹藉帇缂?*/
 .sc-cols-transport .sc-col > span { width: auto; max-width: none; white-space: nowrap; font-size: 10px; line-height: 1.35; }
 .sc-cols-transport .sc-col > span i { font-size: 9px; }
-/* 运输列底部留出两行轴标签空间，避免标签进入绘图区 */
+/* 杩愯緭鍒楀簳閮ㄧ暀鍑轰袱琛岃酱鏍囩绌洪棿锛岄伩鍏嶆爣绛捐繘鍏ョ粯鍥惧尯 */
 .sc-cols-transport .sc-col { padding-bottom: 34px; }
 .sc-cols-transport .sc-col > span { bottom: 2px; }
 .sc-plot:has(.sc-cols-transport) .sc-plot-area { padding-bottom: 0; }
-/* 1.26 抬到数据点上方，避开 0.2 柱内数值 */
+/* 1.26 鎶埌鏁版嵁鐐逛笂鏂癸紝閬垮紑 0.2 鏌卞唴鏁板€?*/
 .sc-tags-transport span:nth-child(4) { transform: translate(-50%,-175%); }
-/* 建材：成交价标签贴在数据点右侧中部，市价标签在点上方 */
+/* 寤烘潗锛氭垚浜や环鏍囩璐村湪鏁版嵁鐐瑰彸渚т腑閮紝甯備环鏍囩鍦ㄧ偣涓婃柟 */
 .sc-line-tags .t-d { transform: translate(8%,-50%); }
 .sc-line-tags .t-d:last-child { transform: translate(-108%,-50%); }
 
-/* ================= 全局可读性提升 & 折线标签对齐修复 ================= */
-/* 1) 折线 SVG 必须占满容器，否则数值标签与数据点会错位 */
+/* ================= 鍏ㄥ眬鍙鎬ф彁鍗?& 鎶樼嚎鏍囩瀵归綈淇 ================= */
+/* 1) 鎶樼嚎 SVG 蹇呴』鍗犳弧瀹瑰櫒锛屽惁鍒欐暟鍊兼爣绛句笌鏁版嵁鐐逛細閿欎綅 */
 .sc-line-wrap svg { max-height: none !important; height: 100% !important; min-height: 0 !important; }
 .sc-line-plot { min-height: 96px; }
-/* 2) 建材价格数值：市价在点上方、成交价在点右侧，避免压线 */
+/* 2) 寤烘潗浠锋牸鏁板€硷細甯備环鍦ㄧ偣涓婃柟銆佹垚浜や环鍦ㄧ偣鍙充晶锛岄伩鍏嶅帇绾?*/
 .sc-line-tags .t-m { font-size: 12px; transform: translate(-50%,-200%); }
 .sc-line-tags .t-d { font-size: 12px; transform: translate(10%,-50%); }
 .sc-line-tags .t-d:last-child { transform: translate(-110%,-50%); }
-/* 3) 运输折线标签下移，避免压到图例；峰值单独处理 */
+/* 3) 杩愯緭鎶樼嚎鏍囩涓嬬Щ锛岄伩鍏嶅帇鍒板浘渚嬶紱宄板€煎崟鐙鐞?*/
 .sc-tags-transport { top: 14px; }
 .sc-tags-transport span { font-size: 12.5px; }
-/* 4) 中央图片卡与底部按钮之间留出间距 */
+/* 4) 涓ぎ鍥剧墖鍗′笌搴曢儴鎸夐挳涔嬮棿鐣欏嚭闂磋窛 */
 .sc-center-foot { padding-top: 10px; margin-top: 4px; gap: 12px; }
 .sc-center-body { margin-bottom: 4px; }
-/* 5) 市场指导价格字号 = 面板标题字号 */
+/* 5) 甯傚満鎸囧浠锋牸瀛楀彿 = 闈㈡澘鏍囬瀛楀彿 */
 .sc-head .sc-price-link { font-size: 15px; font-weight: 600; }
-/* 6) 整体字号再放大一档 */
+/* 6) 鏁翠綋瀛楀彿鍐嶆斁澶т竴妗?*/
 .sc-panel h2 { font-size: 16px; }
 .sc-legend { font-size: 13.5px; }
 .sc-yaxis { font-size: 12.5px; }
@@ -1255,7 +1255,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-kpi b { font-size: 34px; }
 .sc-kpi small { font-size: 14px; }
 
-/* ================= 各页面铺满视口，避免大片空白 ================= */
+/* ================= 鍚勯〉闈㈤摵婊¤鍙ｏ紝閬垮厤澶х墖绌虹櫧 ================= */
 .info-page, .analysis-page, .cost-page, .factor-page, .version-page, .stage-page {
   min-height: calc(100vh - 132px); box-sizing: border-box;
 }
@@ -1268,13 +1268,13 @@ tbody tr:hover { background: #fafcfe; }
 .version-timeline li { display: grid; grid-template-columns: 56px minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid #e2eaf4; border-radius: 9px; background: #f8fbff; color: #33475f; font-size: 15px; }
 .version-timeline b { color: #2a5f96; font-size: 15px; }
 .version-timeline small { color: #7c8ea3; font-size: 13.5px; white-space: nowrap; }
-/* 分析/成本/因子页卡片等高、内容铺满 */
+/* 鍒嗘瀽/鎴愭湰/鍥犲瓙椤靛崱鐗囩瓑楂樸€佸唴瀹归摵婊?*/
 .analysis-page .wcard, .cost-page .wcard, .factor-page .wcard { display: flex; flex-direction: column; }
 .analysis-page .wcard-body, .cost-page .wcard-body, .factor-page .wcard-body { flex: 1 1 auto; }
-/* 市场指导价格字号与面板标题完全一致 */
+/* 甯傚満鎸囧浠锋牸瀛楀彿涓庨潰鏉挎爣棰樺畬鍏ㄤ竴鑷?*/
 .sc-head .sc-price-link { font-size: 16px; font-weight: 600; letter-spacing: 0; }
 
-/* 数值标签加深色底片，压在折线上也能看清 */
+/* 鏁板€兼爣绛惧姞娣辫壊搴曠墖锛屽帇鍦ㄦ姌绾夸笂涔熻兘鐪嬫竻 */
 .sc-line-tags span, .sc-tags-transport span, .sc-total-tags span {
   background: rgba(13, 36, 64, .92);
   padding: 1px 4px;
@@ -1283,11 +1283,11 @@ tbody tr:hover { background: #fafcfe; }
 }
 .sc-line-tags .t-m, .sc-line-tags .t-d { font-size: 12px; }
 
-/* ================= 运输末端标签：彻底避开短柱数值 ================= */
-/* 第 4 个运输标签改为按数据定位，见文件末尾运输图表收尾 */
+/* ================= 杩愯緭鏈鏍囩锛氬交搴曢伩寮€鐭煴鏁板€?================= */
+/* 绗?4 涓繍杈撴爣绛炬敼涓烘寜鏁版嵁瀹氫綅锛岃鏂囦欢鏈熬杩愯緭鍥捐〃鏀跺熬 */
 .sc-cols-transport .sc-bar-low b { position: absolute; bottom: 2px; }
 
-/* ================= 左右两列底部对齐，消除大片空白 ================= */
+/* ================= 宸﹀彸涓ゅ垪搴曢儴瀵归綈锛屾秷闄ゅぇ鐗囩┖鐧?================= */
 .info-layout, .analysis-grid, .cost-layout, .version-layout, .factor-layout { align-items: stretch !important; }
 .info-layout > div, .analysis-grid > div, .cost-layout > *, .version-layout > *, .factor-layout > * { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
 .info-stack > .wcard, .info-side > .wcard, .analysis-col > .wcard, .version-side > .wcard,
@@ -1295,14 +1295,14 @@ tbody tr:hover { background: #fafcfe; }
 .info-stack > .wcard > .wcard-body, .info-side > .wcard > .wcard-body,
 .analysis-col > .wcard > .wcard-body, .version-side > .wcard > .wcard-body,
 .cost-layout > .wcard > .wcard-body, .factor-layout > .wcard > .wcard-body { flex: 1 1 auto; }
-/* 让右列内容纵向分布，避免卡片内部上挤下空 */
+/* 璁╁彸鍒楀唴瀹圭旱鍚戝垎甯冿紝閬垮厤鍗＄墖鍐呴儴涓婃尋涓嬬┖ */
 .info-side > .wcard > .wcard-body, .analysis-col > .wcard > .wcard-body,
 .version-side > .wcard > .wcard-body { display: flex; flex-direction: column; }
 .info-side .scope-list, .analysis-col .stat-list, .version-side .stat-list { flex: 1 1 auto; }
-/* 隐藏已删除轮播按钮的残留样式 */
+/* 闅愯棌宸插垹闄よ疆鎾寜閽殑娈嬬暀鏍峰紡 */
 .sc-carousel { display: none !important; }
 
-/* 版本页左列：版本列表 + 变更记录同列等高 */
+/* 鐗堟湰椤靛乏鍒楋細鐗堟湰鍒楄〃 + 鍙樻洿璁板綍鍚屽垪绛夐珮 */
 .version-main { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
 .version-main > .wcard { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
 .version-main > .wcard > .wcard-body { flex: 1 1 auto; }
@@ -1311,17 +1311,17 @@ tbody tr:hover { background: #fafcfe; }
 .version-side { display: flex; flex-direction: column; gap: 18px; }
 .version-side > .wcard { flex: 1 1 0; display: flex; flex-direction: column; }
 
-/* ================= 底部数值不再压住 X 轴文字 ================= */
-/* 运输：给轴标签留出更高空间，短柱数值贴柱底且不越界 */
+/* ================= 搴曢儴鏁板€间笉鍐嶅帇浣?X 杞存枃瀛?================= */
+/* 杩愯緭锛氱粰杞存爣绛剧暀鍑烘洿楂樼┖闂达紝鐭煴鏁板€艰创鏌卞簳涓斾笉瓒婄晫 */
 .sc-cols-transport .sc-col { padding-bottom: 46px; }
 .sc-cols-transport .sc-bar-low b { bottom: 1px; }
 .sc-cols-transport .sc-col > span { bottom: 2px; }
-/* 总览：标签位置由柱高实时计算，不再固定第 4 个标签 */
-/* 版本页：整页不溢出 */
+/* 鎬昏锛氭爣绛句綅缃敱鏌遍珮瀹炴椂璁＄畻锛屼笉鍐嶅浐瀹氱 4 涓爣绛?*/
+/* 鐗堟湰椤碉細鏁撮〉涓嶆孩鍑?*/
 .version-page { min-height: calc(100vh - 132px); }
 .version-main > .wcard, .version-side > .wcard { flex: 0 1 auto; }
 .version-main, .version-side { align-content: start; }
-/* 版本页压缩到一屏内，避免卡片被视口截断 */
+/* 鐗堟湰椤靛帇缂╁埌涓€灞忓唴锛岄伩鍏嶅崱鐗囪瑙嗗彛鎴柇 */
 .version-page { padding-bottom: 6px; }
 .version-page .page-title { margin-bottom: 16px; }
 .version-layout { gap: 14px; }
@@ -1334,9 +1334,9 @@ tbody tr:hover { background: #fafcfe; }
 .version-timeline li { padding: 9px 12px; font-size: 14.5px; }
 .version-page .wtable th, .version-page .wtable td { padding-top: 11px; padding-bottom: 11px; }
 .version-page .stat-list > div { padding: 10px 0; }
-/* 负值柱的数值贴在零线上方，避免压住底部阶段标签 */
+/* 璐熷€兼煴鐨勬暟鍊艰创鍦ㄩ浂绾夸笂鏂癸紝閬垮厤鍘嬩綇搴曢儴闃舵鏍囩 */
 
-/* ================= 自检修正：最小字号再抬一档 ================= */
+/* ================= 鑷淇锛氭渶灏忓瓧鍙峰啀鎶竴妗?================= */
 .sc-cols-transport .sc-bar b { font-size: 12px; }
 .sc-cols-transport .sc-col > span i { font-size: 10.5px; }
 .sc-total-line small, .sc-donut small, .sc-kpi small { font-size: 13px; }
@@ -1344,7 +1344,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-total-line b { font-size: 17px; }
 .sc-xlabels { font-size: 12px; }
 
-/* ================= 版本页：卡片同样拉伸填满，四张卡底边齐平 ================= */
+/* ================= 鐗堟湰椤碉細鍗＄墖鍚屾牱鎷変几濉弧锛屽洓寮犲崱搴曡竟榻愬钩 ================= */
 .version-layout { align-items: stretch !important; }
 .version-main, .version-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 .version-main > .wcard, .version-side > .wcard { flex: 1 1 0 !important; min-height: 0; display: flex; flex-direction: column; }
@@ -1352,16 +1352,16 @@ tbody tr:hover { background: #fafcfe; }
 .version-main > .wcard > .wcard-body > .table-wrap { flex: 0 0 auto; }
 .version-side .stat-list { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; }
 .version-timeline { align-content: space-between; }
-/* 操作列三个按钮放得下，避免表格出现横向滚动条 */
+/* 鎿嶄綔鍒椾笁涓寜閽斁寰椾笅锛岄伩鍏嶈〃鏍煎嚭鐜版í鍚戞粴鍔ㄦ潯 */
 .version-page .wtable th, .version-page .wtable td { padding-left: 10px; padding-right: 10px; }
 .version-page .wtable .admin-actions { gap: 6px; flex-wrap: nowrap; }
 .version-page .wtable .mini-btn { padding: 5px 8px; font-size: 13px; }
 .version-page .table-wrap { overflow-x: hidden; }
-/* 版本页卡片：按内容高度 + 分配剩余空间，保证四张卡底边齐平 */
+/* 鐗堟湰椤靛崱鐗囷細鎸夊唴瀹归珮搴?+ 鍒嗛厤鍓╀綑绌洪棿锛屼繚璇佸洓寮犲崱搴曡竟榻愬钩 */
 .version-main > .wcard, .version-side > .wcard { flex: 1 1 auto !important; min-height: auto !important; }
 .version-main > .wcard > .wcard-body, .version-side > .wcard > .wcard-body { flex: 1 1 auto; display: flex; flex-direction: column; }
 
-/* ================= 版本页：左右两列共享行高，四张卡上下边全部对齐 ================= */
+/* ================= 鐗堟湰椤碉細宸﹀彸涓ゅ垪鍏变韩琛岄珮锛屽洓寮犲崱涓婁笅杈瑰叏閮ㄥ榻?================= */
 .version-page { display: flex; flex-direction: column; }
 .version-page .page-title { flex: 0 0 auto; }
 .version-page .version-layout {
@@ -1381,11 +1381,11 @@ tbody tr:hover { background: #fafcfe; }
 .version-layout > .wcard { display: flex; flex-direction: column; min-height: 0; }
 .version-layout > .wcard > .wcard-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .version-layout > .wcard:nth-child(n) { flex: none; }
-/* 版本页整页固定为一屏高度，让网格真正填满到底部 */
+/* 鐗堟湰椤垫暣椤靛浐瀹氫负涓€灞忛珮搴︼紝璁╃綉鏍肩湡姝ｅ～婊″埌搴曢儴 */
 .version-page { height: calc(100vh - 76px); min-height: 0; box-sizing: border-box; padding-bottom: 16px; }
 .version-page .version-layout { min-height: 0; }
 .version-layout > .wcard > .wcard-body { overflow: auto; }
-/* 1440 等较矮视口下版本页压缩到一屏 */
+/* 1440 绛夎緝鐭鍙ｄ笅鐗堟湰椤靛帇缂╁埌涓€灞?*/
 @media (max-width: 1500px), (max-height: 940px) {
   .version-page { height: calc(100vh - 76px); padding-bottom: 10px; }
   .version-page .page-title { margin-bottom: 10px; }
@@ -1400,7 +1400,7 @@ tbody tr:hover { background: #fafcfe; }
   .version-page .stat-list > div { padding: 7px 0; font-size: 13.5px; }
 }
 
-/* ================= 版本页：自然高度，卡片按行等高，底部留足呼吸空间 ================= */
+/* ================= 鐗堟湰椤碉細鑷劧楂樺害锛屽崱鐗囨寜琛岀瓑楂橈紝搴曢儴鐣欒冻鍛煎惛绌洪棿 ================= */
 .version-page {
   height: auto !important;
   min-height: 0 !important;
@@ -1418,7 +1418,7 @@ tbody tr:hover { background: #fafcfe; }
   align-items: stretch !important;
   height: auto !important;
 }
-/* 同一行两张卡等高（底边天然齐平），内容按正常间距排列，不做两端拉开 */
+/* 鍚屼竴琛屼袱寮犲崱绛夐珮锛堝簳杈瑰ぉ鐒堕綈骞筹級锛屽唴瀹规寜姝ｅ父闂磋窛鎺掑垪锛屼笉鍋氫袱绔媺寮€ */
 .version-main, .version-side { display: contents !important; }
 .version-main > .wcard:nth-child(1) { grid-column: 1; grid-row: 1; }
 .version-main > .wcard:nth-child(2) { grid-column: 1; grid-row: 2; }
@@ -1428,10 +1428,10 @@ tbody tr:hover { background: #fafcfe; }
 .version-layout > .wcard > .wcard-body { flex: 1 1 auto; display: block; overflow: visible; }
 .version-side .stat-list { display: block; }
 .version-timeline { align-content: start; }
-/* 两列内部最后一行都与卡片底部保持一致的间距 */
+/* 涓ゅ垪鍐呴儴鏈€鍚庝竴琛岄兘涓庡崱鐗囧簳閮ㄤ繚鎸佷竴鑷寸殑闂磋窛 */
 .version-layout > .wcard > .wcard-body { padding-bottom: 18px !important; }
 
-/* 高屏（>=1000px 高）下把版本页内容间距撑开，填满一屏且不留底部空白 */
+/* 楂樺睆锛?=1000px 楂橈級涓嬫妸鐗堟湰椤靛唴瀹归棿璺濇拺寮€锛屽～婊′竴灞忎笖涓嶇暀搴曢儴绌虹櫧 */
 @media (min-height: 1000px) {
   .version-page { padding-bottom: 24px !important; }
   .version-page .wtable th, .version-page .wtable td { padding-top: 16px; padding-bottom: 16px; }
@@ -1445,7 +1445,7 @@ tbody tr:hover { background: #fafcfe; }
   .version-page .wcard-body { padding: 18px 22px 20px !important; }
 }
 
-/* 微调高屏间距，正好一屏不溢出 */
+/* 寰皟楂樺睆闂磋窛锛屾濂戒竴灞忎笉婧㈠嚭 */
 @media (min-height: 1000px) {
   .version-page { padding-bottom: 18px !important; }
   .version-page .wtable th, .version-page .wtable td { padding-top: 13px; padding-bottom: 13px; }
@@ -1459,7 +1459,7 @@ tbody tr:hover { background: #fafcfe; }
   .version-page .wcard-body { padding: 16px 22px 18px !important; }
 }
 
-/* ================= 侧栏：新导航顺序与品牌 ================= */
+/* ================= 渚ф爮锛氭柊瀵艰埅椤哄簭涓庡搧鐗?================= */
 .brand > span:last-child { font-size: 19px; letter-spacing: .5px; white-space: nowrap; }
 .nav-item .nav-count { margin-left: auto; }
 .sidebar .stage-nav { width: 100%; }
@@ -1467,7 +1467,7 @@ tbody tr:hover { background: #fafcfe; }
   .brand > span:last-child { font-size: 17px; }
 }
 
-/* ================= 分项导入清单 / 内置库选择 / 导出报告页 ================= */
+/* ================= 鍒嗛」瀵煎叆娓呭崟 / 鍐呯疆搴撻€夋嫨 / 瀵煎嚭鎶ュ憡椤?================= */
 .stage-import { grid-column: 1 / -1; }
 .stage-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 13.5px; }
 .stage-table th { padding: 11px 12px; text-align: left; white-space: nowrap; background: #f5f9fd; color: #4b6076; font-weight: 600; border-bottom: 1px solid #e3ebf3; }
@@ -1500,18 +1500,18 @@ tbody tr:hover { background: #fafcfe; }
 .report-chart small { color: #7c8ea3; font-size: 12.5px; }
 @media (max-width: 1500px) { .report-layout { grid-template-columns: 1fr; } }
 
-/* 阶段页：单列排布（图表卡 + 全宽导入清单） */
+/* 闃舵椤碉細鍗曞垪鎺掑竷锛堝浘琛ㄥ崱 + 鍏ㄥ瀵煎叆娓呭崟锛?*/
 .stage-detail-grid { grid-template-columns: minmax(0, 1fr); }
 .stage-import { grid-column: auto; }
 .stage-detail-grid > .stage-card { min-height: 0; }
 .stage-detail-grid { align-items: stretch; }
 .stage-import .table-wrap { overflow-x: auto; }
 @media (min-width: 1200px) {
-  /* 图表卡按内容高度收紧，不再为了对齐强行留出 320px */
+  /* 鍥捐〃鍗℃寜鍐呭楂樺害鏀剁揣锛屼笉鍐嶄负浜嗗榻愬己琛岀暀鍑?320px */
   .stage-detail-grid > .stage-card:first-child { min-height: 0; }
 }
 
-/* ================= 导出报告页：与其它页面一致的留白与对齐 ================= */
+/* ================= 瀵煎嚭鎶ュ憡椤碉細涓庡叾瀹冮〉闈竴鑷寸殑鐣欑櫧涓庡榻?================= */
 .report-page { max-width: 1920px; margin: 0 auto; padding: 28px 32px 40px; box-sizing: border-box; }
 .report-page .page-title { margin-bottom: 20px; }
 .report-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -1529,18 +1529,18 @@ tbody tr:hover { background: #fafcfe; }
 @media (max-width: 900px) {
   .report-page { padding: 16px 14px 24px; }
 }
-/* 导出报告：概况表四列均匀分布，避免右侧空白 */
+/* 瀵煎嚭鎶ュ憡锛氭鍐佃〃鍥涘垪鍧囧寑鍒嗗竷锛岄伩鍏嶅彸渚х┖鐧?*/
 .report-page .report-kv { width: 100%; table-layout: fixed; }
 .report-page .report-kv th { width: 13%; }
 .report-page .report-kv td { width: 37%; }
 
-/* ================= 全站一致性修正（自查发现） ================= */
-/* 1) 统一内容区左右留白为 28px：概览页与导出报告页对齐其它页面 */
+/* ================= 鍏ㄧ珯涓€鑷存€т慨姝ｏ紙鑷煡鍙戠幇锛?================= */
+/* 1) 缁熶竴鍐呭鍖哄乏鍙崇暀鐧戒负 28px锛氭瑙堥〉涓庡鍑烘姤鍛婇〉瀵归綈鍏跺畠椤甸潰 */
 .sc-page { padding-left: 28px !important; padding-right: 28px !important; }
 .report-page { padding: 28px 28px 40px !important; }
-/* 2) 侧栏底部时间小字放大到 12px */
+/* 2) 渚ф爮搴曢儴鏃堕棿灏忓瓧鏀惧ぇ鍒?12px */
 .side-bottom small { font-size: 12px; }
-/* 3) 统一页面标题与首块内容间距 */
+/* 3) 缁熶竴椤甸潰鏍囬涓庨鍧楀唴瀹归棿璺?*/
 .report-page .page-title { margin-bottom: 18px; }
 @media (max-width: 1500px) {
   .sc-page { padding-left: 20px !important; padding-right: 20px !important; }
@@ -1551,24 +1551,24 @@ tbody tr:hover { background: #fafcfe; }
   .report-page { padding: 16px 14px 24px !important; }
 }
 
-/* ================= 字号统一（自查发现） ================= */
+/* ================= 瀛楀彿缁熶竴锛堣嚜鏌ュ彂鐜帮級 ================= */
 .page-title h1 { font-size: 30px; }
 .page-title p { font-size: 14.5px; }
 .wcard-head h2, .stage-card header h2, .entry-toolbar h2 { font-size: 19px; }
 .wtable th, .stage-table th { font-size: 14px; }
 .wtable td, .stage-table td { font-size: 14px; }
 .report-page .report-table th, .report-page .report-table td { font-size: 13.5px; }
-/* 运输末点折线值上移，避免压住轴标签 */
-/* 第 4 个运输标签改为按数据定位，见文件末尾运输图表收尾 */
+/* 杩愯緭鏈偣鎶樼嚎鍊间笂绉伙紝閬垮厤鍘嬩綇杞存爣绛?*/
+/* 绗?4 涓繍杈撴爣绛炬敼涓烘寜鏁版嵁瀹氫綅锛岃鏂囦欢鏈熬杩愯緭鍥捐〃鏀跺熬 */
 
-/* ================= 柱图数值与轴标签不再重叠 ================= */
+/* ================= 鏌卞浘鏁板€间笌杞存爣绛句笉鍐嶉噸鍙?================= */
 .sc-plot-area { padding-bottom: 36px; }
 .sc-gridlines { inset: 0 0 36px 0; }
 .sc-col { padding-bottom: 36px; }
 .sc-col > span { bottom: 0; font-size: 11px; line-height: 1.2; }
 .sc-col b { margin-bottom: 4px; }
 
-/* ================= 运输阶段折线图（重做） ================= */
+/* ================= 杩愯緭闃舵鎶樼嚎鍥撅紙閲嶅仛锛?================= */
 .stage-line-chart { display: flex; gap: 12px; height: 260px; padding: 6px 4px 0; }
 .slc-y { display: flex; flex-direction: column; justify-content: space-between; width: 42px; padding-bottom: 46px; color: #7c8ea3; font-size: 12px; text-align: right; }
 .slc-area { position: relative; flex: 1 1 auto; min-width: 0; padding-bottom: 46px; }
@@ -1580,70 +1580,70 @@ tbody tr:hover { background: #fafcfe; }
 .slc-x span { flex: 1 1 0; text-align: center; color: #4b6076; font-size: 12.5px; line-height: 1.3; }
 .slc-x small { display: block; color: #8fa3b8; font-size: 11.5px; }
 
-/* 图表轴标签全部提到 12px，不再出现小字 */
+/* 鍥捐〃杞存爣绛惧叏閮ㄦ彁鍒?12px锛屼笉鍐嶅嚭鐜板皬瀛?*/
 .sc-col > span { font-size: 12px; }
 .sc-xlabels span { font-size: 12px; }
 .slc-x small { font-size: 12px; }
 .sc-line-tags .t-m, .sc-line-tags .t-d { font-size: 12px; }
 .sc-total-y span { font-size: 12.5px; }
 
-/* ================= 运输面板：结构性重排，彻底消除重叠 ================= */
+/* ================= 杩愯緭闈㈡澘锛氱粨鏋勬€ч噸鎺掞紝褰诲簳娑堥櫎閲嶅彔 ================= */
 .sc-transport .sc-plot-area { padding-bottom: 0; }
 .sc-transport .sc-cols { bottom: 0; }
-/* 轴标签移到绘图区下方的独立一行 */
+/* 杞存爣绛剧Щ鍒扮粯鍥惧尯涓嬫柟鐨勭嫭绔嬩竴琛?*/
 .sc-xrow { display: flex; gap: 6px; padding: 8px 0 0; margin-left: 44px; }
 .sc-xrow span { flex: 1 1 0; text-align: center; color: #9fbcd6; font-size: 11.5px; line-height: 1.3; }
 .sc-xrow span i { display: block; font-style: normal; color: #8fb0cc; font-size: 11px; }
-/* 柱值固定在柱体内部底部，永不外溢 */
+/* 鏌卞€煎浐瀹氬湪鏌变綋鍐呴儴搴曢儴锛屾案涓嶅婧?*/
 .sc-cols-transport .sc-bar { position: relative; }
 .sc-cols-transport .sc-bar b { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); margin: 0; color: #fff; font-size: 12px; z-index: 3; }
 .sc-cols-transport .sc-bar-low b { bottom: auto; top: -20px; }
-/* 折线值：前三点在点上方，末点固定在扇形区域内 */
-/* 第 4 个运输标签改为按数据定位，见文件末尾运输图表收尾 */
+/* 鎶樼嚎鍊硷細鍓嶄笁鐐瑰湪鐐逛笂鏂癸紝鏈偣鍥哄畾鍦ㄦ墖褰㈠尯鍩熷唴 */
+/* 绗?4 涓繍杈撴爣绛炬敼涓烘寜鏁版嵁瀹氫綅锛岃鏂囦欢鏈熬杩愯緭鍥捐〃鏀跺熬 */
 .sc-transport .sc-plot-area { margin-bottom: 4px; }
 
-/* 建材柱图标签单行显示 */
+/* 寤烘潗鏌卞浘鏍囩鍗曡鏄剧ず */
 .sc-col > span.nowrap { white-space: nowrap; }
 
-/* ================= 运输阶段折线图：绘图区撑满，去掉裁切 ================= */
+/* ================= 杩愯緭闃舵鎶樼嚎鍥撅細缁樺浘鍖烘拺婊★紝鍘绘帀瑁佸垏 ================= */
 .stage-line-chart { height: 300px; }
 .slc-area svg { inset: 0 0 52px 0; height: calc(100% - 52px); }
 .slc-grid { inset: 0 0 52px 0; }
 .slc-area { padding-bottom: 52px; }
 .slc-y { padding-bottom: 52px; }
 .slc-tags span { transform: translate(-50%, -125%); }
-/* 建材柱图轴标签不换行、不互相压字 */
+/* 寤烘潗鏌卞浘杞存爣绛句笉鎹㈣銆佷笉浜掔浉鍘嬪瓧 */
 .sc-panel:not(.sc-transport) .sc-col > span { white-space: nowrap; font-size: 11px; }
-/* 建材柱图标签改为列宽自适应，杜绝相邻压字 */
+/* 寤烘潗鏌卞浘鏍囩鏀逛负鍒楀鑷€傚簲锛屾潨缁濈浉閭诲帇瀛?*/
 .sc-panel:not(.sc-transport) .sc-col > span { width: 100%; max-width: none; overflow: visible; }
-/* 0.2 数值放入短柱内部，与折线末点标签彻底分开 */
+/* 0.2 鏁板€兼斁鍏ョ煭鏌卞唴閮紝涓庢姌绾挎湯鐐规爣绛惧交搴曞垎寮€ */
 .sc-cols-transport .sc-bar-low b { top: auto !important; bottom: 1px !important; font-size: 11px; }
-/* 1.26 移到末柱左侧，与柱内 0.2 分离 */
-/* 第 4 个运输标签改为按数据定位，见文件末尾运输图表收尾 */
+/* 1.26 绉诲埌鏈煴宸︿晶锛屼笌鏌卞唴 0.2 鍒嗙 */
+/* 绗?4 涓繍杈撴爣绛炬敼涓烘寜鏁版嵁瀹氫綅锛岃鏂囦欢鏈熬杩愯緭鍥捐〃鏀跺熬 */
 
-/* 运输阶段折线图收尾：标签明确在点上方，高度收紧，留白更均衡 */
+/* 杩愯緭闃舵鎶樼嚎鍥炬敹灏撅細鏍囩鏄庣‘鍦ㄧ偣涓婃柟锛岄珮搴︽敹绱э紝鐣欑櫧鏇村潎琛?*/
 .stage-line-chart { height: 268px; }
 .slc-tags span { transform: translate(-50%, -190%); }
 .slc-area svg { shape-rendering: geometricPrecision; }
-/* 柱图轴标签 12px，列宽足够不压字 */
+/* 鏌卞浘杞存爣绛?12px锛屽垪瀹借冻澶熶笉鍘嬪瓧 */
 .sc-panel:not(.sc-transport) .sc-col > span { font-size: 12px; width: 104%; }
 
-/* ================= 结构性防碰撞（对真实数据同样成立） ================= */
-/* 柱图 X 轴标签：单行 + 省略号，永不换行压住相邻列或柱值 */
+/* ================= 缁撴瀯鎬ч槻纰版挒锛堝鐪熷疄鏁版嵁鍚屾牱鎴愮珛锛?================= */
+/* 鏌卞浘 X 杞存爣绛撅細鍗曡 + 鐪佺暐鍙凤紝姘镐笉鎹㈣鍘嬩綇鐩搁偦鍒楁垨鏌卞€?*/
 .sc-panel:not(.sc-transport) .sc-col > span {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   max-width: 100%; width: 100%; padding: 0 2px;
 }
-/* 柱值：始终位于柱体上方，与底部标签带保持安全距离 */
+/* 鏌卞€硷細濮嬬粓浣嶄簬鏌变綋涓婃柟锛屼笌搴曢儴鏍囩甯︿繚鎸佸畨鍏ㄨ窛绂?*/
 .sc-col b { position: relative; z-index: 3; white-space: nowrap; }
-/* 折线数值标签：统一底片、单行、不换行 */
+/* 鎶樼嚎鏁板€兼爣绛撅細缁熶竴搴曠墖銆佸崟琛屻€佷笉鎹㈣ */
 .sc-line-tags span { white-space: nowrap; }
 .sc-tags-transport span { white-space: nowrap; }
-/* 标签带固定高度，任何标签都不会侵入绘图区 */
+/* 鏍囩甯﹀浐瀹氶珮搴︼紝浠讳綍鏍囩閮戒笉浼氫镜鍏ョ粯鍥惧尯 */
 .sc-plot-area { padding-bottom: 36px; }
 .sc-gridlines { inset: 0 0 36px 0; }
 
-/* ================= 左侧栏收起 / 展开 ================= */
+/* ================= 宸︿晶鏍忔敹璧?/ 灞曞紑 ================= */
 .sidebar { transition: width .22s ease, flex-basis .22s ease, padding .22s ease; }
 .sidebar-toggle {
   position: fixed; left: 213px; top: 42%; z-index: 20;
@@ -1656,7 +1656,7 @@ tbody tr:hover { background: #fafcfe; }
 }
 .sidebar-toggle:hover { background: #1b3049; color: #fff; border-color: #3a5473; }
 .sidebar.sidebar-collapsed { width: 0; flex-basis: 0; padding: 0; border-right: 0; overflow: visible; }
-/* 收起后隐藏内部元素，避免键盘 Tab 聚焦到看不见的导航项（按钮本身不在列表内，保持可点） */
+/* 鏀惰捣鍚庨殣钘忓唴閮ㄥ厓绱狅紝閬垮厤閿洏 Tab 鑱氱劍鍒扮湅涓嶈鐨勫鑸」锛堟寜閽湰韬笉鍦ㄥ垪琛ㄥ唴锛屼繚鎸佸彲鐐癸級 */
 .sidebar.sidebar-collapsed .brand,
 .sidebar.sidebar-collapsed .project-chip,
 .sidebar.sidebar-collapsed .sidebar-back,
@@ -1665,15 +1665,15 @@ tbody tr:hover { background: #fafcfe; }
 .sidebar.sidebar-collapsed .stage-nav,
 .sidebar.sidebar-collapsed .side-rule,
 .sidebar.sidebar-collapsed .side-bottom { visibility: hidden; }
-/* 收起后按钮贴最左侧，只保留右侧圆角，像贴在屏幕边缘的小拉手 */
+/* 鏀惰捣鍚庢寜閽创鏈€宸︿晶锛屽彧淇濈暀鍙充晶鍦嗚锛屽儚璐村湪灞忓箷杈圭紭鐨勫皬鎷夋墜 */
 .sidebar-collapsed .sidebar-toggle { left: 0; border-left: 0; border-radius: 0 7px 7px 0; }
 @media (max-width: 860px) {
   .sidebar.sidebar-collapsed { width: 224px; flex-basis: 224px; padding: 28px 16px 22px; }
   .sidebar-toggle { display: none; }
 }
 
-/* 运输折线图：圆点与数值标签固定在同一个绘图区坐标系内。
-   SVG 用 preserveAspectRatio="none" 拉伸，circle 会变成椭圆，因此标记点改用 HTML 正圆。 */
+/* 杩愯緭鎶樼嚎鍥撅細鍦嗙偣涓庢暟鍊兼爣绛惧浐瀹氬湪鍚屼竴涓粯鍥惧尯鍧愭爣绯诲唴銆?
+   SVG 鐢?preserveAspectRatio="none" 鎷変几锛宑ircle 浼氬彉鎴愭き鍦嗭紝鍥犳鏍囪鐐规敼鐢?HTML 姝ｅ渾銆?*/
 .slc-tags { position: absolute; inset: 0 0 52px 0; pointer-events: none; }
 .slc-tags span { transform: translate(-50%, -150%); white-space: nowrap; }
 .slc-dots { position: absolute; inset: 0 0 52px 0; pointer-events: none; }
@@ -1683,22 +1683,22 @@ tbody tr:hover { background: #fafcfe; }
   background: #0d2440; border: 2px solid #4ad6b0;
 }
 
-/* 运输轴标签：只保留车辆与货物两行，超长省略并用 tooltip 补充运量/运距 */
+/* 杩愯緭杞存爣绛撅細鍙繚鐣欒溅杈嗕笌璐х墿涓よ锛岃秴闀跨渷鐣ュ苟鐢?tooltip 琛ュ厖杩愰噺/杩愯窛 */
 .sc-xrow span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-xrow span i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 回收减碳图例补上单位，与圆环中心保持一致 */
+/* 鍥炴敹鍑忕⒊鍥句緥琛ヤ笂鍗曚綅锛屼笌鍦嗙幆涓績淇濇寔涓€鑷?*/
 .sc-recycle-row .sc-legend-list b small { margin-left: 3px; font-size: 12px; font-weight: 400; color: #9fbcd6; }
-/* 总览柱值以柱端为中心对齐，负值单独配色 */
+/* 鎬昏鏌卞€间互鏌辩涓轰腑蹇冨榻愶紝璐熷€煎崟鐙厤鑹?*/
 .sc-total-tags span { transform: translate(-50%, -50%); }
 .sc-total-tags span.is-negative { color: #8ee6c8; }
 
-/* ================= 运输概览图：柱、折线、圆点、标签共用同一绘图区 ================= */
-/* 旧版把轴标签塞在绘图区里，才留了 46px/20px 的底部空白；标签移到独立一行后必须归零，
-   否则柱子会悬在零线上方，折线与柱子的纵向比例也不一致。 */
+/* ================= 杩愯緭姒傝鍥撅細鏌便€佹姌绾裤€佸渾鐐广€佹爣绛惧叡鐢ㄥ悓涓€缁樺浘鍖?================= */
+/* 鏃х増鎶婅酱鏍囩濉炲湪缁樺浘鍖洪噷锛屾墠鐣欎簡 46px/20px 鐨勫簳閮ㄧ┖鐧斤紱鏍囩绉诲埌鐙珛涓€琛屽悗蹇呴』褰掗浂锛?
+   鍚﹀垯鏌卞瓙浼氭偓鍦ㄩ浂绾夸笂鏂癸紝鎶樼嚎涓庢煴瀛愮殑绾靛悜姣斾緥涔熶笉涓€鑷淬€?*/
 .sc-transport .sc-yaxis { padding-bottom: 0; }
 .sc-transport .sc-gridlines { inset: 0; }
 .sc-transport .sc-cols { inset: 0; }
-/* 去掉列间距，柱心才等于等分带中心，折线点与柱子完全同轴 */
+/* 鍘绘帀鍒楅棿璺濓紝鏌卞績鎵嶇瓑浜庣瓑鍒嗗甫涓績锛屾姌绾跨偣涓庢煴瀛愬畬鍏ㄥ悓杞?*/
 .sc-transport .sc-cols-transport { gap: 0; }
 .sc-transport .sc-cols-transport .sc-col { padding-bottom: 0; }
 .sc-transport .sc-overlay { position: absolute; inset: 0; height: 100%; width: 100%; }
@@ -1712,17 +1712,17 @@ tbody tr:hover { background: #fafcfe; }
 .sc-transport .sc-line-tags.sc-tags-transport span { transform: translate(-50%, -130%); white-space: nowrap; }
 .sc-transport .sc-line-tags.sc-tags-transport span.is-low { transform: translate(-50%, 40%); }
 
-/* ================= 排放分析：整页改为自上而下的横向区块，避免两列被强行拉高留白 ================= */
+/* ================= 鎺掓斁鍒嗘瀽锛氭暣椤垫敼涓鸿嚜涓婅€屼笅鐨勬í鍚戝尯鍧楋紝閬垮厤涓ゅ垪琚己琛屾媺楂樼暀鐧?================= */
 .analysis-flow { display: flex; flex-direction: column; gap: 20px; }
 .analysis-flow > .wcard { display: block; flex: none; }
 .analysis-flow .wcard-body { display: block; }
-/* 排放构成：左边环图与图例，右边阶段表，同一行排布 */
+/* 鎺掓斁鏋勬垚锛氬乏杈圭幆鍥句笌鍥句緥锛屽彸杈归樁娈佃〃锛屽悓涓€琛屾帓甯?*/
 .analysis-flow .emission-split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 30px; align-items: center; }
 .analysis-flow .emission-split .chart-line { padding: 0; justify-content: space-around; }
-/* 各阶段条形：两列网格，避免整宽单行过于稀疏 */
+/* 鍚勯樁娈垫潯褰細涓ゅ垪缃戞牸锛岄伩鍏嶆暣瀹藉崟琛岃繃浜庣█鐤?*/
 .analysis-flow .wbar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 36px; padding: 2px 0 6px; }
 .analysis-flow .wbar-grid .wbar-row { padding: 0; }
-/* 碳排放强度：四列指标块 */
+/* 纰虫帓鏀惧己搴︼細鍥涘垪鎸囨爣鍧?*/
 .analysis-flow .stat-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .analysis-flow .stat-tiles > div {
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
@@ -1740,13 +1740,13 @@ tbody tr:hover { background: #fafcfe; }
   .analysis-flow .stat-tiles { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ================= 字体与响应式数据排版收尾 ================= */
-/* 窄屏页头：标题与操作区各占一行，避免按钮组把页面撑出横向滚动 */
+/* ================= 瀛椾綋涓庡搷搴斿紡鏁版嵁鎺掔増鏀跺熬 ================= */
+/* 绐勫睆椤靛ご锛氭爣棰樹笌鎿嶄綔鍖哄悇鍗犱竴琛岋紝閬垮厤鎸夐挳缁勬妸椤甸潰鎾戝嚭妯悜婊氬姩 */
 @media (max-width: 540px) {
   .page-title { flex-direction: column; align-items: stretch; }
   .title-actions { flex-shrink: 0; flex-wrap: wrap; justify-content: flex-start; }
 }
-/* 窄屏栅格：单列时必须允许收缩，否则宽表格的最小内容宽度会把整页撑出横向滚动 */
+/* 绐勫睆鏍呮牸锛氬崟鍒楁椂蹇呴』鍏佽鏀剁缉锛屽惁鍒欏琛ㄦ牸鐨勬渶灏忓唴瀹瑰搴︿細鎶婃暣椤垫拺鍑烘í鍚戞粴鍔?*/
 @media (max-width: 1000px) {
   .analysis-grid, .cost-layout, .info-layout, .version-layout, .factor-layout { grid-template-columns: minmax(0, 1fr) !important; }
   .analysis-grid > *, .cost-layout > *, .info-layout > *, .version-layout > *, .factor-layout > * { min-width: 0; }
@@ -1762,7 +1762,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-table th { padding-top: 7px; padding-bottom: 7px; font-size: 12.5px; }
 .sc-table td { padding-top: 7px; padding-bottom: 7px; }
 
-/* 概览图表标签允许两行显示，保留区分材料/机械名称所需的信息。 */
+/* 姒傝鍥捐〃鏍囩鍏佽涓よ鏄剧ず锛屼繚鐣欏尯鍒嗘潗鏂?鏈烘鍚嶇О鎵€闇€鐨勪俊鎭€?*/
 .sc-panel:not(.sc-transport) .sc-col > span {
   width: 100%; max-width: 100%; white-space: normal; overflow: visible;
   text-overflow: clip; overflow-wrap: anywhere; line-height: 1.2;
@@ -1770,7 +1770,7 @@ tbody tr:hover { background: #fafcfe; }
 }
 .sc-xlabels span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
 
-/* 版本页在窄屏单列排列，版本表格在卡片内部完整横向滚动。 */
+/* 鐗堟湰椤靛湪绐勫睆鍗曞垪鎺掑垪锛岀増鏈〃鏍煎湪鍗＄墖鍐呴儴瀹屾暣妯悜婊氬姩銆?*/
 .version-page .table-wrap { overflow-x: auto; }
 .version-page .wtable { min-width: 1040px; }
 .version-page .wtable .admin-actions { flex-wrap: wrap; }
@@ -1804,3 +1804,27 @@ tbody tr:hover { background: #fafcfe; }
   .version-page .wtable { min-width: 980px; }
   .version-page .wtable th, .version-page .wtable td { padding-left: 9px; padding-right: 9px; }
 }
+
+/* ================= 闃舵鍒嗘瀽鍗℃爣棰樿锛氬幓鎺夆€滈樁娈靛垎鏋愨€濆皬鏍囷紝鏍囬宸︾Щ锛屽競鍦烘寚瀵间环鏍煎眳涓笖涓庢爣棰樺悓瀛楀彿 ================= */
+.stage-card header.stage-analysis-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  justify-content: normal;
+  gap: 15px;
+}
+.stage-analysis-head .stage-head-main { grid-column: 1; }
+.stage-analysis-head .stage-head-side { grid-column: 2; justify-self: center; }
+.stage-analysis-head .stage-head-tail { grid-column: 3; }
+.stage-analysis-head .stage-price-link {
+  font-size: 19px;
+  line-height: 1.5;
+  font-weight: 600;
+  margin-left: 0;
+}
+@media (max-width: 860px) {
+  .stage-card header.stage-analysis-head { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .stage-analysis-head .stage-head-side { grid-column: 1; justify-self: start; }
+  .stage-analysis-head .stage-head-tail { display: none; }
+}
+

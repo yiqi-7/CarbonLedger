@@ -424,11 +424,12 @@ async function saveInline() {
 
   <div class="stage-detail-grid">
     <article class="stage-card">
-      <header>
-        <div class="stage-head-main"><small>阶段分析</small><h2>{{ analysisTitles[stageIndex] }}</h2></div>
+      <header class="stage-analysis-head">
+        <div class="stage-head-main"><h2>{{ analysisTitles[stageIndex] }}</h2></div>
         <div v-if="stageIndex === 0" class="stage-head-side">
           <a class="price-guide-link stage-price-link" href="https://www.zjzj.net/" target="_blank" rel="noopener noreferrer">市场指导价格</a>
         </div>
+        <div v-if="stageIndex === 0" class="stage-head-tail" aria-hidden="true"></div>
       </header>
 
       <div v-if="stageIndex === 0" class="stage-bars">
