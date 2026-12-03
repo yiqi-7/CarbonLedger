@@ -166,7 +166,7 @@ const stageSummaryRows = computed(() => {
   <div class="version-layout">
     <div class="version-main">
       <article class="wcard">
-        <header class="wcard-head"><div><h2>版本列表</h2><p>每次保存版本将记录当前核算数据快照。</p></div><span class="wcard-hint">{{versions.length}} 个版本</span></header>
+        <header class="wcard-head"><h2>版本列表</h2></header>
         <div class="wcard-body">
           <form id="version-save" class="version-save" @submit.prevent="saveVersion">
             <div class="info-form">
@@ -187,7 +187,7 @@ const stageSummaryRows = computed(() => {
         </div>
       </article>
       <article class="wcard version-logs">
-        <header class="wcard-head"><div><h2>版本变更记录</h2><p>最近四次保存的关键变更说明。</p></div><span class="wcard-hint">按时间倒序</span></header>
+        <header class="wcard-head"><h2>版本变更记录</h2></header>
         <div class="wcard-body">
           <ul v-if="recentVersions.length" class="version-timeline">
             <li v-for="v in recentVersions" :key="v.id"><b>v{{v.versionNumber}}</b><span>{{v.changeNote||'未填写变更说明'}}</span><small>{{dateTime(v.createdAt)}} · {{v.createdBy}}</small></li>
@@ -230,7 +230,7 @@ const stageSummaryRows = computed(() => {
   </div>
   <div class="report-main">
     <article class="wcard">
-      <header class="wcard-head"><div><h2>报告封面信息</h2><p>可在此填写，保存后导出报告即使用这些内容；留空时报告显示【填写】。</p></div><div class="title-actions"><button class="outline-btn" type="button" :disabled="coverLoading||coverSaving" @click="loadCover">{{ coverLoading ? '读取中…' : '重新读取' }}</button><button class="primary-btn" type="button" :disabled="coverSaving" @click="saveCover"><Save :size="16"/>{{ coverSaving ? '保存中…' : '保存封面信息' }}</button></div></header>
+      <header class="wcard-head"><h2>报告封面信息</h2><div class="title-actions"><button class="outline-btn" type="button" :disabled="coverLoading||coverSaving" @click="loadCover">{{ coverLoading ? '读取中…' : '重新读取' }}</button><button class="primary-btn" type="button" :disabled="coverSaving" @click="saveCover"><Save :size="16"/>{{ coverSaving ? '保存中…' : '保存封面信息' }}</button></div></header>
       <div class="wcard-body">
         <div v-if="coverNotice" class="report-cover-notice" role="status">{{ coverNotice }}</div>
         <div class="report-cover">
@@ -239,14 +239,14 @@ const stageSummaryRows = computed(() => {
       </div>
     </article>
     <article class="wcard">
-      <header class="wcard-head"><div><h2>项目概况</h2><p>项目基本信息与核算边界。</p></div></header>
+      <header class="wcard-head"><h2>项目概况</h2></header>
       <div class="wcard-body"><div class="table-wrap"><table class="wtable report-kv"><tbody>
         <tr v-for="(row,index) in overviewRows" :key="index"><th>{{row[0]}}</th><td>{{row[1]}}</td><th>{{row[2]}}</th><td>{{row[3]}}</td></tr>
         <tr><th>电网排放因子及年份</th><td colspan="3">{{gridFactorText}}</td></tr>
       </tbody></table></div></div>
     </article>
     <article v-for="tbl in stageTables" :key="tbl.title" class="wcard">
-      <header class="wcard-head"><div><h2>{{tbl.title}}</h2><p>分项明细数据，与阶段导入清单一致。</p></div><span class="wcard-hint">{{tbl.rows.length}} 行明细</span></header>
+      <header class="wcard-head"><h2>{{tbl.title}}</h2></header>
       <div class="wcard-body"><div class="table-wrap"><table class="wtable report-table">
         <thead><tr><th v-for="h in tbl.cols" :key="h">{{h}}</th></tr></thead>
         <tbody>
@@ -257,7 +257,7 @@ const stageSummaryRows = computed(() => {
       </table></div></div>
     </article>
     <article class="wcard">
-      <header class="wcard-head"><div><h2>数据汇总</h2><p>各阶段碳排放、成本与占比汇总。</p></div></header>
+      <header class="wcard-head"><h2>数据汇总</h2></header>
       <div class="wcard-body"><div class="table-wrap"><table class="wtable report-table">
         <thead><tr><th>阶段</th><th>碳排放总量(tCO₂e)</th><th>单位面积碳排放量(kgCO₂e/㎡)</th><th>成本(万元)</th><th>单位碳排放成本(元/tCO₂e)</th><th>碳排放占比(%)</th><th>成本占比(%)</th></tr></thead>
         <tbody><tr v-for="(r,ri) in stageSummaryRows" :key="ri"><td v-for="(c,ci) in r" :key="ci"><span :class="{ 'tabular-nums': ci > 0 }">{{c}}</span></td></tr></tbody>

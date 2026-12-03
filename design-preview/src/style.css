@@ -1875,3 +1875,9 @@ tbody tr:hover { background: #fafcfe; }
   .recycle-detail > div { grid-template-columns: 10px auto auto; }
 }
 .recycle-detail > div > .recycle-share { justify-self: stretch; }
+
+/* 核算范围：条目保持内容高度，多余空间平均放进条目之间，避免每张卡片内部空一大块 */
+.info-side .scope-list { align-content: start; }
+/* 右列卡片按内容高度排列，不再为了与左列等高把说明条目拉开 */
+.info-side { justify-content: flex-start; }
+.info-side > .wcard { flex: 0 0 auto; }

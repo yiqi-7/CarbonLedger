@@ -472,7 +472,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
   <section v-else-if="activePage==='项目信息'" class="info-page">
     <div class="page-title">
       <div><div class="eyebrow">项目资料 · {{currentProject?.projectName}}</div><h1>项目信息 <span class="title-tag">{{projectState(currentProject?.workflowStatus)}}</span></h1>
-        <p>维护项目基本信息、核算边界与负责人，作为碳核算与报告生成的基础资料。</p></div>
+        </div>
       <div class="title-actions">
         <button class="outline-btn" @click="activePage='项目概览'"><ArrowLeft :size="16"/>返回项目概览</button>
         <button class="primary-btn" :disabled="projectSaving" @click="saveProjectInfo"><Save :size="16"/>{{projectSaving?'保存中…':'保存信息'}}</button>
@@ -481,7 +481,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     <div class="info-layout">
       <div class="info-stack">
         <article class="wcard">
-          <header class="wcard-head"><div><h2>基本信息</h2><p>对应报告模板「项目概况」表字段，将同步至导出报告。</p></div><span class="wcard-hint">11 项</span></header>
+          <header class="wcard-head"><h2>基本信息</h2></header>
           <div class="wcard-body">
             <div class="info-form">
               <label class="span-2">项目名称<input v-model="projectInfo.name" placeholder="请输入项目名称"/></label>
@@ -502,7 +502,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
         </article>
         <article class="wcard info-image-card">
         <header class="wcard-head">
-          <div><h2>项目图片</h2><p>与项目概览页共用同一张图片，上传后自动压缩并完整显示。</p></div>
+          <div><h2>项目图片</h2></div>
           <div class="image-tools"><button @click="openInfoImagePicker"><ImagePlus :size="15"/>{{projectImage?'替换':'上传'}}</button><button v-if="projectImage" @click="removeProjectImage" aria-label="删除图片"><Trash2 :size="15"/></button></div>
           <input ref="infoImageInput" class="image-input" type="file" accept="image/*" @change="loadProjectImage"/>
         </header>
@@ -514,7 +514,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
         </div>
       </article>
       <article class="wcard">
-        <header class="wcard-head"><div><h2>项目周期与负责人</h2><p>项目周期用于区分核算年度，负责人负责数据复核与版本发布。</p></div></header>
+        <header class="wcard-head"><h2>项目周期与负责人</h2></header>
         <div class="wcard-body">
           <div class="info-form">
             <label>开工日期<input v-model="projectInfo.start" type="date"/></label>
@@ -527,14 +527,14 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     </div>
     <div class="info-side">
       <article class="wcard">
-        <header class="wcard-head"><div><h2>核算范围</h2><p>当前项目纳入四个生命周期阶段的碳排放核算。</p></div><span class="wcard-hint">4 个阶段</span></header>
+        <header class="wcard-head"><h2>核算范围</h2></header>
         <div class="wcard-body">
           <div class="scope-list"><div v-for="(s,i) in scopeItems" :key="s.title" class="scope-item"><span class="scope-index">0{{i+1}}</span><div><b>{{s.title}}</b><small>{{s.desc}}</small></div></div></div>
           <div class="info-note"><Info :size="17"/><span>核算边界按“建材—运输—施工—回收”全生命周期口径统计，保存后的资料将用于项目报告。</span></div>
         </div>
       </article>
       <article class="wcard">
-        <header class="wcard-head"><div><h2>填写说明</h2><p>按以下顺序完成项目建档与数据准备。</p></div></header>
+        <header class="wcard-head"><h2>填写说明</h2></header>
         <div class="wcard-body"><ol class="guide-steps"><li v-for="step in guideSteps" :key="step">{{step}}</li></ol></div>
       </article>
     </div>
