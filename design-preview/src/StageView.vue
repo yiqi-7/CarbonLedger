@@ -111,7 +111,7 @@ const recycleDonut = computed(() => {
 
 /* ---------------- 记录表列定义（与 WorkspaceContent 保持一致） ---------------- */
 const columns = [
-  ['材料名称', '类别', '用量（含计量单位）', '碳排放因子 (kgCO₂e/单位)', '排放量 (tCO₂e)', '市场价 (元/单位)', '成交价 (元/单位)', '总价 (万元)'],
+  ['材料名称', '类别', '用量（含计量单位）', '碳排放因子 (kgCO₂e/单位)', '排放量 (tCO₂e)', '市场价 (元/单位)', '成交价 (元/单位)', '总价 (万元)', '回收因子 (kgCO₂e/单位)', '回收系数 (0–1)'],
   ['车辆 / 货物', '运输量 (t)', '运距 (km)', '能源类型', '排放因子 (kgCO₂e/(t·km))', '排放量 (tCO₂e)', '运输单价 (元/km)', '总价 (万元)'],
   ['机械名称', '台班数（台班）', '能源类型', '台班能耗 (能源单位/台班)', '能源总耗 (能源单位)', '排放量 (tCO₂e)', '台班单价 (元)', '总价 (万元)'],
   ['回收材料', '类别', '回收量（含计量单位）', '回收因子 (kgCO₂e/单位)', '回收系数 (0–1)', '减碳量 (tCO₂e)', '回收单价 (元/单位)', '残值 (万元)']
@@ -119,13 +119,13 @@ const columns = [
 const stageColumns = computed(() => columns[stageIndex.value] || [])
 function cells(stage, row) {
   return [
-    [row.materialName || '—', row.type || '—', `${n(row.quantity)} ${row.unit || ''}`.trim(), n(row.emissionFactor, 6), n(row.emissionAmount), n(row.marketPrice), n(row.unitPrice), n(row.totalPrice)],
+    [row.materialName || '—', row.type || '—', `${n(row.quantity)} ${row.unit || ''}`.trim(), n(row.emissionFactor, 6), n(row.emissionAmount), n(row.marketPrice), n(row.unitPrice), n(row.totalPrice), n(row.recyclingFactor, 6), n(row.recyclingCoefficient)],
     [`${row.vehicleName || '—'} / ${row.transportedMaterial || '—'}`, n(row.transportQuantity), n(row.transportDistance), row.energyType || '—', n(row.emissionFactor, 6), n(row.emissionAmount), n(row.transportUnitPrice), n(row.transportTotalPrice)],
     [`${row.machineryName || '—'} ${row.standardSpecification || ''}`.trim(), n(row.shiftCount), row.energyType || '—', `${n(row.energyPerShift)} ${row.energyUnit || ''}`.trim(), `${n(row.totalEnergy)} ${row.energyUnit || ''}`.trim(), n((Number(row.emissionAmount) || 0) / 1000), n(row.shiftUnitPrice), n(row.totalPrice)],
     [row.materialName || '—', row.materialType || '—', `${n(row.recyclingQuantity)} ${row.unit || ''}`.trim(), n(row.recyclingFactor, 6), n(row.recyclingCoefficient), n(row.reductionAmount), n(row.recyclingUnitPrice), n(row.residualValue)]
   ][stage] || []
 }
-const numericCellIndexes = [[2, 3, 4, 5, 6, 7], [1, 2, 4, 5, 6, 7], [1, 3, 4, 5, 6, 7], [2, 3, 4, 5, 6, 7]]
+const numericCellIndexes = [[2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 4, 5, 6, 7], [1, 3, 4, 5, 6, 7], [2, 3, 4, 5, 6, 7]]
 const isNumericCell = (stage, index) => numericCellIndexes[stage]?.includes(index)
 
 /* ---------------- 导入 / 导出 / 刷新 ---------------- */
@@ -181,7 +181,7 @@ const ENERGY_PREVIEW_FACTOR = { 柴油: 2.63, 汽油: 2.34, 电力: 0.581 }
 
 function resetInlineForm() {
   const stage = stageIndex.value
-  if (stage === 0) inlineForm.value = { materialName: '', type: '金属', unit: 't', quantity: '', emissionFactor: '', marketPrice: '', unitPrice: '' }
+  if (stage === 0) inlineForm.value = { materialName: '', type: '金属', unit: 't', quantity: '', emissionFactor: '', marketPrice: '', unitPrice: '', recyclingFactor: '', recyclingCoefficient: '' }
   else if (stage === 1) inlineForm.value = { standardNo: '', transportedMaterial: '', transportQuantity: '', transportDistance: '', transportUnitPrice: '' }
   else if (stage === 2) inlineForm.value = { standardMachineryNo: '', shiftCount: '', shiftUnitPrice: '' }
   else inlineForm.value = { materialName: '', materialType: '金属', unit: 't', recyclingQuantity: '', recyclingFactor: '', recyclingCoefficient: '0.8', recyclingUnitPrice: '' }
@@ -291,7 +291,10 @@ function payloadOf() {
       materialName: form.materialName.trim(), type: form.type, unit: form.unit || 't',
       quantity: Number(form.quantity), emissionFactor: Number(form.emissionFactor),
       marketPrice: form.marketPrice === '' ? null : Number(form.marketPrice),
-      unitPrice: Number(form.unitPrice), dataSource: '行内录入', reviewStatus: 'DRAFT',
+      unitPrice: Number(form.unitPrice),
+      recyclingFactor: form.recyclingFactor === '' ? 0 : Number(form.recyclingFactor),
+      recyclingCoefficient: form.recyclingCoefficient === '' ? 0 : Number(form.recyclingCoefficient),
+      dataSource: '行内录入', reviewStatus: 'DRAFT',
     }
   }
   if (stage === 1) {
@@ -354,7 +357,7 @@ async function saveInline() {
       <p>{{ project.accountingPeriod || '核算周期未填写' }}　·　阶段数据与排放结构</p>
     </div>
     <div class="title-actions">
-      <button class="outline-btn" type="button" @click="emit('navigate','数据填报')"><ClipboardList :size="16"/>数据填报</button>
+      <button v-if="stageIndex !== 3" class="outline-btn" type="button" @click="emit('navigate','数据填报')"><ClipboardList :size="16"/>数据填报</button>
       <button class="outline-btn" type="button" :disabled="busy || loading" @click="refreshData"><RefreshCw :size="16"/>{{ loading ? '刷新中…' : '刷新数据' }}</button>
       <button class="primary-btn" type="button" :disabled="busy" @click="inlineOpen ? cancelInline() : startInline()">
         <component :is="inlineOpen ? X : Plus" :size="17"/>{{ inlineOpen ? '取消录入' : '新增记录' }}
@@ -439,7 +442,7 @@ async function saveInline() {
           <button v-if="stageIndex < 3" class="outline-btn" type="button" :disabled="busy" @click="pickImport"><Upload :size="15"/>导入清单</button>
         </div>
       </header>
-      <p v-if="stageIndex === 3" class="stage-import-note">回收记录通过「新增记录」录入，不提供清单导入与导出。</p>
+      <p v-if="stageIndex === 3" class="stage-import-note">回收材料由建材清单中填写了回收因子的材料自动生成；非建材类回收仍可用「新增记录」补充。</p>
 
       <div class="table-wrap">
         <table class="stage-table">
@@ -461,6 +464,8 @@ async function saveInline() {
                 <td><input v-model="inlineForm.marketPrice" class="cell-input" type="number" min="0" step="any" placeholder="选填" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
                 <td><input v-model="inlineForm.unitPrice" class="cell-input" type="number" min="0" step="any" placeholder="成交价" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
                 <td class="cell-readonly">{{ n(inlinePreview.total) }}</td>
+                <td><input v-model="inlineForm.recyclingFactor" class="cell-input" type="number" min="0" step="any" placeholder="选填" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
+                <td><input v-model="inlineForm.recyclingCoefficient" class="cell-input" type="number" min="0" max="1" step="any" placeholder="0–1" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
               </template>
 
               <template v-else-if="stageIndex === 1">
