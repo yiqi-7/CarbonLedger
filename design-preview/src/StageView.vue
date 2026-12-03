@@ -125,17 +125,6 @@ function cells(stage, row) {
   ][stage] || []
 }
 const numericCellIndexes = [[2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 4, 5, 6, 7], [1, 3, 4, 5, 6, 7], [2, 3, 4, 5, 6, 7]]
-/* 排放因子出处按《建筑碳排放计算标准》附录标注，与填报时引用的表格一致。 */
-const stageSourceNotes = [
-  '《建筑碳排放计算标准》GB/T 51366-2019 附录D（建材碳排放因子）',
-  '《建筑碳排放计算标准》GB/T 51366-2019 附录E（各类运输方式碳排放因子）',
-  '《建筑碳排放计算标准》GB/T 51366-2019 附录B（施工机械台班能源消耗）',
-  '建材清单中填写了回收因子的材料自动生成，回收因子取自《建筑碳排放计算标准》GB/T 51366-2019 附录D',
-]
-const stageSource = computed(() => stageSourceNotes[stageIndex.value] || '')
-/* 汇总条只放附录编号，完整出处放在导入清单标题下方 */
-const stageAppendices = ['附录D', '附录E', '附录B', '附录D']
-const stageAppendix = computed(() => stageAppendices[stageIndex.value] || '—')
 const isNumericCell = (stage, index) => numericCellIndexes[stage]?.includes(index)
 
 /* ---------------- 导入 / 导出 / 刷新 ---------------- */
@@ -416,16 +405,14 @@ async function saveInline() {
     </div>
     <div class="stage-summary-metric"><small>占项目总排放</small><b>{{ shareText }}</b></div>
     <div class="stage-summary-metric"><small>本阶段记录</small><b>{{ n(stageRows.length, 0) }} <i>条</i></b></div>
-    <div class="stage-summary-metric"><small>因子出处</small><b class="stage-summary-source">{{ stageAppendix }}</b></div>
   </div>
 
   <div class="stage-detail-grid">
     <article class="stage-card">
       <header>
         <div class="stage-head-main"><small>阶段分析</small><h2>{{ analysisTitles[stageIndex] }}</h2></div>
-        <div class="stage-head-side">
-          <a v-if="stageIndex === 0" class="price-guide-link stage-price-link" href="https://www.zjzj.net/" target="_blank" rel="noopener noreferrer">市场指导价格</a>
-          <span>服务端核算数据</span>
+        <div v-if="stageIndex === 0" class="stage-head-side">
+          <a class="price-guide-link stage-price-link" href="https://www.zjzj.net/" target="_blank" rel="noopener noreferrer">市场指导价格</a>
         </div>
       </header>
 
@@ -501,11 +488,9 @@ async function saveInline() {
     <article class="stage-card stage-import">
       <header>
         <div>
-          <small>导入清单</small><h2>{{ importTitles[stageIndex] }} · 分项导入清单</h2>
-          <p v-if="stageSource" class="stage-source-note">数据来源：{{ stageSource }}</p>
+          <h2>{{ importTitles[stageIndex] }} · 分项导入清单</h2>
         </div>
         <div class="stage-import-actions">
-          <span class="stage-record-count">{{ stageRows.length }} 条记录</span>
           <button v-if="stageIndex < 3" class="outline-btn" type="button" :disabled="busy" @click="exportList"><Download :size="15"/>导出清单</button>
           <button v-if="stageIndex < 3" class="outline-btn" type="button" :disabled="busy" @click="pickImport"><Upload :size="15"/>导入清单</button>
         </div>
@@ -592,10 +577,8 @@ async function saveInline() {
 .workspace-error button { background: none; border: 0; color: inherit; cursor: pointer; padding: 0; }
 .stage-empty { margin: 0; padding: 30px 20px; text-align: center; color: #8294aa; font-size: 14px; line-height: 1.7; }
 .stage-import-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
-.stage-record-count { font-size: 14px; color: #8d9db0; padding-top: 5px; white-space: nowrap; }
 .stage-import-note { margin: 0 0 16px; color: #7c8ea3; font-size: 13.5px; line-height: 1.6; }
 /* 因子出处：放在导入清单标题下方，与填报时引用的附录对应 */
-.stage-source-note { margin: 6px 0 0; color: #7c8ea3; font-size: 12.5px; line-height: 1.55; }
 /* ---------- 行内录入行 ---------- */
 .inline-error { margin-top: -6px; }
 .stage-table .inline-row > td { vertical-align: middle; padding: 8px 8px; background: #f6fbff; }
