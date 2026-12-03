@@ -13,6 +13,7 @@
     "typecheck": "npm run typecheck -w @carbonledger/shared && npm run typecheck -w server",
     "build": "npm run build:shared && npm run build -w server",
     "smoke:production": "node scripts/smoke-production.mjs",
+    "smoke:ui": "node scripts/smoke-ui.mjs",
     "test": "npm run test --workspaces --if-present",
     "check": "npm run typecheck && npm test && npm run build"
   },

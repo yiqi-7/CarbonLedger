@@ -28,6 +28,7 @@ npm run typecheck                    # shared 与 server 的 TypeScript 检查
 npm run dev:server                   # 后端 http://127.0.0.1:3000
 npm test                             # 运行服务端测试
 npm run check                        # 发布前完整检查：类型、测试、构建
+npm run smoke:ui                     # 前端冒烟：登录后逐页检查溢出与已下线功能（需先启动前后端）
 ```
 
 ### 启动演示环境
@@ -46,6 +47,10 @@ npx vite preview --port 4180 --host 127.0.0.1
 浏览器打开 <http://127.0.0.1:4180/>，账号 `admin` / `admin`。
 
 前端把 `/api` 代理到 `CARBON_API_TARGET`，缺省为 `http://127.0.0.1:3100`；后端跑在别的端口时用环境变量覆盖。
+
+`npm run smoke:ui` 用本机 Chrome 的 CDP 打开 `http://127.0.0.1:4180`，登录后走完九个页面，
+校验没有未捕获异常、桌面与 390px 宽度下无横向溢出、且「提交核算 / 版本管理」等已下线入口确实不存在。
+可用 `UI_BASE_URL`、`UI_USERNAME`、`UI_PASSWORD`、`UI_CHROME_PATH` 覆盖默认值。
 
 ## 说明
 
