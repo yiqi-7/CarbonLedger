@@ -1618,6 +1618,17 @@ tbody tr:hover { background: #fafcfe; }
   .sidebar-toggle { display: none; }
 }
 
+/* 运输折线图：圆点与数值标签固定在同一个绘图区坐标系内。
+   SVG 用 preserveAspectRatio="none" 拉伸，circle 会变成椭圆，因此标记点改用 HTML 正圆。 */
+.slc-tags { position: absolute; inset: 0 0 52px 0; pointer-events: none; }
+.slc-tags span { transform: translate(-50%, -150%); white-space: nowrap; }
+.slc-dots { position: absolute; inset: 0 0 52px 0; pointer-events: none; }
+.slc-dots i {
+  position: absolute; width: 9px; height: 9px; box-sizing: border-box;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: #0d2440; border: 2px solid #4ad6b0;
+}
+
 /* ================= 字体与响应式数据排版收尾 ================= */
 .tabular-nums { font-variant-numeric: tabular-nums; }
 .wtable td.tabular-nums, .stage-table td.tabular-nums, .admin-table td.tabular-nums,

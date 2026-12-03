@@ -394,14 +394,17 @@ async function saveInline() {
           <svg v-if="transportChart.points.length" viewBox="0 0 400 200" preserveAspectRatio="none" aria-label="各运输方式碳排放趋势">
             <polygon v-if="transportChart.area" :points="transportChart.area" fill="#4ad6b0" fill-opacity="0.10"/>
             <polyline v-if="transportChart.points.length > 1" :points="transportChart.line" fill="none" stroke="#4ad6b0" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
-            <g fill="#0d2440" stroke="#4ad6b0" stroke-width="2.5">
-              <circle v-for="point in transportChart.points" :key="point.name" :cx="point.x" :cy="point.y" r="4"/>
-            </g>
           </svg>
           <p v-else class="stage-empty">暂无运输记录，新增运输记录后生成趋势图。</p>
-          <div class="slc-tags">
-            <span v-for="point in transportChart.points" :key="'tag-' + point.name" :style="{ left: (point.x / 4).toFixed(2) + '%', top: (point.y / 2).toFixed(2) + '%' }">{{ n(point.value) }}</span>
-          </div>
+          <template v-if="transportChart.points.length">
+            <!-- 标记点用 HTML 绘制：SVG 横向拉伸会把 circle 压成椭圆，这里按同一百分比坐标叠加正圆 -->
+            <div class="slc-dots" aria-hidden="true">
+              <i v-for="point in transportChart.points" :key="'dot-' + point.name" :style="{ left: (point.x / 4).toFixed(2) + '%', top: (point.y / 2).toFixed(2) + '%' }"></i>
+            </div>
+            <div class="slc-tags">
+              <span v-for="point in transportChart.points" :key="'tag-' + point.name" :style="{ left: (point.x / 4).toFixed(2) + '%', top: (point.y / 2).toFixed(2) + '%' }">{{ n(point.value) }}</span>
+            </div>
+          </template>
           <div class="slc-x">
             <span v-for="point in transportChart.points" :key="'label-' + point.name">{{ point.short }}<small>{{ point.count }} 条记录</small></span>
           </div>
