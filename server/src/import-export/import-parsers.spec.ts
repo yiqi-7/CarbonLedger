@@ -113,20 +113,20 @@ describe('旧版 Excel 导出列', () => {
 
     expect(await readHeaders(build)).toMatchObject({
       name: '材料清单',
-      headers: ['材料名称', '类型', '用量', '单位', '碳排因子', '市场价（元）', '成交价（元）', '回收因子', '回收系数'],
+      headers: ['材料名称', '类别', '用量', '单位', '碳排放因子', '排放量（tCO₂e）', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数'],
     })
     expect(await readHeaders(transport)).toMatchObject({
       name: '运输记录清单',
-      headers: ['车辆名称', '运输货物', '运输量', '运距', '能源类型', '碳排放因子', '运输单价（元）'],
+      headers: ['车辆名称', '运输货物', '运输量', '运距', '能源类型', '碳排放因子', '排放量（tCO₂e）', '运输单价（元/(t·km)）', '运输总价（万元）'],
     })
     const recycling = await buildRecyclingWorkbook([] as RecyclingRecord[])
     expect(await readHeaders(construction)).toMatchObject({
       name: '工程台班清单',
-      headers: ['机械名称', '台班数', '能源类型', '单位台班能耗', '碳排放因子', '台班单价（元）'],
+      headers: ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源单位', '能源总耗', '碳排放因子', '排放量（tCO₂e）', '台班单价（元）', '台班总价（万元）'],
     })
     expect(await readHeaders(recycling)).toMatchObject({
       name: '回收记录清单',
-      headers: ['回收材料', '材料类别', '回收量', '单位', '回收因子', '回收系数', '回收单价（元）'],
+      headers: ['回收材料', '材料类别', '回收量', '单位', '回收因子', '回收系数', '减碳量（tCO₂e）', '回收单价（元/单位）', '残值（万元）'],
     })
   })
 })
