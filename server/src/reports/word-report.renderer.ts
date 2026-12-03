@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import type { CalcVersionSnapshot } from '@carbonledger/shared'
 import AdmZip from 'adm-zip'
+import { buildReportData, type ReportMetadata } from './report-data'
 import { reportImagePng } from './report-image'
 
-/** 报告统一占位符：空值、非数字、越界值一律显示为“—”。 */
-const DASH = '—'
+export type WordReportMetadata = ReportMetadata
 
 /** A4 纵向，左右 2cm、上下 2.2cm 页边距，正文可用宽度 9638 twips。 */
 const PAGE_WIDTH = 11906
@@ -13,264 +13,69 @@ const MARGIN_X = 1134
 const MARGIN_Y = 1247
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2
 
-function toFiniteNumber(value: unknown): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null
-  if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : null
-  }
-  return null
-}
-
-/**
- * 报告统一的数字格式化：固定小数位并四舍五入，消除二进制浮点长尾、NaN/Infinity 与科学计数法；
- * 空值回退为 fallback（默认“—”），负零归一为“0”。
- */
-function formatNumber(value: unknown, digits: number, fallback: string = DASH): string {
-  const numeric = toFiniteNumber(value)
-  if (numeric === null || Math.abs(numeric) >= 1e21) return fallback
-  const text = numeric.toFixed(digits)
-  return /^-0(?:\.0+)?$/.test(text) ? text.slice(1) : text
-}
-
-const emissionText = (value: unknown) => formatNumber(value, 3)
-const factorText = (value: unknown) => formatNumber(value, 3)
-const wanYuanText = (value: unknown) => formatNumber(value, 2)
-const yuanText = (value: unknown) => formatNumber(value, 2)
-const percentText = (value: unknown) => formatNumber(value, 1)
-const unitAreaText = (value: unknown) => formatNumber(value, 2)
-const unitCostText = (value: unknown) => formatNumber(value, 0)
-const quantityText = (value: unknown) =>
-  formatNumber(value, 3).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
-
-export interface WordReportMetadata {
-  reportNumber: string
-  compilingOrganization: string
-  commissioningOrganization: string
-  baselineStart: string
-  baselineEnd: string
-  issueDate: string
-  compiler?: string
-  reviewer?: string
-  approver?: string
-}
-
-/** 表格列宽比例（按内容分配，总和固定为正文宽度）。 */
+/** 表格列宽比例（按内容分配，渲染时缩放到正文宽度）。 */
 const WIDTHS = {
   project: [2400, 7238],
   sign: [3213, 3213, 3212],
-  build: [1900, 900, 1000, 950, 1050, 800, 800, 800, 700, 738],
-  transport: [1750, 1300, 700, 700, 700, 1150, 1000, 800, 1538],
-  construction: [1900, 700, 700, 1100, 1100, 950, 1000, 850, 1338],
-  recycling: [1700, 1000, 1050, 900, 800, 1050, 1050, 1088],
-  summary: [1500, 1500, 1500, 1100, 1400, 1000, 638],
 } as const
 
 /**
  * Creates a standards-structured DOCX report.
  *
- * 文档骨架：封面 → 分页 → 声明与签署 → 分页 → 1 项目概况 → 2 各阶段计算 →
- * 3 数据汇总（含图表）→ 4 分析与优化建议 → 5 结论 → 附录 A。
- * 标题使用 Heading 样式，表格统一表题编号、表头重复、行不跨页，页眉页脚带报告名与页码。
+ * 文档骨架与 PDF/Excel 完全一致：封面 → 分页 → 声明与签署 → 分页 → 1 项目概况 →
+ * 2 各阶段计算 → 3 数据汇总（含两张图表）。数据来自 buildReportData，保证三种格式同源。
  */
 @Injectable()
 export class WordReportRenderer {
-  async render(snapshot: CalcVersionSnapshot, metadata: WordReportMetadata): Promise<Buffer> {
-    const project = snapshot.project
-    const summary = snapshot.summary
-    const projectAddress = [project.province, project.cityDistrict, project.address]
-      .map(part => (part ?? '').trim())
-      .filter(Boolean)
-      .join(' ')
-    const buildingArea = toFiniteNumber(project.buildingArea) ?? 0
-    const reportTitle = '建筑碳排放及成本计算分析报告'
-    const reportNumber = metadata.reportNumber || `GB/T51366-2019-${project.projectName}`
-    const gridFactor = toFiniteNumber(project.gridEmissionFactor)
-
-    /* ---------- 数据口径：全部取自服务端 summary，保证与工作区页面一致 ---------- */
-    const transportQuantity = snapshot.transportRecords.reduce((sum, item) => sum + item.transportQuantity, 0)
-    const costById = new Map<string, number>()
-    for (const stage of summary.cost?.costStages ?? []) {
-      if (stage?.id) costById.set(stage.id, Number(stage.costWanYuan) || 0)
-    }
-    const buildCost = costById.get('build') ?? toFiniteNumber(summary.build?.totalMaterialCost) ?? 0
-    const transportCost = costById.get('transport')
-      ?? snapshot.transportRecords.reduce((sum, item) => sum + item.transportTotalPrice, 0)
-    const constructionCost = costById.get('construction')
-      ?? snapshot.constructionRecords.reduce((sum, item) => sum + item.totalPrice, 0)
-    const recyclingCost = costById.get('recycling')
-      ?? (summary.recycling?.estimatedResidualValue ? -Number(summary.recycling.estimatedResidualValue) : 0)
-    const netCost = toFiniteNumber(summary.cost?.netCostWanYuan) ?? (buildCost + transportCost + constructionCost + recyclingCost)
-
-    const stages = [
-      { name: '建材生产', emission: Number(summary.build?.totalEmission) || 0, cost: buildCost },
-      { name: '建材运输', emission: Number(summary.transport?.totalEmission) || 0, cost: transportCost },
-      { name: '建造', emission: (Number(summary.construction?.totalEmission) || 0) / 1000, cost: constructionCost },
-    ]
-    const recyclingEmission = -(Number(summary.recycling?.totalReduction) || 0)
-    const grossEmission = stages.reduce((sum, stage) => sum + Math.max(0, stage.emission), 0)
-    const positiveCost = stages.reduce((sum, stage) => sum + Math.max(0, stage.cost), 0)
-    const netEmission = Number(summary.emission?.netEmission) || 0
-    const lifecycle = [...stages, { name: '回收', emission: recyclingEmission, cost: recyclingCost }]
-    /* 报告模板的阶段名称：建材生产阶段 / 建材运输阶段 / 建造阶段 / 回收阶段 */
-    const stageLabel = (name: string) => `${name}阶段`
-    const chartLabels = lifecycle.map(stage => stageLabel(stage.name))
-
-    /* 占比只按三阶段正值计算；回收减碳单独列示，不参与占比。 */
-    const emissionShare = (emission: number) => grossEmission > 0 ? `${percentText(emission / grossEmission * 100)}` : DASH
-    const costShare = (cost: number) => positiveCost > 0 ? `${percentText(cost / positiveCost * 100)}` : DASH
-    const unitAreaEmission = (emission: number) => buildingArea > 0 ? unitAreaText(emission * 1000 / buildingArea) : DASH
-    const costPerEmission = (emission: number, cost: number) => emission > 0 ? unitCostText(cost * 10000 / emission) : DASH
-
+  async render(snapshot: CalcVersionSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
+    const data = buildReportData(snapshot, metadata)
     const blocks: string[] = []
 
-    /* ---------- 封面（按报告模板：项目名 + 报告名称 + 五项封面信息） ---------- */
-    blocks.push(this.p('CoverTitle', `${project.projectName}项目建筑碳排放及成本计算分析报告`))
-    blocks.push(this.p('CoverMeta', `报告编号：${reportNumber}`))
-    blocks.push(this.p('CoverMeta', `编制单位：${metadata.compilingOrganization || '【填写】'}`))
-    blocks.push(this.p('CoverMeta', `委托单位：${metadata.commissioningOrganization || '【填写】'}`))
-    blocks.push(this.p('CoverMeta', `核算基准期：${metadata.baselineStart || '【填写】'} — ${metadata.baselineEnd || '【填写】'}`))
-    blocks.push(this.p('CoverMeta', `签发日期：${metadata.issueDate || '【填写】'}`))
-    const coverImage = await reportImagePng(project.modelImage)
+    /* ---------- 封面 ---------- */
+    blocks.push(this.p('CoverTitle', data.cover.title))
+    blocks.push(this.p('CoverMeta', `报告编号：${data.cover.reportNumber}`))
+    blocks.push(this.p('CoverMeta', `编制单位：${data.cover.compilingOrganization}`))
+    blocks.push(this.p('CoverMeta', `委托单位：${data.cover.commissioningOrganization}`))
+    blocks.push(this.p('CoverMeta', `核算基准期：${data.cover.baselineStart} — ${data.cover.baselineEnd}`))
+    blocks.push(this.p('CoverMeta', `签发日期：${data.cover.issueDate}`))
+    const coverImage = await reportImagePng(snapshot.project.modelImage)
     if (coverImage) blocks.push(this.coverImageDrawing(coverImage))
     blocks.push(this.pageBreak())
 
     /* ---------- 声明与签署 ---------- */
     blocks.push(this.h1('声明与签署'))
-    blocks.push(this.bullet('核算声明：本报告为施工开工前的成本和碳计算。是依据设计文件和施工方案开展的碳排放预测、成本平衡、方案比选和目标制定。'))
-    blocks.push(this.bullet('活动数据来源于项目原始记录与资料凭证，报告数据、参数、假设、排除项已如实披露，数据来源可追溯。'))
-    blocks.push(this.bullet('围绕建材生产、建材运输、建筑建造与拆除、回收与再利用四个阶段，归集能源、建材、机械、运输及废弃物数据，形成“计算—分析—比选—优化—评价”的管理闭环。'))
+    for (const line of data.declaration) blocks.push(this.bullet(line))
     blocks.push(this.table(['编制人', '审核人', '批准人'], [[
-      metadata.compiler || '【填写】',
-      metadata.reviewer || '【填写】',
-      metadata.approver || '【填写】',
+      data.cover.compiler,
+      data.cover.reviewer,
+      data.cover.approver,
     ]], WIDTHS.sign, { headerFill: true }))
-    blocks.push(this.body(`项目现场踏勘日期：【填写】　工程地点：${projectAddress || '【填写】'}　报告签发单位：${metadata.compilingOrganization || '【填写】'}`))
+    blocks.push(this.body(`项目现场踏勘日期：【填写】　工程地点：${data.cover.engineeringSite}　报告签发单位：${data.cover.compilingOrganization}`))
     blocks.push(this.pageBreak())
 
     /* ---------- 1. 项目概况 ---------- */
     blocks.push(this.h1('1. 项目概况'))
-    blocks.push(this.table(['字段', '内容'], [
-      ['项目名称', project.projectName],
-      ['项目地址', projectAddress || DASH],
-      ['建筑类型/功能', project.buildingType || DASH],
-      ['地上/地下建筑面积', this.areaSplit(project)],
-      ['结构形式', project.structureType || DASH],
-      ['设计使用年限', project.designLife ? `${project.designLife} 年` : DASH],
-      ['核算期', project.accountingPeriod ? `${project.accountingPeriod} 年` : DASH],
-      ['主要能源系统', project.primaryEnergySystems || DASH],
-      ['电网排放因子及年份', gridFactor === null ? DASH : `${factorText(gridFactor)} kgCO₂e/kWh${project.gridEmissionFactorYear ? `（${project.gridEmissionFactorYear} 年）` : ''}`],
-    ], WIDTHS.project, { headerFill: true }))
+    blocks.push(this.table(['字段', '内容'], data.projectRows, WIDTHS.project, { headerFill: true }))
 
     /* ---------- 2. 建筑碳排放与成本计算 ---------- */
     blocks.push(this.h1('2. 建筑碳排放与成本计算'))
-
-    blocks.push(this.h2('2.1 建材生产阶段'))
-    blocks.push(this.table(
-      ['材料名称', '类型', '用量', '碳排放因子', '碳排放量', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数'],
-      [
-        ...snapshot.buildMaterials.map(item => [
-          item.materialName,
-          item.type,
-          `${quantityText(item.quantity)} ${item.unit}`,
-          factorText(item.emissionFactor),
-          emissionText(item.emissionAmount),
-          yuanText(item.marketPrice),
-          yuanText(item.unitPrice),
-          wanYuanText(item.totalPrice),
-          factorText(item.recyclingFactor),
-          factorText(item.recyclingCoefficient),
-        ]),
-        ['汇总', '', '', '', emissionText(summary.build?.totalEmission), '', '', wanYuanText(buildCost), '', ''],
-      ],
-      WIDTHS.build,
-      { fontSize: 16, numeric: [4, 5, 6, 7, 8, 9], summaryRow: true },
-    ))
-
-    blocks.push(this.h2('2.2 建材运输阶段'))
-    blocks.push(this.table(
-      ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子 (kgCO₂/t·km)', '碳排放量', '运输单价（元）', '运输总价（元）'],
-      [
-        ...snapshot.transportRecords.map(item => [
-          item.vehicleName,
-          item.transportedMaterial,
-          quantityText(item.transportQuantity),
-          quantityText(item.transportDistance),
-          item.energyType,
-          factorText(item.emissionFactor),
-          emissionText(item.emissionAmount),
-          yuanText(item.transportUnitPrice),
-          yuanText(item.transportTotalPrice * 10000),
-        ]),
-        ['汇总', '', quantityText(transportQuantity), '', '', '', emissionText(summary.transport?.totalEmission), '', yuanText(transportCost * 10000)],
-      ],
-      WIDTHS.transport,
-      { fontSize: 16, numeric: [2, 3, 5, 6, 7, 8], summaryRow: true },
-    ))
-
-    blocks.push(this.h2('2.3 建造阶段'))
-    blocks.push(this.table(
-      ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源总耗', '碳排放因子', '碳排放量', '台班单价（元）', '台班总价（万元）'],
-      [
-        ...snapshot.constructionRecords.map(item => [
-          item.machineryName,
-          quantityText(item.shiftCount),
-          item.energyType,
-          `${quantityText(item.energyPerShift)} ${item.energyUnit}`,
-          `${quantityText(item.totalEnergy)} ${item.energyUnit}`,
-          factorText(item.emissionFactor),
-          emissionText(item.emissionAmount / 1000),
-          yuanText(item.shiftUnitPrice),
-          wanYuanText(item.totalPrice),
-        ]),
-        ['汇总', quantityText(summary.construction?.totalShiftCount), '', '', '', '', emissionText((summary.construction?.totalEmission ?? 0) / 1000), '', wanYuanText(constructionCost)],
-      ],
-      WIDTHS.construction,
-      { fontSize: 16, numeric: [1, 3, 4, 5, 6, 7, 8], summaryRow: true },
-    ))
-
-    blocks.push(this.h2('2.4 回收利用'))
-    blocks.push(this.table(
-      ['回收材料', '材料类别', '回收量', '回收因子', '回收系数', '回收减碳量', '回收单价（元）', '回收残值（万元）'],
-      [
-        ...snapshot.recyclingRecords.map(item => [
-          item.materialName,
-          item.materialType,
-          `${quantityText(item.recyclingQuantity)} ${item.unit}`,
-          factorText(item.recyclingFactor),
-          factorText(item.recyclingCoefficient),
-          emissionText(item.reductionAmount),
-          yuanText(item.recyclingUnitPrice),
-          wanYuanText(item.residualValue),
-        ]),
-        ['汇总', '', quantityText(summary.recycling?.totalRecyclingQuantity), '', '', emissionText(summary.recycling?.totalReduction), '', wanYuanText(summary.recycling?.estimatedResidualValue)],
-      ],
-      WIDTHS.recycling,
-      { fontSize: 16, numeric: [2, 3, 4, 5, 6, 7], summaryRow: true },
-    ))
+    for (const stage of data.stages) {
+      blocks.push(this.h2(`${stage.section} ${stage.title}`))
+      blocks.push(this.table(stage.table.headers, stage.table.rows, stage.table.widths, {
+        fontSize: 16,
+        numeric: stage.table.numeric,
+        summaryRow: true,
+      }))
+    }
 
     /* ---------- 3. 数据汇总 ---------- */
     blocks.push(this.h1('3. 数据汇总'))
-    blocks.push(this.table(
-      ['阶段', '碳排放总量（tCO₂e）', '单位面积碳排放量（kgCO₂e/㎡）', '成本（万元）', '单位碳排放成本（元/tCO₂e）', '碳排放占比（%）', '成本占比（%）'],
-      [
-        ...lifecycle.map(stage => {
-          const isRecycling = stage.name === '回收'
-          return [
-            stageLabel(stage.name),
-            emissionText(stage.emission),
-            unitAreaEmission(stage.emission),
-            wanYuanText(stage.cost),
-            costPerEmission(stage.emission, stage.cost),
-            isRecycling ? '不计入' : emissionShare(stage.emission),
-            isRecycling ? '不计入' : costShare(stage.cost),
-          ]
-        }),
-        ['汇总', emissionText(netEmission), unitAreaEmission(netEmission), wanYuanText(netCost), costPerEmission(netEmission, netCost), '-', '-'],
-      ],
-      WIDTHS.summary,
-      { fontSize: 16, numeric: [1, 2, 3, 4], summaryRow: true },
-    ))
+    blocks.push(this.table(data.summary.headers, data.summary.rows, data.summary.widths, {
+      fontSize: 16,
+      numeric: data.summary.numeric,
+      summaryRow: true,
+    }))
+    blocks.push(this.body(data.summaryNote))
 
     blocks.push(this.h2('碳排放分析图'))
     blocks.push(this.chartBlock(1, '碳排放分析图'))
@@ -278,23 +83,13 @@ export class WordReportRenderer {
     blocks.push(this.chartBlock(2, '成本分析图'))
 
     const charts = [
-      { title: '碳排放分析图', labels: chartLabels, values: lifecycle.map(stage => stage.emission) },
-      { title: '成本分析图', labels: chartLabels, values: lifecycle.map(stage => stage.cost) },
+      { title: '碳排放分析图', labels: data.chartLabels, values: data.chartEmission },
+      { title: '成本分析图', labels: data.chartLabels, values: data.chartCost },
     ]
-    return this.toDocx(blocks.join(''), charts, coverImage, { reportTitle: `${project.projectName}项目建筑碳排放及成本计算分析报告`, reportNumber })
-  }
-
-  /** 地上/地下面积缺失时回退到总建筑面积，完全缺失时显示“未填写”，避免出现“ / ”。 */
-  private areaSplit(project: CalcVersionSnapshot['project']): string {
-    const above = toFiniteNumber(project.aboveGroundArea)
-    const below = toFiniteNumber(project.belowGroundArea)
-    if (above !== null && below !== null) return `${quantityText(above)} / ${quantityText(below)}`
-    if (above !== null || below !== null) {
-      return `${above === null ? '未填写' : quantityText(above)} / ${below === null ? '未填写' : quantityText(below)}`
-    }
-    const total = toFiniteNumber(project.buildingArea)
-    if (total !== null && total > 0) return `总建筑面积 ${quantityText(total)} m²（未填写地上/地下分区）`
-    return '未填写'
+    return this.toDocx(blocks.join(''), charts, coverImage, {
+      reportTitle: data.cover.title,
+      reportNumber: data.cover.reportNumber,
+    })
   }
 
   /* ---------------- 文档块构造 ---------------- */
@@ -343,8 +138,7 @@ export class WordReportRenderer {
       const bold = isHeader || (isLast && options.summaryRow) ? '<w:b/>' : ''
       return `<w:tc><w:tcPr><w:tcW w:w="${scaled[col]}" w:type="dxa"/>${fill}<w:vAlign w:val="center"/></w:tcPr>`
         + `<w:p><w:pPr><w:pStyle w:val="TableText"/><w:spacing w:before="0" w:after="0"/><w:jc w:val="${align}"/><w:rPr><w:sz w:val="${fontSize}"/>${bold}</w:rPr></w:pPr>`
-        + `<w:r><w:rPr><w:sz w:val="${fontSize}"/>${bold}</w:rPr><w:t xml:space="preserve">${this.xml(text)}</w:t></w:r>`
-        + '</w:p></w:tc>'
+        + `<w:r><w:rPr><w:sz w:val="${fontSize}"/>${bold}</w:rPr><w:t xml:space="preserve">${this.xml(text)}</w:t></w:r></w:p></w:tc>`
     }
     const headerRow = `<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${headers.map((h, i) => cell(h, i, true, false)).join('')}</w:tr>`
     const bodyRows = rows.map((row, rowIndex) => {
@@ -418,9 +212,9 @@ export class WordReportRenderer {
       + '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="宋体" w:hAnsi="Arial"/><w:sz w:val="21"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="320" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
       + '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="320" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="宋体" w:hAnsi="Arial"/><w:sz w:val="21"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Body"><w:name w:val="Body Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:firstLineChars="200" w:firstLine="420"/><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="21"/></w:rPr></w:style>'
+      + '<w:style w:type="paragraph" w:styleId="Bullet"><w:name w:val="Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="21"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="180"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style>'
-      + '<w:style w:type="paragraph" w:styleId="Bullet"><w:name w:val="Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="21"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="80"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="18"/><w:color w:val="595959"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="16"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="CoverTitle"><w:name w:val="Cover Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="2400" w:after="240"/><w:jc w:val="center"/></w:pPr><w:rPr><w:b/><w:sz w:val="44"/></w:rPr></w:style>'

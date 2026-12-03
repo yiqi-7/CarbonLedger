@@ -93,25 +93,41 @@ export class ReportsService {
   }
 
   async exportCurrentExcel(projectId: number, userId: number): Promise<Buffer> {
-    const bytes = await this.excelRenderer.render(await this.currentSnapshot(projectId, userId))
+    const [snapshot, metadata] = await Promise.all([
+      this.currentSnapshot(projectId, userId),
+      this.getMetadata(projectId, userId),
+    ])
+    const bytes = await this.excelRenderer.render(snapshot, metadata)
     await this.audit.record(userId, 'REPORT_EXPORTED', 'PROJECT', String(projectId), '当前核算 Excel')
     return bytes
   }
 
   async exportCurrentPdf(projectId: number, userId: number): Promise<Buffer> {
-    const bytes = await this.pdfRenderer.render(await this.currentSnapshot(projectId, userId))
+    const [snapshot, metadata] = await Promise.all([
+      this.currentSnapshot(projectId, userId),
+      this.getMetadata(projectId, userId),
+    ])
+    const bytes = await this.pdfRenderer.render(snapshot, metadata)
     await this.audit.record(userId, 'REPORT_EXPORTED', 'PROJECT', String(projectId), '当前核算 PDF')
     return bytes
   }
 
   async exportExcel(projectId: number, userId: number, versionId: number): Promise<Buffer> {
-    const bytes = await this.excelRenderer.render(await this.getSnapshot(projectId, userId, versionId))
+    const [snapshot, metadata] = await Promise.all([
+      this.getSnapshot(projectId, userId, versionId),
+      this.getMetadata(projectId, userId),
+    ])
+    const bytes = await this.excelRenderer.render(snapshot, metadata)
     await this.audit.record(userId, 'REPORT_EXPORTED', 'VERSION', String(versionId), '版本 Excel')
     return bytes
   }
 
   async exportPdf(projectId: number, userId: number, versionId: number): Promise<Buffer> {
-    const bytes = await this.pdfRenderer.render(await this.getSnapshot(projectId, userId, versionId))
+    const [snapshot, metadata] = await Promise.all([
+      this.getSnapshot(projectId, userId, versionId),
+      this.getMetadata(projectId, userId),
+    ])
+    const bytes = await this.pdfRenderer.render(snapshot, metadata)
     await this.audit.record(userId, 'REPORT_EXPORTED', 'VERSION', String(versionId), '版本 PDF')
     return bytes
   }

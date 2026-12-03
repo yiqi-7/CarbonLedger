@@ -3,14 +3,34 @@ import { Logger } from '@nestjs/common'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CalcVersionSnapshot } from '@carbonledger/shared'
+import { buildReportData, type ReportMetadata, type ReportTable } from './report-data'
 import { reportImagePng } from './report-image'
 
-/** Renders a calculation snapshot into the PDF report format. */
+const COLOR_TEXT = '#1F3A57'
+const COLOR_MUTED = '#5A7189'
+const COLOR_LINE = '#B8CCE0'
+const COLOR_HEADER_FILL = '#E8F1F8'
+const COLOR_SUMMARY_FILL = '#F4F8FC'
+const COLOR_BAR = '#4A90D9'
+const COLOR_BAR_NEGATIVE = '#2F9B80'
+
+/**
+ * PDF 报告与 Word/Excel 共用同一套报告数据：
+ * 封面 → 声明与签署 → 1. 项目概况 → 2. 各阶段清单 → 3. 数据汇总与图表。
+ */
 export class PdfReportRenderer {
   private readonly logger = new Logger(PdfReportRenderer.name)
 
-  async render(snapshot: CalcVersionSnapshot): Promise<Buffer> {
-    const document = new PDFDocument({ size: 'A4', margin: 42 })
+  async render(snapshot: CalcVersionSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
+    const data = buildReportData(snapshot, metadata)
+    const document = new PDFDocument({
+      size: 'A4',
+      margins: { top: 56, bottom: 60, left: 48, right: 48 },
+      bufferPages: true,
+      info: { Title: data.cover.title, Author: data.cover.compilingOrganization },
+    })
+    /* 手动排版：关闭 PDFKit 的自动分页，分页完全由页高判断控制。 */
+    this.manualLayout(document)
     if (!this.applyCjkFont(document)) {
       this.logger.warn('未找到可用的中文字体，PDF 中的中文可能无法正确显示')
     }
@@ -22,51 +42,265 @@ export class PdfReportRenderer {
       document.on('error', reject)
     })
 
-    document.fontSize(20).text('建筑碳排放核算报告', { align: 'center' })
-    document.moveDown(0.8)
-    document.fontSize(11)
-    document.text(`项目名称：${snapshot.project.projectName}`)
-    document.text(`项目地点：${[snapshot.project.province, snapshot.project.cityDistrict, snapshot.project.address].filter(Boolean).join(' ')}`)
-    document.text(`建筑面积：${snapshot.project.buildingArea} ㎡`)
-    document.text(`核算标准：${snapshot.project.accountingStandard}`)
-    document.text(`版本号：v${snapshot.versionNumber}    保存时间：${snapshot.savedAt}`)
     const imagePng = await reportImagePng(snapshot.project.modelImage)
-    if (imagePng) {
-      document.moveDown(0.4)
-      document.image(imagePng, { fit: [220, 140], align: 'center' })
+
+    this.cover(document, data, imagePng)
+    document.addPage()
+    this.declaration(document, data)
+    document.addPage()
+
+    this.sectionTitle(document, '1. 项目概况')
+    this.keyValueTable(document, data.projectRows)
+
+    this.sectionTitle(document, '2. 建筑碳排放与成本计算')
+    for (const stage of data.stages) {
+      /* 标题至少和表头、两行数据同页，避免出现“2.4 回收利用”孤零零落在页尾 */
+      this.ensureSpace(document, 90)
+      this.subTitle(document, `${stage.section} ${stage.title}`)
+      this.table(document, stage.table, stage.table.headers.length > 8 ? 7.2 : 8)
     }
 
-    document.moveDown(0.8)
-    document.fontSize(14).text('一、生命周期碳排放汇总')
-    document.fontSize(10)
-    for (const stage of snapshot.summary.emission.stages) {
-      document.text(`${stage.name}：${stage.emission.toFixed(6)} tCO₂e`)
-    }
-    document.text(`净碳排放：${snapshot.summary.emission.netEmission.toFixed(6)} tCO₂e`)
-    document.text(`单位面积净排放：${snapshot.summary.emission.unitAreaNetEmission.toFixed(6)} kgCO₂e/㎡`)
+    this.sectionTitle(document, '3. 数据汇总')
+    this.table(document, data.summary, 7.6)
+    document.moveDown(0.4)
+    document.fontSize(8).fillColor(COLOR_MUTED).text(data.summaryNote, { width: this.contentWidth(document) })
 
-    document.moveDown(0.8)
-    document.fontSize(14).text('二、成本汇总')
-    document.fontSize(10)
-    document.text(`总成本：${snapshot.summary.cost.totalCost.toFixed(6)} 万元`)
-    document.text(`单位面积建材成本：${snapshot.summary.cost.unitAreaBuildCost.toFixed(6)} 万元/㎡`)
-    document.text(`单位成本碳排：${snapshot.summary.cost.unitCostEmission.toFixed(6)} tCO₂e/万元`)
+    this.chart(document, '碳排放分析图（tCO₂e）', data.chartLabels, data.chartEmission)
+    this.chart(document, '成本分析图（万元）', data.chartLabels, data.chartCost)
 
-    this.pdfTable(document, '三、建材生产清单', ['材料', '类别', '用量', '碳排（t）'], snapshot.buildMaterials.map(item => [
-      item.materialName, item.type, String(item.quantity), item.emissionAmount.toFixed(6),
-    ]))
-    this.pdfTable(document, '四、运输清单', ['车辆', '货物', '运量', '碳排（t）'], snapshot.transportRecords.map(item => [
-      item.vehicleName, item.transportedMaterial, String(item.transportQuantity), item.emissionAmount.toFixed(6),
-    ]))
-    this.pdfTable(document, '五、施工清单', ['机械', '能源', '台班', '碳排（t）'], snapshot.constructionRecords.map(item => [
-      item.machineryName, item.energyType, String(item.shiftCount), (item.emissionAmount / 1000).toFixed(6),
-    ]))
-    this.pdfTable(document, '六、回收减排清单', ['材料', '类别', '回收量', '减排（t）'], snapshot.recyclingRecords.map(item => [
-      item.materialName, item.materialType, String(item.recyclingQuantity), item.reductionAmount.toFixed(6),
-    ]))
-
+    this.decoratePages(document, data.cover.title)
     document.end()
     return completed
+  }
+
+  private cover(
+    document: PDFKit.PDFDocument,
+    data: ReturnType<typeof buildReportData>,
+    imagePng: Buffer | null,
+  ): void {
+    const width = this.contentWidth(document)
+    const left = document.page.margins.left
+    document.fillColor(COLOR_TEXT).fontSize(22).text(data.cover.title, left, 150, { width, align: 'center' })
+    document.moveDown(0.6)
+    document.fontSize(12).fillColor(COLOR_MUTED).text(`项目名称：${data.cover.projectName}`, { width, align: 'center' })
+
+    if (imagePng) {
+      const top = document.y + 24
+      const imageWidth = Math.min(width * 0.62, 320)
+      const height = Math.min(200, imageWidth * 0.62)
+      document.image(imagePng, left + (width - imageWidth) / 2, top, { fit: [imageWidth, height] })
+      document.y = top + height + 16
+    } else {
+      document.moveDown(2)
+    }
+
+    const coverRows: Array<[string, string]> = [
+      ['报告编号', data.cover.reportNumber],
+      ['编制单位', data.cover.compilingOrganization],
+      ['委托单位', data.cover.commissioningOrganization],
+      ['核算基准期', `${data.cover.baselineStart} — ${data.cover.baselineEnd}`],
+      ['签发日期', data.cover.issueDate],
+    ]
+    document.moveDown(1.2)
+    for (const [label, value] of coverRows) {
+      document.fontSize(11).fillColor(COLOR_MUTED).text(`${label}：${value}`, { width, align: 'center' })
+      document.moveDown(0.25)
+    }
+  }
+
+  private declaration(document: PDFKit.PDFDocument, data: ReturnType<typeof buildReportData>): void {
+    this.sectionTitle(document, '声明与签署')
+    document.fontSize(10.5).fillColor(COLOR_TEXT)
+    for (const line of data.declaration) {
+      document.text(`• ${line}`, { width: this.contentWidth(document), lineGap: 4, align: 'justify' })
+      document.moveDown(0.35)
+    }
+    document.moveDown(0.8)
+    document.fontSize(10.5).fillColor(COLOR_TEXT).text(
+      `编制人：${data.cover.compiler}          审核人：${data.cover.reviewer}          批准人：${data.cover.approver}`,
+      { width: this.contentWidth(document) },
+    )
+    document.moveDown(0.4)
+    document.fontSize(10.5).fillColor(COLOR_TEXT).text(
+      `项目现场踏勘日期：【填写】　工程地点：${data.cover.engineeringSite}　报告签发单位：${data.cover.compilingOrganization}`,
+      { width: this.contentWidth(document) },
+    )
+  }
+
+  private sectionTitle(document: PDFKit.PDFDocument, text: string): void {
+    document.moveDown(0.9)
+    document.fontSize(15).fillColor(COLOR_TEXT).text(text, { width: this.contentWidth(document) })
+    document.moveDown(0.4)
+  }
+
+  private subTitle(document: PDFKit.PDFDocument, text: string): void {
+    document.moveDown(0.6)
+    document.fontSize(11.5).fillColor(COLOR_TEXT).text(text, { width: this.contentWidth(document) })
+    document.moveDown(0.3)
+  }
+
+  private keyValueTable(document: PDFKit.PDFDocument, rows: Array<[string, string]>): void {
+    const table: ReportTable = {
+      headers: ['字段', '内容'],
+      rows: rows.map(row => [row[0], row[1]]),
+      widths: [2400, 7238],
+      numeric: [],
+      formats: ['@', '@'],
+    }
+    this.table(document, table, 9)
+  }
+
+  /** 关闭 PDFKit 的自动分页：所有分页由本渲染器按行高判断。 */
+  private manualLayout(document: PDFKit.PDFDocument): void {
+    document.page.margins.bottom = 0
+  }
+
+  /** 新增一页并恢复手动排版状态。 */
+  private newPage(document: PDFKit.PDFDocument): void {
+    document.addPage()
+    this.manualLayout(document)
+    document.y = document.page.margins.top
+  }
+
+  /** 剩余空间不足时换页（用于标题与表格的粘连控制）。 */
+  private ensureSpace(document: PDFKit.PDFDocument, needed: number): void {
+    if (document.y + needed > this.printableBottom(document)) this.newPage(document)
+  }
+
+  /** 正文可绘制下边界（页高 - 下边距 60）。 */
+  private printableBottom(document: PDFKit.PDFDocument): number {
+    return document.page.height - 60
+  }
+
+  /** 绘制表格：表头重复、自动换行、跨页拆行。 */
+  private table(document: PDFKit.PDFDocument, table: ReportTable, fontSize: number): void {
+    this.drawTable(document, table, fontSize)
+  }
+
+  private drawTable(document: PDFKit.PDFDocument, table: ReportTable, fontSize: number): void {
+    const left = document.page.margins.left
+    const available = this.contentWidth(document)
+    const columns = table.headers.length
+    const ratios = table.widths.slice(0, columns)
+    const ratioSum = ratios.reduce((sum, value) => sum + value, 0) || 1
+    const widths = ratios.map(value => available * value / ratioSum)
+    const padding = 3
+    const bottom = this.printableBottom(document)
+
+    document.fontSize(fontSize)
+    const rowHeight = (cells: string[]): number => {
+      const heights = cells.map((cell, index) => document.heightOfString(String(cell ?? ''), {
+        width: Math.max(12, widths[index] - padding * 2),
+      }) + padding * 2)
+      return Math.max(15, ...heights)
+    }
+
+    const drawRow = (cells: string[], height: number, style: 'header' | 'body' | 'summary', y: number): void => {
+      let x = left
+      const fill = style === 'header' ? COLOR_HEADER_FILL : style === 'summary' ? COLOR_SUMMARY_FILL : '#FFFFFF'
+      for (let index = 0; index < columns; index += 1) {
+        document.rect(x, y, widths[index], height).fillAndStroke(fill, COLOR_LINE)
+        const align = style === 'header' ? 'center' : table.numeric.includes(index) ? 'right' : 'left'
+        document.fillColor(COLOR_TEXT).fontSize(fontSize).text(
+          String(cells[index] ?? ''),
+          x + padding,
+          y + padding,
+          { width: Math.max(10, widths[index] - padding * 2), align },
+        )
+        x += widths[index]
+      }
+      document.y = y + height
+    }
+
+    let y = document.y
+    const headerHeight = rowHeight(table.headers)
+    if (y + headerHeight > bottom) {
+      this.newPage(document)
+      y = document.y
+    }
+    drawRow(table.headers, headerHeight, 'header', y)
+
+    table.rows.forEach((row, rowIndex) => {
+      const isSummary = Boolean(table.summaryRow) && rowIndex === table.rows.length - 1
+      const height = rowHeight(row)
+      y = document.y
+      if (y + height > bottom) {
+        this.newPage(document)
+        y = document.y
+        drawRow(table.headers, rowHeight(table.headers), 'header', y)
+        y = document.y
+      }
+      drawRow(row, height, isSummary ? 'summary' : 'body', y)
+    })
+    document.x = left
+    document.y += 6
+  }
+
+  /** 横向条形图：正值蓝色、负值（回收减碳）绿色。 */
+  private chart(document: PDFKit.PDFDocument, title: string, labels: string[], values: number[]): void {
+    this.drawChart(document, title, labels, values)
+  }
+
+  private drawChart(document: PDFKit.PDFDocument, title: string, labels: string[], values: number[]): void {
+    const left = document.page.margins.left
+    const available = this.contentWidth(document)
+    const bottom = this.printableBottom(document)
+    const rowHeight = 20
+    const labelWidth = 86
+    const valueWidth = 66
+    const barWidth = available - labelWidth - valueWidth - 12
+    const maxValue = Math.max(...values.map(value => Math.abs(value)), 1)
+
+    document.moveDown(0.6)
+    if (document.y + 24 + values.length * rowHeight > bottom) this.newPage(document)
+    document.fontSize(11.5).fillColor(COLOR_TEXT).text(title, { width: available })
+    document.moveDown(0.35)
+
+    const baseY = document.y
+    values.forEach((value, index) => {
+      const y = baseY + index * rowHeight
+      if (y + rowHeight > bottom) return
+      const ratio = Math.min(Math.abs(value) / maxValue, 1)
+      const width = Math.max(2, barWidth * ratio)
+      document.fontSize(8.5).fillColor(COLOR_TEXT).text(labels[index] ?? '', left, y + 4, { width: labelWidth - 6 })
+      document.rect(left + labelWidth, y + 5, barWidth, 9).fill('#EDF3FA')
+      document.rect(left + labelWidth, y + 5, width, 9).fill(value < 0 ? COLOR_BAR_NEGATIVE : COLOR_BAR)
+      document.fillColor(COLOR_TEXT).fontSize(8.5).text(
+        value.toFixed(3),
+        left + labelWidth + barWidth + 6,
+        y + 4,
+        { width: valueWidth, align: 'right' },
+      )
+    })
+    document.x = left
+    document.y = baseY + values.length * rowHeight + 4
+  }
+
+  /** 页眉（第 2 页起）与页脚页码。 */
+  private decoratePages(document: PDFKit.PDFDocument, title: string): void {
+    const range = document.bufferedPageRange()
+    for (let index = 0; index < range.count; index += 1) {
+      document.switchToPage(range.start + index)
+      const pageWidth = document.page.width
+      const left = document.page.margins.left
+      const width = pageWidth - left - document.page.margins.right
+      if (index > 0) {
+        document.fontSize(8).fillColor(COLOR_MUTED)
+          .text(title, left, document.page.margins.top - 26, { width, align: 'right', lineBreak: false })
+        document.moveTo(left, document.page.margins.top - 14).lineTo(left + width, document.page.margins.top - 14)
+          .lineWidth(0.5).strokeColor(COLOR_LINE).stroke()
+      }
+      document.fontSize(8).fillColor(COLOR_MUTED).text(
+        `第 ${index + 1} 页 / 共 ${range.count} 页`,
+        left,
+        document.page.height - 60 + 18,
+        { width, align: 'center', lineBreak: false },
+      )
+    }
+  }
+
+  private contentWidth(document: PDFKit.PDFDocument): number {
+    return document.page.width - document.page.margins.left - document.page.margins.right
   }
 
   private applyCjkFont(document: PDFKit.PDFDocument): boolean {
@@ -87,25 +321,9 @@ export class PdfReportRenderer {
         else document.font(candidate.path)
         return true
       } catch {
-        // Continue with the next candidate font.
+        // 尝试下一个候选字体
       }
     }
     return false
-  }
-
-  private pdfTable(
-    document: PDFKit.PDFDocument,
-    title: string,
-    headers: string[],
-    rows: string[][],
-  ): void {
-    document.moveDown(0.8)
-    document.fontSize(14).text(title)
-    document.fontSize(8)
-    document.text(headers.join(' | '))
-    for (const row of rows) {
-      if (document.y > 760) document.addPage()
-      document.text(row.join(' | '))
-    }
   }
 }
