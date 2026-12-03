@@ -21,7 +21,7 @@ const nowText=ref('')
 let clockTimer=null
 function tickClock(){
   const d=new Date(), pad=n=>String(n).padStart(2,'0')
-  nowText.value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  nowText.value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 onMounted(()=>{tickClock();clockTimer=setInterval(tickClock,1000)})
 onUnmounted(()=>{if(clockTimer)clearInterval(clockTimer)})

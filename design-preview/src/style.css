@@ -58,11 +58,11 @@ i, em { font-style: normal; }
 /* 顶栏当前时间：居中、等宽数字，颜色与顶栏辅助文字一致 */
 .top-clock {
   position: absolute; left: 50%; transform: translateX(-50%);
-  font-size: 14px; font-weight: 550; letter-spacing: .4px;
-  font-variant-numeric: tabular-nums; color: #64768d;
+  font-size: 18px; font-weight: 650; letter-spacing: .6px;
+  font-variant-numeric: tabular-nums; color: #5b6e86;
   pointer-events: none; white-space: nowrap;
 }
-.project-view .top-clock { color: #adbed2; }
+.project-view .top-clock { color: #c3d3e6; }
 @media (max-width: 1180px) { .top-clock { display: none; } }
 .crumb { color: #738399; }
 .slash { color: #a0adbf; margin: 0 13px; }
