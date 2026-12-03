@@ -33,8 +33,6 @@ describe('Project membership permissions (e2e)', () => {
     }
     const created = await api().post('/api/projects').set('Authorization', auth(0)).send({ projectName: '成员权限测试', buildingArea: 100 }).expect(201)
     projectId = created.body.id
-    const version = await api().post(path('/versions')).set('Authorization', auth(0)).send({ name: '权限快照' }).expect(201)
-    versionId = version.body.id
   })
 
   afterAll(async () => {
@@ -58,22 +56,21 @@ describe('Project membership permissions (e2e)', () => {
     expect(members.body[0].user.passwordHash).toBeUndefined()
   })
 
-  it('viewer reads workspace, all records/factors, versions and report exports; catalog exposes role', async () => {
+  it('viewer reads workspace, all records/factors and report exports; catalog exposes role', async () => {
     const catalog = await api().get('/api/projects').set('Authorization', auth(2)).expect(200)
     expect(catalog.body.find((p: { id: number }) => p.id === projectId)).toMatchObject({ accessRole: 'VIEWER' })
-    for (const suffix of ['', '/analysis', '/analysis/workspace', '/build-materials', '/transport-records', '/construction-records', '/recycling-records', '/build-factors', '/transport-factors', '/versions', `/versions/${versionId}`, '/reports/metadata', '/reports/current/excel', `/reports/${versionId}/excel`, '/exports/build-materials']) {
+    for (const suffix of ['', '/analysis', '/analysis/workspace', '/build-materials', '/transport-records', '/construction-records', '/recycling-records', '/build-factors', '/transport-factors', '/reports/metadata', '/reports/current/excel', '/exports/build-materials']) {
       await api().get(path(suffix)).set('Authorization', auth(2)).expect(200)
     }
     await api().get(path()).set('Authorization', auth(4)).expect(403)
   })
 
-  it('viewer cannot mutate project, factors, records, versions, reports, image or import', async () => {
+  it('viewer cannot mutate project, factors, records, reports, image or import', async () => {
     for (const [suffix, body] of [
       ['', { projectName: '不可写' }], ['/workflow-status', { status: 'IN_REVIEW' }],
-      ['/reports/metadata', { compiler: '不可写' }], [`/versions/${versionId}`, { name: '不可写' }],
+      ['/reports/metadata', { compiler: '不可写' }],
     ] as const) await api().patch(path(suffix)).set('Authorization', auth(2)).send(body).expect(403)
-    await api().post(path('/versions')).set('Authorization', auth(2)).send({}).expect(403)
-    for (const suffix of ['/build-materials/999', '/transport-records/999', '/construction-records/999', '/recycling-records/999', '/build-factors/999', '/transport-factors/999', `/versions/${versionId}`, '/model-image', '']) {
+    for (const suffix of ['/build-materials/999', '/transport-records/999', '/construction-records/999', '/recycling-records/999', '/build-factors/999', '/transport-factors/999', '/model-image', '']) {
       await api().delete(path(suffix)).set('Authorization', auth(2)).expect(403)
     }
     await api().post(path('/factors/seed')).set('Authorization', auth(2)).send({}).expect(403)
@@ -87,7 +84,6 @@ describe('Project membership permissions (e2e)', () => {
     await api().patch(path()).set('Authorization', auth(1)).send({ projectName: 'editor更新' }).expect(200)
     await api().post(path('/build-factors')).set('Authorization', auth(1))
       .send({ category: '测试', name: '测试材料', emissionFactor: 1, materialUnit: 'kg' }).expect(201)
-    await api().post(path('/versions')).set('Authorization', auth(1)).send({ name: 'editor快照' }).expect(201)
     await api().delete(path()).set('Authorization', auth(1)).expect(403)
     for (const index of [1, 2, 4]) {
       await api().get(path('/members')).set('Authorization', auth(index)).expect(403)

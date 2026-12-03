@@ -9,7 +9,6 @@ import { UsersModule } from './users/users.module'
 import { NotificationsModule } from './notifications/notifications.module'
 import { ProjectsModule } from './projects/projects.module'
 import { RecordsModule } from './records/records.module'
-import { VersionsModule } from './versions/versions.module'
 import { AnalysisModule } from './analysis/analysis.module'
 import { ImportExportModule } from './import-export/import-export.module'
 import { ReportsModule } from './reports/reports.module'
@@ -30,7 +29,6 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard'
     AnalysisModule,
     ImportExportModule,
     ReportsModule,
-    VersionsModule,
     StandardsModule,
   ],
   controllers: [HealthController],

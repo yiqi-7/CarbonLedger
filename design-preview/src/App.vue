@@ -53,7 +53,7 @@ const filteredProjects=computed(()=>directoryProjects.value.filter(p=>`${p.proje
 function toast(msg){notice.value=msg;setTimeout(()=>notice.value='',2200)}
 function projectState(status){return status==='ARCHIVED'?'已归档':status==='IN_REVIEW'?'复核中':'核算中'}
 function projectTone(status){return status==='ARCHIVED'?'purple':status==='IN_REVIEW'?'green':'blue'}
-function mapProject(project){return {...project,initial:(project.projectName||'项').slice(0,1),name:project.projectName,location:[project.province,project.cityDistrict].filter(Boolean).join(' · ')||'未填写地区',area:Number(project.buildingArea||0).toLocaleString('zh-CN'),records:String(project.recordCount||0),version:project.latestVersion?`v${project.latestVersion.versionNumber}`:'暂无版本',updated:project.updatedAt?new Date(project.updatedAt).toLocaleDateString('zh-CN'):'—',state:projectState(project.workflowStatus),tone:projectTone(project.workflowStatus)}}
+function mapProject(project){return {...project,initial:(project.projectName||'项').slice(0,1),name:project.projectName,location:[project.province,project.cityDistrict].filter(Boolean).join(' · ')||'未填写地区',area:Number(project.buildingArea||0).toLocaleString('zh-CN'),records:String(project.recordCount||0),updated:project.updatedAt?new Date(project.updatedAt).toLocaleDateString('zh-CN'):'—',state:projectState(project.workflowStatus),tone:projectTone(project.workflowStatus)}}
 async function loadProjects(){directoryProjects.value=(await apiRequest('/projects')).map(mapProject);if(selectedProjectId.value&&!directoryProjects.value.some(p=>p.id===selectedProjectId.value))selectedProjectId.value=null}
 async function doLogin(){if(!loginUsername.value||!loginPassword.value){loginError.value='请输入用户名和密码';return}loginError.value='';authNotice.value='';try{await authenticate(loginUsername.value,loginPassword.value);await loadProjects();view.value='projects';loginPassword.value=''}catch(error){loginError.value=error.message}}
 async function doRegister(){try{if(registerForm.value.password!==registerConfirm.value)throw new Error('两次输入的密码不一致');await apiRequest('/auth/register',{method:'POST',body:registerForm.value});view.value='login';loginError.value='';authNotice.value='注册申请已提交，请等待管理员审批';registerForm.value={username:'',password:'',displayName:'',organization:'',applicationReason:''}}catch(error){loginError.value=error.message}}
@@ -232,7 +232,7 @@ const platformRoleLabels={ADMIN:'管理员',USER:'普通用户',EDITOR:'编辑�
 const platformUsersView=computed(()=>platformUsers.value.map(user=>({...user,name:user.displayName||user.username,role:platformRoleLabels[user.role]||user.role,roleClass:user.role==='ADMIN'?'role-admin':user.role==='VIEWER'?'role-viewer':'role-editor',project:'—',last:user.lastLoginAt?new Date(user.lastLoginAt).toLocaleString('zh-CN'):'未登录'})))
 const pendingAccountsView=computed(()=>pendingAccounts.value.map(user=>({...user,name:user.displayName||user.username,org:user.organization||'—',reason:user.applicationReason||user.remark||'—',time:new Date(user.createdAt).toLocaleString('zh-CN')})))
 function enterWorkspace(projectId=selectedProjectId.value){return openProject(typeof projectId==='number'?projectId:selectedProjectId.value||directoryProjects.value[0]?.id)}
-/* 工作区扩展页面示例数据：项目信息 / 排放分析 / 成本分析 / 因子配置 / 版本与报告。 */
+/* 工作区扩展页面示例数据：项目信息 / 排放分析 / 成本分析 / 因子配置。 */
 const infoImageInput=ref(null)
 function openInfoImagePicker(){infoImageInput.value?.click()}
 const buildingTypes=['公共建筑','居住建筑','工业建筑','其他']
@@ -276,7 +276,6 @@ const costComposition=[{name:'建材生产',value:'671.7',share:'52.2%',width:52
 const costRows=[{material:'HRB400 螺纹钢',category:'金属材料',cost:'384.5',share:'57.3%',percent:100},{material:'C30 商品混凝土',category:'胶凝材料',cost:'135.2',share:'20.1%',percent:35},{material:'蒸压加气混凝土砌块',category:'墙体材料',cost:'57.0',share:'8.5%',percent:15},{material:'P·O 42.5 水泥',category:'胶凝材料',cost:'43.2',share:'6.4%',percent:11},{material:'其他辅材',category:'辅助材料',cost:'29.4',share:'4.4%',percent:8},{material:'浮法玻璃',category:'围护材料',cost:'22.4',share:'3.3%',percent:6}]
 const materialFactors=[{material:'P·O 42.5 水泥',category:'胶凝材料',unit:'吨',factor:'0.748'},{material:'HRB400 螺纹钢',category:'金属材料',unit:'吨',factor:'1.820'},{material:'C30 商品混凝土',category:'胶凝材料',unit:'m³',factor:'0.295'},{material:'浮法玻璃',category:'围护材料',unit:'吨',factor:'3.830'},{material:'蒸压加气混凝土砌块',category:'墙体材料',unit:'m³',factor:'0.170'}]
 const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'公路运输',unit:'t·km',factor:'0.00272'},{vehicle:'中型柴油货车（载重 10t）',category:'公路运输',unit:'t·km',factor:'0.00410'},{vehicle:'轻型汽油货车（载重 2t）',category:'公路运输',unit:'t·km',factor:'0.01120'},{vehicle:'电动货车（载重 20t）',category:'公路运输',unit:'t·km',factor:'0.00103'}]
-const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28 09:42',operator:'林工',current:true},{version:'v2.2',name:'建材与运输数据更新',time:'2025-11-21 15:26',operator:'张伟',current:false},{version:'v2.1',name:'回收阶段参数调整',time:'2025-11-12 10:08',operator:'张伟',current:false},{version:'v1.0',name:'项目初始建档',time:'2025-10-30 17:35',operator:'林工',current:false}]
 </script>
 <template>
 <div v-if="view==='login'" class="auth-screen">
@@ -375,7 +374,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
       <p v-if="!directoryProjects.length" class="modal-note">还没有项目，点击“新建项目”开始核算。</p><p v-else-if="!filteredProjects.length" class="modal-note">没有匹配的项目，请修改搜索条件。</p><div class="project-card-grid">
         <article v-for="p in filteredProjects" :key="p.id" class="project-card" @click="enterWorkspace(p.id)">
           <header><div class="pcard-identity"><span class="pcard-avatar" :class="'tone-'+p.tone">{{p.initial}}</span><div><h2>{{p.name}}</h2><p><MapPin :size="13"/>{{p.location}}</p></div></div><span class="pcard-state" :class="'state-'+p.tone">{{p.state}}</span></header>
-          <div class="pcard-stats"><div><small>建筑面积</small><b>{{p.area}} <i>㎡</i></b></div><div><small>记录数</small><b>{{p.records}} <i>条</i></b></div><div><small>版本</small><b>{{p.version}}</b></div></div>
+          <div class="pcard-stats"><div><small>建筑面积</small><b>{{p.area}} <i>㎡</i></b></div><div><small>记录数</small><b>{{p.records}} <i>条</i></b></div></div>
           <footer><span>更新于 {{p.updated}}</span><div class="pcard-actions"><button class="pcard-enter" @click.stop="enterWorkspace(p.id)">进入工作区<ChevronRight :size="15"/></button><button class="pcard-delete" aria-label="删除项目" v-if="p.accessRole==='OWNER'" @click.stop="selectedProjectId=p.id;showDelete=true"><Trash2 :size="15"/></button></div></footer>
         </article>
       </div>
@@ -395,7 +394,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     <div v-if="showDelete" class="modal-backdrop" @click.self="showDelete=false">
       <div class="modal-card">
         <header><div><span class="modal-kicker"><Trash2 :size="14"/>删除确认</span><h2>确认删除该项目？</h2></div><button class="modal-close" aria-label="关闭" @click="showDelete=false"><X :size="17"/></button></header>
-        <div class="modal-warning"><Ban :size="19"/><div><b>删除后不可恢复</b>该项目及其阶段记录、版本、因子配置将被永久删除。</div></div>
+        <div class="modal-warning"><Ban :size="19"/><div><b>删除后不可恢复</b>该项目及其阶段记录、因子配置将被永久删除。</div></div>
         <footer><button class="outline-btn" @click="showDelete=false">取消</button><button class="pcard-delete modal-delete-confirm" @click="deleteSelectedProject">确认删除</button></footer>
       </div>
     </div>
@@ -463,7 +462,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
 <OverviewView v-if="activePage==='项目概览' && currentProject && workspace" :project="currentProject" :workspace="workspace" :project-image="projectImage" :refresh="refreshWorkspace" @navigate="activePage=$event" @pick-image="openImagePicker" @remove-image="removeProjectImage"/>
 <StageView v-else-if="stagePages.includes(activePage) && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 
-<ReportsView v-else-if="(activePage==='版本与报告'||activePage==='导出报告') && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
+<ReportsView v-else-if="activePage==='导出报告' && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 <AnalysisView v-else-if="activePage==='排放分析' && currentProject && workspace" :page="activePage" mode="emission" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 <AnalysisView v-else-if="activePage==='成本分析' && currentProject && workspace" :page="activePage" mode="cost" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
   <section v-else-if="activePage==='项目信息'" class="info-page">

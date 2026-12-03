@@ -417,11 +417,6 @@ describe('CarbonLedger API (e2e)', () => {
     }
     await assertDeleted()
     await server().get(`${base}/analysis`).set('Authorization', `Bearer ${userToken}`).expect(200)
-    const version = await server().post(`${base}/versions`)
-      .set('Authorization', `Bearer ${userToken}`).expect(201)
-    const snapshot = await server().get(`${base}/versions/${version.body.id}`)
-      .set('Authorization', `Bearer ${userToken}`).expect(200)
-    expect(snapshot.body.recyclingRecords).toEqual([])
     await assertDeleted()
     const other = await createMaterial('另一条建材')
     await assertDeleted()
@@ -774,107 +769,7 @@ describe('CarbonLedger API (e2e)', () => {
     expect(analysis.body.construction.energyTotals['电力'].emissionFactor).toBeCloseTo(0.581)
   })
 
-  it('核算版本：快照不可变，修改数据不影响历史版本', async () => {
-    const saved = await server()
-      .post(`/api/projects/${projectId}/versions`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .expect(201)
-    expect(saved.body.versionNumber).toBe(1)
-
-    const snapshotBefore = await server()
-      .get(`/api/projects/${projectId}/versions/${saved.body.id}`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .expect(200)
-    const emissionBefore = snapshotBefore.body.summary.build.totalEmission
-
-    // 修改建材用量后，历史版本不变
-    const materials = await server()
-      .get(`/api/projects/${projectId}/build-materials`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .expect(200)
-    await server()
-      .patch(`/api/projects/${projectId}/build-materials/${materials.body[0].id}`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .send({ quantity: 200 })
-      .expect(200)
-
-    const snapshotAfter = await server()
-      .get(`/api/projects/${projectId}/versions/${saved.body.id}`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .expect(200)
-    expect(snapshotAfter.body.summary.build.totalEmission).toBeCloseTo(emissionBefore)
-    expect(snapshotAfter.body.buildMaterials[0].quantity).toBe(materials.body[0].quantity)
-
-    // 新版本反映最新数据
-    const second = await server()
-      .post(`/api/projects/${projectId}/versions`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .expect(201)
-    expect(second.body.versionNumber).toBe(2)
-    const secondSnapshot = await server()
-      .get(`/api/projects/${projectId}/versions/${second.body.id}`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .expect(200)
-    expect(secondSnapshot.body.summary.build.totalEmission).toBeGreaterThan(emissionBefore)
-
-    const validModelImage = await sharp({
-      create: { width: 4, height: 3, channels: 3, background: '#287a54' },
-    }).png().toBuffer()
-    await server()
-      .post(`/api/projects/${projectId}/model-image`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .attach('file', validModelImage, { filename: 'report-model.png', contentType: 'image/png' })
-      .expect(201)
-    const imageVersion = await server()
-      .post(`/api/projects/${projectId}/versions`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .expect(201)
-
-    const reportXlsx = await server()
-      .get(`/api/projects/${projectId}/reports/${imageVersion.body.id}/excel`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .buffer(true)
-      .parse((response, callback) => {
-        const chunks: Buffer[] = []
-        response.on('data', (chunk: Buffer) => chunks.push(chunk))
-        response.on('end', () => callback(null, Buffer.concat(chunks)))
-      })
-      .expect(200)
-    expect(reportXlsx.headers['content-type']).toContain('spreadsheetml.sheet')
-    expect(Buffer.isBuffer(reportXlsx.body)).toBe(true)
-    expect(reportXlsx.body.length).toBeGreaterThan(1000)
-    const exportedWorkbook = new ExcelJS.Workbook()
-    await exportedWorkbook.xlsx.load(reportXlsx.body as Buffer)
-    expect(exportedWorkbook.getWorksheet('项目总览')?.getImages().length).toBeGreaterThan(0)
-
-    const reportPdf = await server()
-      .get(`/api/projects/${projectId}/reports/${imageVersion.body.id}/pdf`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .buffer(true)
-      .parse((response, callback) => {
-        const chunks: Buffer[] = []
-        response.on('data', (chunk: Buffer) => chunks.push(chunk))
-        response.on('end', () => callback(null, Buffer.concat(chunks)))
-      })
-      .expect(200)
-    expect(reportPdf.headers['content-type']).toContain('application/pdf')
-    expect((reportPdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF')
-    expect((reportPdf.body as Buffer).includes(Buffer.from('/Subtype /Image'))).toBe(true)
-
-    const currentPdf = await server()
-      .get(`/api/projects/${projectId}/reports/current/pdf`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .buffer(true)
-      .parse((response, callback) => {
-        const chunks: Buffer[] = []
-        response.on('data', (chunk: Buffer) => chunks.push(chunk))
-        response.on('end', () => callback(null, Buffer.concat(chunks)))
-      })
-      .expect(200)
-    expect((currentPdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF')
-  })
-
-  it('跨用户隔离：其他用户不能访问项目、记录、版本与分析', async () => {
+  it('跨用户隔离：其他用户不能访问项目、记录与分析', async () => {
     await server()
       .post('/api/auth/register')
       .send({ username: 'user2', password: 'password2', remark: '' })
@@ -927,21 +822,24 @@ describe('CarbonLedger API (e2e)', () => {
       .get('/api/admin/users/pending')
       .set('Authorization', `Bearer ${userToken}`)
       .expect(403)
+    // 先触发一次报告导出，确保审计流水中存在可断言的记录
+    await server()
+      .get(`/api/projects/${projectId}/reports/current/word`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(200)
     const logs = await server()
       .get('/api/admin/audit-logs')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200)
     expect(Array.isArray(logs.body)).toBe(true)
-    expect(logs.body.some((log: { action: string }) => log.action === 'VERSION_SAVED')).toBe(true)
     expect(logs.body.some((log: { action: string }) => log.action === 'REPORT_EXPORTED')).toBe(true)
-    const successfulVersionLog = logs.body.find((log: { action: string }) => log.action === 'VERSION_SAVED')
-    expect(successfulVersionLog).toMatchObject({ userId: expect.any(Number), targetType: 'PROJECT', targetId: String(projectId), result: 'SUCCESS' })
-    expect(successfulVersionLog.detail).toMatch(/^版本 v\d+$/)
-    expect(Date.parse(successfulVersionLog.createdAt)).not.toBeNaN()
+    const exportLog = logs.body.find((log: { action: string }) => log.action === 'REPORT_EXPORTED')
+    expect(exportLog).toMatchObject({ userId: expect.any(Number), targetType: 'PROJECT', targetId: String(projectId), result: 'SUCCESS' })
+    expect(Date.parse(exportLog.createdAt)).not.toBeNaN()
     expect(JSON.stringify(logs.body)).not.toMatch(/DujU83QQ5mX16WBwhoJt|Bearer|accessToken|password/i)
   })
 
-  it('报告签署元数据可回读并进入版本和含图表的 Word，其他用户不能读写或导出', async () => {
+  it('报告签署元数据可回读并进入含图表的 Word，其他用户不能读写或导出', async () => {
     const metadata = {
       reportNumber: 'SIGNER-E2E-001',
       compiler: '编制测试人',
@@ -972,20 +870,6 @@ describe('CarbonLedger API (e2e)', () => {
       .get(`/api/projects/${projectId}/reports/current/word`)
       .set('Authorization', `Bearer ${otherToken}`)
       .expect(403)
-
-    const version = await server()
-      .post(`/api/projects/${projectId}/versions`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .expect(201)
-    const snapshot = await server()
-      .get(`/api/projects/${projectId}/versions/${version.body.id}`)
-      .set('Authorization', `Bearer ${userToken}`)
-      .expect(200)
-    expect(snapshot.body.project).toMatchObject({
-      reportCompiler: metadata.compiler,
-      reportReviewer: metadata.reviewer,
-      reportApprover: metadata.approver,
-    })
 
     const word = await server()
       .get(`/api/projects/${projectId}/reports/current/word`)

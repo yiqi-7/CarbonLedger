@@ -25,7 +25,6 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   projects     Project[]
-  versions     CalcVersion[]
   auditLogs    AuditLog[]
   projectMemberships ProjectMember[]
   notifications Notification[]
@@ -90,7 +89,6 @@ model Project {
   transportRecords       TransportRecord[]
   constructionRecords    ConstructionRecord[]
   recyclingRecords       RecyclingRecord[]
-  versions               CalcVersion[]
   members                ProjectMember[]
 }
 
@@ -143,7 +141,6 @@ model BuildMaterial {
   project                             Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   materialName                        String
   dataSource                          String  @default("")
-  reviewStatus                        String  @default("DRAFT") // DRAFT | PENDING_REVIEW | VERIFIED
   type                                String
   quantity                            Float
   unit                                String
@@ -170,7 +167,6 @@ model TransportRecord {
   vehicleName         String
   transportedMaterial String
   dataSource          String  @default("")
-  reviewStatus        String  @default("DRAFT") // DRAFT | PENDING_REVIEW | VERIFIED
   transportQuantity   Float
   transportDistance   Float
   energyType          String // 柴油 | 汽油 | 电力机车 | 内燃机车 | 其他
@@ -192,7 +188,6 @@ model ConstructionRecord {
   project          Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   machineryName    String
   dataSource       String  @default("")
-  reviewStatus     String  @default("DRAFT") // DRAFT | PENDING_REVIEW | VERIFIED
   shiftCount       Int
   energyType       String // 电力 | 柴油 | 汽油
   standardMachineryNo Int?
@@ -217,7 +212,6 @@ model RecyclingRecord {
   materialName          String
   materialType          String // 金属 | 保温材料 | 玻璃 | 其他
   dataSource            String  @default("")
-  reviewStatus          String  @default("DRAFT") // DRAFT | PENDING_REVIEW | VERIFIED
   recyclingQuantity     Float
   unit                  String
   recyclingFactor       Float
@@ -234,22 +228,6 @@ model RecyclingRecord {
   @@index([sourceBuildMaterialId])
 }
 
-// 核算版本：不可变快照（JSON 字符串列，SQLite/PostgreSQL 通用）
-model CalcVersion {
-  id            Int      @id @default(autoincrement())
-  projectId     Int
-  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  versionNumber Int
-  snapshot      String // CalcVersionSnapshot JSON
-  name          String?
-  changeNote    String    @default("")
-  createdAt     DateTime @default(now())
-  createdByUserId Int
-  createdBy     User     @relation(fields: [createdByUserId], references: [id])
-
-  @@unique([projectId, versionNumber])
-  @@index([projectId])
-}
 
 model AuditLog {
   id         Int      @id @default(autoincrement())

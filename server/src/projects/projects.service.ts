@@ -71,7 +71,6 @@ export class ProjectsService implements OnModuleInit {
       orderBy: { updatedAt: 'desc' },
       include: {
         members: { where: { userId }, select: { role: true } },
-        versions: { orderBy: { versionNumber: 'desc' }, take: 1, select: { versionNumber: true, createdAt: true } },
         _count: { select: { buildMaterials: true, transportRecords: true, constructionRecords: true, recyclingRecords: true } },
       },
     })
@@ -88,7 +87,6 @@ export class ProjectsService implements OnModuleInit {
       recordCount: Object.values(project._count).reduce((total, count) => total + count, 0),
       updatedAt: project.updatedAt,
       createdAt: project.createdAt,
-      latestVersion: project.versions[0] ?? null,
       recordCounts: project._count,
     }))
   }
