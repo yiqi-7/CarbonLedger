@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ChartPie, CircleGauge, ChartColumn, Download, FileDown, Info, Wallet, Coins, Building2, TrendingUp, CheckCircle2 } from 'lucide-vue-next'
+import { ChartPie, CircleGauge, Download, FileDown, Info, Wallet, Coins, Building2, TrendingUp, CheckCircle2 } from 'lucide-vue-next'
 import { useWorkspace, number as n } from './useWorkspace.js'
 
 const props = defineProps({ page: String, project: Object, workspace: Object, refresh: Function, mode: String })
@@ -221,7 +221,6 @@ async function exportDetail() {
         <p>汇总四个生命周期阶段的排放与回收减碳，用于核对项目碳排放强度与建材构成。</p>
       </div>
       <div class="title-actions">
-        <button class="outline-btn" @click="emit('navigate', '成本分析')"><ChartColumn :size="16"/>成本分析</button>
         <button class="outline-btn" :disabled="busy" @click="exportDetail"><Download :size="16"/>导出分析明细</button>
       </div>
     </div>
