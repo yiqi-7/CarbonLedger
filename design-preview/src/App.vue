@@ -217,10 +217,7 @@ const vehicleFactor = computed(() => (transportVehicles.find(v => v.name === pic
 function stageImport() { return stageImportTables[activePage.value] || stageImportTables['建材碳排放']; }
 
 const stages=[{name:'建材碳排放',value:'443',share:'75%',detail:'水泥、钢材、玻璃材料排放排行',color:'#64b5ff'},{name:'运输碳排放',value:'5.71',share:'1%',detail:'车辆运输记录排放对比',color:'#66d8c0'},{name:'施工碳排放',value:'39.76',share:'7%',detail:'电力、柴油、汽油能源构成',color:'#ffbf69'},{name:'回收减碳',value:'101.19',share:'17%',detail:'回收类别减排构成',color:'#b49aff'}]
-const rows=ref([{stage:'建材生产',item:'P·O 42.5 水泥',source:'海川水泥厂',amount:'182.0',unit:'吨',factor:'0.748',emission:'136.1',state:'已核验'},{stage:'建材生产',item:'HRB400 螺纹钢',source:'华东钢材供应',amount:'46.0',unit:'吨',factor:'1.820',emission:'83.7',state:'已核验'},{stage:'运输配送',item:'材料公路运输',source:'项目物流车队',amount:'68,400',unit:'吨·公里',factor:'0.00272',emission:'186.2',state:'待复核'},{stage:'现场施工',item:'施工现场用电',source:'项目临时电表',amount:'96,200',unit:'千瓦时',factor:'0.570',emission:'54.8',state:'已核验'},{stage:'回收处置',item:'建筑废料回收',source:'绿循再生资源',amount:'214.0',unit:'吨',factor:'—',emission:'—',state:'待填报'}])
-const filteredRows=()=>rows.value.filter(r=>`${r.stage}${r.item}${r.source}`.includes(search.value))
 const materials=[['铸造生铁',225.7],['水泥P52.5',177],['钢绞板',22],['通用陶瓷砖',18],['页岩石',0.3]], energies=[['电力',22.4],['柴油',12.6],['汽油',4.76]], transports=[['轻型汽油货车',1.15],['重型载货汽车',1.24],['中型汽油货车',1.73],['重型柴油货车',1.59]], recycling=[['金属',100]]
-const stageRows={建材碳排放:rows.value.filter(r=>r.stage==='建材生产'),运输碳排放:rows.value.filter(r=>r.stage==='运输配送'),施工碳排放:rows.value.filter(r=>r.stage==='现场施工'),回收减碳:rows.value.filter(r=>r.stage==='回收处置')}
 const stageRecords=()=>stageRows[activePage.value]||[]
 const stageData=()=>stages.find(s=>s.name===activePage.value)
 const currentProject=ref(null), workspace=ref(null)
