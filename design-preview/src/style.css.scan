@@ -1,0 +1,1622 @@
+/* Carbon ledger isolated preview 鈥?complete stylesheet.
+   Six cards occupy a three-column / two-row dashboard. The project image
+   card spans both rows; its reserved lower area houses the overview card. */
+/* Carbon Sans subset is generated for current preview source. Missing/user-entered glyphs fall back to platform CJK fonts. */@font-face 
+@font-face 
+@font-face 
+@font-face 
+:root 
+* 
+body 
+button, input, select 
+button 
+button, input, select 
+button 
+button:focus-visible, input:focus-visible, select:focus-visible 
+button 
+button:active 
+svg 
+h1, h2, p 
+i, em 
+.app-shell 
+.sidebar 
+.brand 
+.brand-mark 
+.project-chip 
+.project-avatar 
+.project-chip b 
+.project-chip small 
+.nav-label 
+.nav-item, .stage-nav 
+.nav-item:hover, .stage-nav:hover 
+.nav-item.active, .stage-nav.active 
+.side-rule 
+.stage-num 
+.nav-count 
+.side-bottom 
+.side-bottom small 
+.online-dot 
+.main-area 
+.topbar 
+/* 椤舵爮褰撳墠鏃堕棿锛氬眳涓€佺瓑瀹芥暟瀛楋紝棰滆壊涓庨《鏍忚緟鍔╂枃瀛椾竴鑷?*/
+.top-clock 
+.project-view .top-clock 
+@media (max-width: 1180px) { .top-clock { display: none; } }
+.crumb 
+.slash 
+.top-actions 
+.period 
+.avatar 
+.project-view .main-area 
+.project-view .topbar 
+.project-view .crumb, .project-view .period 
+.project-view .slash 
+.project-page, .entry-page, .stage-page 
+.page-title 
+.eyebrow 
+.eyebrow span 
+h1 
+.page-title p 
+.project-page .eyebrow, .project-page .page-title p 
+.title-tag 
+.title-actions 
+.outline-btn, .primary-btn, .filter-btn 
+.outline-btn, .filter-btn 
+.outline-btn:hover, .filter-btn:hover 
+.primary-btn 
+.primary-btn:hover 
+.project-page .outline-btn 
+.project-page .outline-btn:hover 
+.dashboard-grid 
+.dash-panel 
+.dash-panel header 
+.dash-panel header small 
+.dash-panel h2, .stage-card h2 
+.dash-panel header > b 
+.dash-panel header > b i 
+.panel-note 
+.dash-panel > footer 
+.material 
+.transport 
+.construction 
+.recycling 
+.rank-list 
+.rank-row 
+.rank-row b 
+.rank-track, .bar-track 
+.rank-track i, .bar-track i 
+.price-guide-link 
+.price-guide-link:hover 
+.stage-card .stage-price-link 
+.stage-card .stage-price-link:hover 
+.project-image-panel 
+.project-image-panel header 
+.project-image-panel h2 
+.image-tools 
+.image-tools button 
+.image-tools button:hover 
+.image-input 
+.project-image-frame 
+/* Never stretch or crop uploaded images. The frame fills the panel's free height,
+   so the image scales to the largest size that still fits without distortion. */
+.project-image-frame > img 
+.model-placeholder 
+.model-placeholder > b 
+.model-placeholder > small 
+.model-placeholder button 
+.building-model 
+.building-model span 
+.building-model span:nth-child(2) 
+.building-model span:nth-child(3) 
+.building-model span:nth-child(4) 
+.overview 
+.overview header small 
+.overview h2 
+.net-label 
+.net-total 
+.net-total small 
+.overview .panel-note 
+.share-stack, .energy-stack 
+.share-stack i, .energy-stack i 
+.share-0  .share-1 
+.share-2  .share-3 
+.share-list 
+.share-list > div 
+.share-list b 
+.share-list i, .composition-list i, .recycle-legend i 
+.dot-0  .dot-1 
+.dot-2  .dot-3 
+.overview > footer 
+.transport-chart 
+.chart-grid 
+.chart-grid span 
+.transport-chart svg 
+.transport-chart polyline 
+.transport-chart circle 
+.transport-labels 
+.transport-labels span 
+.transport-labels b 
+/* Keep construction energy details on the same dark surface as the other stage panels. */
+.construction 
+.construction header small, .construction .panel-note 
+.construction .composition-list > div, .construction .composition-list > div span 
+.construction .composition-list > div b 
+.construction header > b 
+.construction header > b i 
+.construction > footer 
+.energy-stack 
+.energy-0  .energy-1  .energy-2 
+.composition-list 
+.composition-list > div 
+.composition-list > div span 
+.composition-list > div b 
+.composition-list .dot-0  .composition-list .dot-1  .composition-list .dot-2 
+.recycle-chart 
+.recycle-donut 
+.recycle-donut > div 
+.recycle-donut b 
+.recycle-donut small 
+.recycle-legend 
+.recycle-legend > div 
+.recycle-legend b 
+.recycle-0  .recycle-1  .recycle-2  .recycle-3 
+.summary-row 
+.summary-row article 
+.summary-icon 
+.summary-row small 
+.summary-row b 
+.summary-row b i 
+.summary-action 
+.summary-action:hover 
+/* Light activity-entry workspace. */
+.entry-heading 
+.entry-layout, .single-entry-layout 
+.entry-content 
+.entry-toolbar 
+.entry-toolbar h2, .form-head h2 
+.entry-toolbar p 
+.entry-stats 
+.entry-stats > div 
+.entry-stats > div:last-child 
+.entry-stats span 
+.entry-stats b 
+.entry-stats small 
+.orange-text  .green-text 
+.filter-row 
+.search-field 
+.search-field input 
+input::placeholder 
+.import-btn 
+.table-wrap 
+table 
+th 
+td 
+td b 
+td small 
+.row-stage 
+.row-item 
+tbody tr:hover 
+.status 
+.status i 
+.verified  .review  .todo 
+.empty 
+.table-foot 
+.table-foot button 
+.form-card 
+.form-head 
+.form-head .eyebrow 
+.form-required 
+.form-grid 
+.form-grid label 
+.form-grid em 
+.form-grid input, .form-grid select 
+.form-actions 
+.form-actions > span 
+/* Light lifecycle-stage workspace, including all four chart variations. */
+.stage-summary 
+.stage-summary > div 
+.stage-summary small 
+.stage-summary b 
+.stage-summary b i 
+.stage-summary .summary-desc 
+.stage-summary span 
+.stage-summary .stage-badge 
+/* 闃舵姹囨€讳俊鎭潯锛氫竴琛屽洓鍒楋紝鎶婂師鏉ュ彧鍓╀竴涓暟瀛楃殑鏁村澶у崱鍘嬬缉鎴愮揣鍑戞潯 */
+.stage-summary.stage-summary-strip 
+.stage-summary-strip .stage-summary-main 
+.stage-summary-strip small 
+.stage-summary-strip .stage-summary-main b 
+.stage-summary-strip .stage-summary-metric 
+.stage-summary-strip .stage-summary-metric b 
+@media (max-width: 1000px) {
+  .stage-summary.stage-summary-strip { grid-template-columns: 1fr 1fr; padding: 15px 18px; }
+  .stage-summary-strip .stage-summary-metric { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 540px) {
+  .stage-summary.stage-summary-strip { grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 14px 16px; }
+  .stage-summary-strip .stage-summary-main b { font-size: 24px; }
+  .stage-summary-strip .stage-summary-metric b { font-size: 19px; }
+}
+/* 鍗曠被鍒垎鏋愶細鍙湁涓€涓被鍒椂涓嶇敾鐜浘/婊″鍫嗗彔鏉★紝鏀逛负涓夊垪鎸囨爣 */
+.stage-single 
+.stage-single > div 
+.stage-single small 
+.stage-single b 
+.stage-single b i 
+.stage-single-note 
+@media (max-width: 700px) { .stage-single { grid-template-columns: 1fr; gap: 12px; } }
+.stage-detail-grid 
+.stage-card 
+.stage-card header 
+/* 闃舵鍒嗘瀽灏忔爣涓庢爣棰樺悓涓€琛岋紝鍙充晶閾炬帴涓庛€屾湇鍔＄鏍哥畻鏁版嵁銆嶄篃淇濇寔鍚屼竴琛屽熀绾?*/
+.stage-card .stage-head-main 
+.stage-card .stage-head-side 
+.stage-card header h2 
+.stage-card header small 
+.stage-card header > span 
+.stage-card .stage-head-side span 
+.stage-bars 
+.stage-bar-row 
+.stage-bar-row b 
+.stage-bar-row small 
+.bar-track 
+.stage-card .transport-chart 
+.stage-card .chart-grid span 
+.stage-card .transport-labels span 
+.stage-card .transport-labels b 
+.stage-card .energy-stack 
+.stage-card .composition-list 
+.stage-card .recycle-chart 
+.stage-card .recycle-donut 
+.stage-card .recycle-donut > div 
+.stage-card .recycle-donut b 
+.stage-card .recycle-donut small 
+.stage-card .recycle-legend > div 
+.stage-card .recycle-legend b 
+.stage-card .composition-list > div, .stage-card .composition-list > div span 
+.stage-card .composition-list > div b 
+.stage-records 
+.stage-records header 
+.stage-records th, .stage-records td 
+.toast-message 
+.toast-enter-active, .toast-leave-active 
+.toast-enter-from, .toast-leave-to 
+@media (min-width: 1600px) {
+  .dashboard-grid { grid-template-rows: repeat(2,385px); gap: 22px; }
+  .dash-panel { padding: 24px; }
+  .dash-panel h2 { font-size: 21px; }
+  .dash-panel header > b { font-size: 28px; }
+  .dash-panel header small, .dash-panel > footer { font-size: 15px; }
+  .panel-note { font-size: 16px; }
+  .rank-row, .rank-row b { font-size: 15px; }
+  .project-image-panel { padding-bottom: 316px; }
+  .overview { padding: 18px; }
+  .overview h2 { font-size: 19px; }
+  .overview > footer { font-size: 13px; }
+  .transport-labels span { font-size: 14px; }
+  .recycle-legend > div, .recycle-legend b { font-size: 15px; }
+}
+@media (max-width: 1250px) {
+  .sidebar { width: 198px; flex-basis: 198px; padding-left: 12px; padding-right: 12px; }
+  .project-chip b { font-size: 13px; }
+  .side-bottom { flex-wrap: wrap; }
+  .topbar { padding: 0 22px; }
+  .project-page, .entry-page, .stage-page { padding: 24px 20px; }
+  .dashboard-grid { gap: 14px; grid-template-rows: repeat(2,390px); }
+  .dash-panel { padding: 17px; }
+  .dash-panel header > b { font-size: 23px; }
+  .project-image-panel { padding-bottom: 322px; }
+  .project-image-panel header { flex-wrap: wrap; }
+  .project-image-frame { min-height: 0; }
+  .overview { height: 301px; margin: 0 10px 10px; padding: 13px; }
+  .overview header { gap: 6px; }
+  .share-list { gap: 12px 8px; }
+  .share-list > div { font-size: 12px; }
+  .recycle-chart { gap: 10px; padding: 16px 9px; flex-wrap: wrap; }
+  .recycle-donut { width: 96px; height: 96px; flex-basis: 96px; }
+  .recycle-donut > div { width: 65px; height: 65px; }
+  .recycle-donut b { font-size: 19px; }
+  .recycle-legend { min-width: 120px; gap: 10px; }
+  .summary-row { gap: 12px; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .summary-action { grid-column: 1 / -1; padding: 12px; }
+  .stage-detail-grid { grid-template-columns: 1fr; }
+  .stage-card { min-height: 400px; }
+  .stage-records { min-height: 280px; }
+  .filter-row { flex-wrap: wrap; }
+  .form-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 1000px) {
+  .sidebar { width: 186px; flex-basis: 186px; }
+  .dashboard-grid { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: auto; }
+  .dash-panel { min-height: 355px; }
+  .material, .transport, .construction, .recycling, .overview, .project-image-panel { grid-column: auto; grid-row: auto; }
+  .project-image-panel { grid-column: 1 / -1; grid-row: 1; padding: 20px; min-height: 430px; }
+  .project-image-panel header { flex-wrap: nowrap; }
+  .project-image-frame { flex: none; height: 310px; min-height: 0; }
+  .overview { grid-column: 1 / -1; height: auto; min-height: 280px; margin: 0; padding: 20px; }
+  .overview .share-list { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .recycle-chart { flex-wrap: nowrap; }
+  .stage-summary { grid-template-columns: 1fr 1fr; padding: 23px; gap: 22px; }
+  .stage-summary .stage-badge { grid-column: 1 / -1; justify-self: start; }
+  .page-title { align-items: flex-start; flex-wrap: wrap; }
+  .entry-stats > div { padding: 0 16px; }
+}
+@media (max-width: 760px) {
+  .app-shell { display: block; }
+  .sidebar { position: static; width: 100%; height: auto; padding: 16px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; border-right: 0; border-bottom: 1px solid #2c4058; }
+  .brand { grid-column: 1 / -1; padding: 0 0 10px; font-size: 23px; }
+  .project-chip, .nav-label, .side-rule, .side-bottom { display: none; }
+  .nav-item, .stage-nav { font-size: 13px; min-height: 42px; margin: 0; padding: 8px; gap: 7px; }
+  .stage-num { font-size: 11px; padding: 2px 3px; }
+  .nav-count { display: none; }
+  .topbar { height: 62px; padding: 0 18px; font-size: 13px; }
+  .top-actions { gap: 12px; }
+  .period { font-size: 11px; }
+  .slash { margin: 0 7px; }
+  .project-page, .entry-page, .stage-page { padding: 22px 16px; }
+  h1 { font-size: 26px; }
+  .page-title p { font-size: 13px; }
+  .dashboard-grid { gap: 14px; }
+  .dash-panel { padding: 18px; }
+  .project-image-frame { height: 300px; }
+  .project-image-panel { padding-bottom: 18px; }
+  .overview { padding: 20px; }
+  .overview .share-list { grid-template-columns: 1fr 1fr; }
+  .recycle-chart { flex-wrap: wrap; }
+  .summary-row article { padding: 14px 10px; gap: 8px; }
+  .summary-icon { width: 32px; height: 32px; flex-shrink: 0; }
+  .summary-row small { font-size: 11px; line-height: 1.7; }
+  .entry-toolbar, .filter-row { padding-left: 16px; padding-right: 16px; }
+  .entry-stats { margin-left: 16px; margin-right: 16px; }
+  .entry-stats > div { padding: 0 10px; }
+  .entry-stats span { font-size: 12px; }
+  .entry-stats b { font-size: 25px; }
+  .search-field { max-width: none; flex-basis: 100%; }
+  .filter-btn { flex: 1; }
+  .import-btn { margin-left: 0; }
+  .form-card { margin: 4px 16px 16px; padding: 18px; }
+  .form-actions { align-items: flex-start; flex-direction: column; }
+  .form-actions .primary-btn { align-self: flex-end; }
+  .table-foot { padding: 16px; }
+  .stage-summary { grid-template-columns: 1fr; }
+  .stage-card { padding: 21px; }
+  .stage-records { padding-left: 0; padding-right: 0; }
+  .stage-card header { gap: 10px; }
+}
+@media (max-width: 540px) {
+  .dashboard-grid { grid-template-columns: minmax(0,1fr); }
+  .project-image-panel, .overview { grid-column: auto; }
+  .dash-panel { min-height: 335px; }
+  .dash-panel header { flex-wrap: nowrap; }
+  .dash-panel header > b { font-size: 22px; }
+  .dash-panel header > b i { display: block; text-align: right; }
+  .project-image-panel { min-height: 385px; }
+  .project-image-panel header { flex-wrap: wrap; }
+  .project-image-frame { height: 270px; }
+  .overview { min-height: 290px; }
+  .recycle-chart { flex-wrap: nowrap; }
+  .summary-row { grid-template-columns: 1fr; }
+  .summary-action { grid-column: auto; }
+  .summary-row small { font-size: 13px; }
+  .summary-row article { padding: 15px 18px; }
+  .summary-row article > div { display: flex; align-items: center; gap: 22px; }
+  .summary-row b { margin-top: 0; }
+  .period { display: none; }
+  .page-title { gap: 15px; }
+  .title-actions { flex-wrap: wrap; }
+  .entry-toolbar { align-items: flex-start; flex-wrap: wrap; }
+  .entry-stats { grid-template-columns: repeat(2,1fr); gap: 18px 0; }
+  .entry-stats > div:nth-child(2) { border: 0; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-head { align-items: flex-start; }
+  .form-head h2 { font-size: 18px; }
+  .form-required { font-size: 11px; white-space: nowrap; }
+  .stage-card header { flex-wrap: wrap; margin-bottom: 24px; }
+  .stage-bar-row { grid-template-columns: 48px minmax(0,1fr) 94px; gap: 8px; font-size: 14px; }
+  .stage-bar-row b { font-size: 14px; }
+  .stage-card .recycle-chart { flex-wrap: wrap; gap: 24px; }
+  .stage-card .recycle-legend { min-width: 140px; }
+  .stage-card .energy-stack { margin-top: 35px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+/* ==========================================================================
+   骞冲彴灞傦細鐧诲綍 / 娉ㄥ唽 / 椤圭洰鐩綍 / 绠＄悊绔紙璁捐棰勮锛岀ず渚嬫暟鎹級
+   浠呮柊澧為€夋嫨鍣紝涓嶆敼鍔ㄦ棦鏈?.sidebar / .dashboard-grid / .stage-* / .entry-* 瑙勫垯銆?
+   ========================================================================== */
+.auth-screen 
+.auth-aside 
+.auth-aside::after 
+.auth-aside > * 
+.auth-brand 
+.auth-aside-body 
+.auth-aside .auth-eyebrow 
+.auth-aside h2 
+.auth-aside-body > p 
+.auth-points 
+.auth-points > div 
+.auth-points svg 
+.auth-stats 
+.auth-stats b 
+.auth-stats span 
+.auth-main 
+.auth-card 
+.auth-card .auth-badge 
+.auth-card h1 
+.auth-sub 
+.auth-banner 
+.auth-form 
+.auth-field 
+.auth-field > span:first-child 
+.auth-input 
+.auth-input:focus-within 
+.auth-input input 
+.auth-error 
+.auth-submit 
+.auth-links 
+.auth-links button, .auth-back 
+.auth-links button:hover 
+.auth-demo 
+.auth-demo b 
+
+/* 椤圭洰鐩綍 */
+.sidebar-back 
+.sidebar-back:hover 
+.directory-page 
+.dir-heading 
+.dir-count 
+.dir-toolbar 
+.dir-toolbar .search-field 
+.dir-toolbar-note 
+.project-card-grid 
+.project-card 
+.project-card:hover 
+.project-card header 
+.pcard-identity 
+.pcard-avatar 
+.pcard-avatar.tone-blue 
+.pcard-avatar.tone-green 
+.pcard-avatar.tone-purple 
+.pcard-avatar.tone-orange 
+.pcard-identity h2 
+.pcard-identity p 
+.pcard-state 
+.state-blue 
+.state-green 
+.state-purple 
+.state-orange 
+.pcard-stats 
+.pcard-stats small 
+.pcard-stats b 
+.pcard-stats b i 
+.project-card > footer 
+.project-card > footer > span 
+.pcard-actions 
+.pcard-enter 
+.pcard-enter:hover 
+.pcard-delete 
+.pcard-delete:hover 
+
+/* 鏂板缓 / 鍒犻櫎寮圭獥 */
+.modal-backdrop 
+.modal-card 
+.modal-card header 
+.modal-kicker 
+.modal-card h2 
+.modal-close 
+.modal-close:hover 
+.modal-note 
+.modal-form 
+.modal-form label 
+.modal-form label:nth-child(1) 
+.modal-form input, .modal-form select 
+.modal-form input:focus, .modal-form select:focus 
+.modal-card > footer 
+.modal-warning 
+.modal-warning b 
+.modal-delete-confirm 
+.modal-delete-confirm:hover 
+
+/* 绠＄悊绔?*/
+.admin-page 
+.admin-tag 
+.admin-tabs 
+.admin-tabs button 
+.admin-tabs button:hover 
+.admin-tabs button.active 
+.tab-count 
+.admin-tabs button.active .tab-count 
+.admin-panel 
+.admin-panel-head 
+.admin-panel-head h2 
+.admin-panel-head p 
+.panel-hint 
+.admin-table th 
+.admin-table td 
+.admin-table td small 
+.role-badge 
+.role-admin 
+.role-editor 
+.role-viewer 
+.mini-btn 
+.mini-btn:hover 
+.mini-btn.approve 
+.mini-btn.approve:hover 
+.mini-btn.reject 
+.mini-btn.reject:hover 
+.admin-actions 
+.audit-action 
+.audit-result 
+.audit-result i 
+.result-success 
+.result-fail 
+
+@media (max-width: 1100px) {
+  .project-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .auth-screen { grid-template-columns: minmax(320px, .8fr) minmax(420px, 1fr); }
+  .auth-aside { padding: 40px 36px; }
+  .auth-aside h2 { font-size: 31px; }
+}
+@media (max-width: 860px) {
+  .auth-screen { grid-template-columns: 1fr; }
+  .auth-aside { display: none; }
+  .auth-main { padding: 32px 20px; }
+  .project-card-grid { grid-template-columns: 1fr; }
+  .directory-page, .admin-page { padding: 22px 16px 30px; }
+  .admin-panel-head { flex-direction: column; gap: 10px; }
+  .modal-form { grid-template-columns: 1fr; }
+  .modal-form label:nth-child(1) { grid-column: auto; }
+  .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+}
+@media (max-width: 760px) {
+  .sidebar-back { grid-column: 1 / -1; justify-content: center; margin-bottom: 0; }
+  .topbar { height: auto; min-height: 62px; padding: 10px 16px; gap: 8px 12px; flex-wrap: wrap; }
+  .topbar > div:first-child { min-width: 0; }
+  .top-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .top-actions .outline-btn, .top-actions .primary-btn { min-height: 36px; padding: 8px 11px; font-size: 13px; }
+}
+@media (max-width: 540px) {
+  .auth-card { padding: 28px 22px; }
+  .auth-stats { gap: 24px; }
+  .dir-toolbar { flex-wrap: wrap; }
+  .pcard-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 13px 12px; }
+  .pcard-stats small { font-size: 11px; }
+  .pcard-stats b { margin-top: 5px; font-size: 15px; }
+  .admin-tabs { width: 100%; }
+}
+
+/* ==========================================================================
+   宸ヤ綔鍖烘墿灞曢〉闈細椤圭洰淇℃伅 / 鎺掓斁鍒嗘瀽 / 鎴愭湰鍒嗘瀽 / 鍥犲瓙閰嶇疆 / 鐗堟湰涓庢姤鍛?
+   浠呰拷鍔犳柊閫夋嫨鍣紝涓嶆敼鍔ㄦ棦鏈?.sidebar / .dashboard-grid / .stage-* / .entry-* 瑙勫垯銆?
+   ========================================================================== */
+.workspace-sidebar 
+.workspace-sidebar::-webkit-scrollbar 
+.workspace-sidebar::-webkit-scrollbar-thumb 
+.workspace-sidebar::-webkit-scrollbar-track 
+.nav-item-compact 
+.workspace-sidebar .nav-item-compact + .nav-label 
+
+.info-page, .analysis-page, .cost-page, .factor-page, .version-page 
+.info-page h1, .analysis-page h1, .cost-page h1, .factor-page h1, .version-page h1 
+
+/* 閫氱敤鍗＄墖 */
+.wcard 
+.wcard-head 
+.wcard-head h2 
+.wcard-head p 
+.wcard-body 
+.wcard-hint 
+
+/* 閫氱敤琛ㄦ牸涓庢爣绛?*/
+.wtable 
+.wtable th 
+.wtable td 
+.wtable tbody tr:last-child td 
+.wtable td b 
+.wtable td small 
+.share-pill 
+.rank-index 
+.inline-share 
+.inline-share-track 
+.inline-share-track i 
+.inline-share small 
+.current-tag 
+
+/* 鎸囨爣鍗★紙绛夐珮锛?*/
+.metric-grid 
+.metric-grid.two 
+.metric-card 
+.metric-top 
+.metric-label 
+.metric-icon 
+.metric-value 
+.metric-value i 
+.metric-hint 
+
+/* 椤圭洰淇℃伅椤?*/
+.info-layout 
+.info-stack, .info-side 
+.info-form 
+.info-form label 
+.info-form input, .info-form select 
+.info-form input:focus, .info-form select:focus 
+.info-form .span-2 
+.info-field-label 
+.radio-group 
+.info-form .radio-pill 
+.info-form .radio-pill:hover 
+.info-form .radio-pill.checked 
+.info-form .radio-pill input 
+.info-image-card .wcard-head 
+.info-image-card .image-tools button 
+.info-image-card .image-tools button:hover 
+.info-image-frame 
+.info-image-card .model-placeholder > small 
+.scope-list 
+.scope-item 
+.scope-index 
+.scope-item b 
+.scope-item small 
+.guide-steps 
+.guide-steps li 
+.guide-steps li::before 
+.info-note 
+.info-note svg 
+
+/* 鎺掓斁鍒嗘瀽椤?*/
+.analysis-grid 
+.analysis-col 
+.chart-line 
+.donut 
+.donut-hole 
+.donut-hole b 
+.donut-hole small 
+.legend-list 
+.legend-list > div 
+.legend-list i 
+.legend-list b 
+.legend-list b small 
+.legend-list .legend-share 
+.wbar-list 
+.wbar-row 
+.wbar-track 
+.wbar-track i 
+.wbar-row.recycle .wbar-track i 
+.wbar-row.recycle > span:first-child 
+.wbar-value 
+.wbar-value small 
+.stat-list 
+.stat-list > div 
+.stat-list > div:first-child 
+.stat-list > div:last-child 
+.stat-list span 
+.stat-list b 
+.stat-list b small 
+.stat-list .green-text 
+
+/* 鎴愭湰鍒嗘瀽椤?*/
+.cost-layout 
+.cost-chart 
+.cost-col 
+/* 浠ラ浂绾夸负鐣岋細涓婃鏀炬鎴愭湰锛屼笅娈垫斁鍥炴敹娈嬪€兼姷鎵ｏ紙璐熷€硷級 */
+.cost-plot 
+.cost-plot-up 
+.cost-plot-down 
+.cost-bar 
+.cost-bar.alt 
+.cost-bar.down 
+.cost-col > b 
+.cost-col.negative > b 
+.cost-col > span:last-child 
+.share-na 
+.cost-deduct 
+.cost-deduct .sw-deduct 
+.cost-deduct .legend-share 
+.cost-stack 
+.cost-stack i 
+.cost-legend 
+.cost-table-card .wtable td b 
+
+/* 鍥犲瓙閰嶇疆椤?*/
+.factor-layout 
+/* 鍥犲瓙閰嶇疆锛氬～鎶ュ崱涓庡彧璇诲尯鍩熷洜瀛愬崱涓婁笅鎺掑垪锛岃〃鍗曞搴︽洿鍏呰 */
+.factor-page .factor-layout 
+.factor-form-actions 
+.factor-banner 
+.factor-banner.success 
+.factor-banner.error 
+.factor-region-provinces 
+.factor-region-table td, .factor-region-table th 
+/* 绠＄悊绔唴宓岋細鍘绘帀椤圭洰椤电暀鐧斤紝璺熼殢绠＄悊绔潰鏉垮搴?*/
+.factor-page-embedded 
+.admin-factor-panel .factor-layout 
+.admin-factor-project 
+.admin-factor-project select 
+.admin-empty 
+.factor-layout .wcard-head 
+.factor-layout .wcard-head .outline-btn 
+
+/* 鐗堟湰涓庢姤鍛婇〉 */
+.version-layout 
+.version-side 
+.report-options 
+.report-option 
+.report-icon 
+.report-option > div 
+.report-option b 
+.report-option small 
+.report-option .outline-btn, .report-option .primary-btn 
+
+/* 鏁版嵁濉姤椤靛寮猴細瀵煎叆 / 瀵煎嚭娓呭崟涓庤崏绋挎搷浣滃尯 */
+.entry-actionbar 
+.entry-actionbar > div 
+.entry-actionbar small 
+.hint-dot 
+.entry-btn-group 
+.entry-btn-group .outline-btn, .entry-btn-group .primary-btn 
+.filter-row .import-btn 
+.filter-row .outline-btn + .outline-btn 
+
+@media (max-width: 1250px) {
+  .info-page, .analysis-page, .cost-page, .factor-page, .version-page { padding: 24px 20px 32px; }
+  .info-layout, .analysis-grid, .cost-layout, .version-layout { grid-template-columns: 1fr; }
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis-col, .version-side { grid-template-columns: 1fr; }
+  .donut { width: 168px; height: 168px; flex-basis: 168px; }
+  .donut-hole { width: 114px; height: 114px; }
+}
+@media (max-width: 900px) {
+  .info-form { grid-template-columns: 1fr; }
+  .info-form .span-2 { grid-column: auto; }
+  .wbar-row { grid-template-columns: 78px minmax(0, 1fr) 100px; gap: 10px; font-size: 14px; }
+  .chart-line { justify-content: center; gap: 18px; }
+  .cost-chart { gap: 14px; height: 240px; }
+  .cost-bar-wrap { height: 172px; }
+}
+@media (max-width: 760px) {
+  .info-page, .analysis-page, .cost-page, .factor-page, .version-page { padding: 22px 16px 30px; }
+  .metric-grid, .metric-grid.two { grid-template-columns: 1fr; }
+  .metric-card { padding: 20px; }
+  .metric-value { font-size: 30px; }
+  .wcard-head { padding: 20px 18px 14px; }
+  .wcard-body { padding: 0 18px 20px; }
+  .entry-actionbar { flex-direction: column; align-items: flex-start; margin: 0 16px 16px; }
+  .entry-btn-group { width: 100%; justify-content: flex-end; }
+  .report-option { flex-wrap: wrap; }
+  .report-option > div { flex-basis: calc(100% - 55px); }
+  .report-option .outline-btn, .report-option .primary-btn { margin-left: 53px; }
+  .filter-row { padding-bottom: 18px; }
+}
+@media (max-width: 540px) {
+  .info-page, .analysis-page, .cost-page, .factor-page, .version-page { padding: 20px 14px 28px; }
+  .info-page h1, .analysis-page h1, .cost-page h1, .factor-page h1, .version-page h1 { font-size: 25px; }
+  .metric-grid { grid-template-columns: 1fr; }
+  .wcard-head { flex-wrap: wrap; gap: 10px; }
+  .wcard-head h2 { font-size: 18px; }
+  .chart-line { flex-direction: column; }
+  .cost-chart { gap: 10px; height: 220px; padding-left: 0; padding-right: 0; }
+  .cost-bar-wrap { height: 150px; }
+  .entry-btn-group { flex-wrap: wrap; }
+}
+
+/* ============ 椤圭洰灞曠ず椤碉紙鎸夊弬鑰冩埅鍥鹃噸寤猴級 ============ */
+.sc-page 
+.sc-kpis 
+.sc-kpi 
+.sc-kpi b 
+.sc-kpi small 
+.sc-grid 
+.sc-panel 
+.sc-head 
+.sc-head h2 
+.sc-head-center 
+.sc-dot 
+.sc-legend 
+.sc-legend span 
+.sc-sw 
+.sc-legend-sep 
+.sc-plot 
+.sc-yaxis 
+.sc-plot-area 
+.sc-gridlines 
+.sc-gridlines i 
+.sc-cols 
+.sc-col 
+.sc-col b 
+.sc-bar 
+.sc-col > span 
+.sc-total-line 
+.sc-total-line b 
+.sc-total-line small 
+.sc-plot-total .sc-cols 
+.sc-col-negative 
+.sc-col-negative .sc-bar 
+.sc-col-negative b 
+.sc-donut-row 
+.sc-donut 
+.sc-donut > div 
+.sc-donut b 
+.sc-donut small 
+.sc-donut-lg 
+.sc-donut-lg > div 
+.sc-donut-lg b 
+.sc-legend-list 
+.sc-legend-list li 
+.sc-legend-list i 
+.sc-legend-list b 
+.sc-center 
+.sc-image-input 
+.sc-center-body 
+.sc-center-body > img 
+.sc-placeholder 
+.sc-placeholder svg 
+.sc-placeholder b 
+.sc-placeholder small 
+.sc-placeholder button, .sc-img-tools button 
+.sc-placeholder button:hover, .sc-img-tools button:hover 
+/* 姒傝涓棿鐨勫浘鐗囧崱锛氭暣鍧楀彲鐐瑰嚮瀵煎叆锛屽簳閮ㄦ彁渚涙洿鎹?绉婚櫎 */
+.sc-placeholder-upload 
+.sc-placeholder-upload:hover 
+.sc-placeholder-upload:focus-visible 
+.sc-placeholder-actions 
+.sc-placeholder .sc-upload-btn 
+.sc-placeholder .sc-upload-btn:hover 
+.sc-center-foot 
+.sc-center-actions 
+.sc-center-actions button 
+.sc-center-actions button:hover 
+.sc-center-name 
+.sc-img-tools 
+.sc-carousel 
+.sc-line-wrap 
+.sc-line-wrap svg 
+.sc-line-labels 
+.sc-line-labels span 
+.sc-line-labels b 
+.sc-line-labels i 
+.sc-xlabels 
+.sc-xlabels span 
+.sc-overlay 
+.sc-line-labels-top 
+.sc-line-labels-top span 
+.sc-recycle-row 
+@media (max-width: 1500px) {
+  .sc-kpi b { font-size: 27px; }
+  .sc-grid { grid-template-rows: minmax(290px,1fr) minmax(310px,1fr); }
+  .sc-donut { width: 112px; height: 112px; flex-basis: 112px; }
+  .sc-donut > div { width: 66px; height: 66px; }
+  .sc-donut-lg { width: 150px; height: 150px; flex-basis: 150px; }
+  .sc-donut-lg > div { width: 92px; height: 92px; }
+}
+@media (max-width: 1200px) {
+  .sc-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: auto; }
+  .sc-center { grid-column: 1 / -1; grid-row: 1; min-height: 320px; }
+  .sc-page { padding: 12px; }
+  .sc-kpis { grid-template-columns: repeat(3, minmax(0,1fr)); row-gap: 10px; }
+}
+@media (max-width: 720px) {
+  .sc-grid { grid-template-columns: minmax(0,1fr); }
+  .sc-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .sc-kpi b { font-size: 24px; }
+}
+
+/* --- 涓€灞忛€傞厤涓庢€昏闆剁嚎鏌?--- */
+.sc-page 
+.sc-kpis 
+.sc-grid 
+.sc-panel 
+.sc-plot 
+.sc-zero-area 
+.sc-zero-line 
+.sc-zero-bars 
+.sc-zb 
+.sc-zb i 
+.sc-zb b 
+.sc-zb > span 
+.sc-zb-neg 
+.sc-zb-neg i 
+.sc-zb-neg b 
+.sc-zb-neg 
+.sc-zb-neg i 
+.sc-line-wrap svg 
+.sc-line-labels span 
+.sc-xlabels 
+.sc-xlabels span 
+.sc-col > span 
+.sc-col b 
+.sc-page 
+.main-area:has(> .sc-page) 
+
+/* ---------- 鎶樼嚎鐐规爣绛?/ 鎬昏璐熷€兼煴 ---------- */
+.sc-line-plot 
+.sc-line-tags 
+.sc-line-tags span 
+.sc-line-tags b 
+.sc-line-tags i 
+.sc-tags-transport span 
+.sc-zb-neg 
+.sc-zb-neg i 
+.sc-zb-neg b 
+.sc-line-labels, .sc-line-labels-top 
+.sc-xlabels 
+
+/* ---------- 鎬昏 SVG 鏌卞浘 ---------- */
+.sc-total-plot 
+.sc-total-plot > svg 
+.sc-total-y 
+.sc-total-tags 
+.sc-total-tags span 
+.sc-total-x 
+.sc-total-x span 
+/* 鎶樼嚎鏁板€硷細甯備环鍦ㄤ笂銆佹垚浜や环鍦ㄤ笅 */
+.sc-line-tags .t-m 
+.sc-line-tags .t-d 
+.sc-tags-transport span 
+.sc-zb, .sc-zero-bars, .sc-zero-line 
+
+.sc-col > span 
+.sc-plot 
+.sc-line-tags .t-m 
+.sc-line-tags .t-d 
+.sc-total-tags span 
+
+/* ---------- 鍙鎬т慨澶嶏細瀛楀彿鏀惧ぇ銆侀伩鍏嶉噸鍙犱笌瑁佸垏 ---------- */
+.sc-line-tags .t-m 
+.sc-line-tags .t-d 
+.sc-tags-transport span 
+.sc-line-wrap 
+.sc-xlabels 
+.sc-xlabels span 
+.sc-cols-transport .sc-bar 
+.sc-cols-transport .sc-bar b 
+.sc-cols-transport .sc-bar-low b 
+.sc-cols-transport .sc-col > span 
+.sc-plot-area 
+.sc-total-y 
+.sc-total-y span 
+.sc-total-y span:nth-child(1)  .sc-total-y span:nth-child(2) 
+.sc-total-y span:nth-child(3)  .sc-total-y span:nth-child(4) 
+.sc-total-y span:nth-child(5) 
+.sc-total-tags span 
+.sc-total-x span 
+.sc-recycle-row .sc-legend-list 
+.sc-recycle-row .sc-legend-list i 
+.sc-recycle-row .sc-legend-list b 
+.sc-legend 
+.sc-legend-list 
+.sc-yaxis 
+.sc-col b 
+.sc-col > span 
+/* 杩愯緭鎶樼嚎鏍囩绉诲埌鏁版嵁鐐瑰彸渚?宸︿晶锛屽交搴曢伩寮€鏌卞唴鏁板€?*/
+.sc-tags-transport span:nth-child(1) 
+.sc-tags-transport span:nth-child(2) 
+.sc-tags-transport span:nth-child(3) 
+.sc-tags-transport span:nth-child(4) 
+/* 杩愯緭鏌卞€肩Щ鍒板簳閮ㄦ煴鍐咃紝杩滅椤堕儴鎶樼嚎鏍囩 */
+.sc-cols-transport .sc-bar b 
+.sc-cols-transport .sc-bar-low b 
+/* 0.2 鏁板€兼斁鍏ョ煭鏌卞唴閮紝閬垮厤涓?1.26 鎶樼嚎鏍囩鐩镐氦 */
+.sc-cols-transport .sc-bar-low b 
+/* 鎶樼嚎鍥惧鍣ㄩ珮搴︿笌 SVG 瀵归綈锛屾爣绛炬寜鐧惧垎姣旇创鐐?*/
+.sc-line-plot 
+.sc-line-plot > svg 
+/* 杩愯緭 X 杞达細鍗曡鐭爣绛撅紝鐣欏嚭搴曢儴绌洪棿閬垮厤瑁佸垏 */
+.sc-cols-transport .sc-col > span 
+.sc-plot:has(.sc-cols-transport) .sc-plot-area 
+.sc-tags-transport span 
+.sc-line-tags .t-m, .sc-line-tags .t-d 
+/* 杩愯緭杞存爣绛惧湪鑷繁鍒楀唴鎹㈣锛岄伩鍏嶇浉閭荤矘杩?*/
+.sc-cols-transport .sc-col > span 
+.sc-plot:has(.sc-cols-transport) .sc-plot-area 
+/* 寤烘潗浠锋牸鏍囩鍐嶆姮楂橈紝閬垮厤鍘嬬嚎 */
+.sc-line-tags .t-m 
+.sc-line-tags .t-d 
+
+/* 杩愯緭 X 杞达細鍥哄畾涓よ锛堣溅鍨?+ 杞介噸锛夛紝鍒楀唴涓嶇矘杩?*/
+.sc-cols-transport .sc-col > span 
+.sc-cols-transport .sc-col > span i 
+/* 杩愯緭 X 杞存渶缁堝舰鎬侊細涓婁笅涓よ銆佽嚜韬搴︿笉琚垪瀹藉帇缂?*/
+.sc-cols-transport .sc-col > span 
+.sc-cols-transport .sc-col > span i 
+/* 杩愯緭鍒楀簳閮ㄧ暀鍑轰袱琛岃酱鏍囩绌洪棿锛岄伩鍏嶆爣绛捐繘鍏ョ粯鍥惧尯 */
+.sc-cols-transport .sc-col 
+.sc-cols-transport .sc-col > span 
+.sc-plot:has(.sc-cols-transport) .sc-plot-area 
+/* 1.26 鎶埌鏁版嵁鐐逛笂鏂癸紝閬垮紑 0.2 鏌卞唴鏁板€?*/
+.sc-tags-transport span:nth-child(4) 
+/* 寤烘潗锛氭垚浜や环鏍囩璐村湪鏁版嵁鐐瑰彸渚т腑閮紝甯備环鏍囩鍦ㄧ偣涓婃柟 */
+.sc-line-tags .t-d 
+.sc-line-tags .t-d:last-child 
+
+/* ================= 鍏ㄥ眬鍙鎬ф彁鍗?& 鎶樼嚎鏍囩瀵归綈淇 ================= */
+/* 1) 鎶樼嚎 SVG 蹇呴』鍗犳弧瀹瑰櫒锛屽惁鍒欐暟鍊兼爣绛句笌鏁版嵁鐐逛細閿欎綅 */
+.sc-line-wrap svg 
+.sc-line-plot 
+/* 2) 寤烘潗浠锋牸鏁板€硷細甯備环鍦ㄧ偣涓婃柟銆佹垚浜や环鍦ㄧ偣鍙充晶锛岄伩鍏嶅帇绾?*/
+.sc-line-tags .t-m 
+.sc-line-tags .t-d 
+.sc-line-tags .t-d:last-child 
+/* 3) 杩愯緭鎶樼嚎鏍囩涓嬬Щ锛岄伩鍏嶅帇鍒板浘渚嬶紱宄板€煎崟鐙鐞?*/
+.sc-tags-transport 
+.sc-tags-transport span 
+/* 4) 涓ぎ鍥剧墖鍗′笌搴曢儴鎸夐挳涔嬮棿鐣欏嚭闂磋窛 */
+.sc-center-foot 
+.sc-center-body 
+/* 5) 甯傚満鎸囧浠锋牸瀛楀彿 = 闈㈡澘鏍囬瀛楀彿 */
+/* 6) 鏁翠綋瀛楀彿鍐嶆斁澶т竴妗?*/
+.sc-panel h2 
+.sc-legend 
+.sc-yaxis 
+.sc-col b 
+.sc-col > span 
+.sc-cols-transport .sc-col > span 
+.sc-cols-transport .sc-col > span i 
+.sc-line-tags .t-m, .sc-line-tags .t-d 
+.sc-xlabels 
+.sc-total-y, .sc-total-tags span, .sc-total-x span 
+.sc-legend-list 
+.sc-recycle-row .sc-legend-list, .sc-recycle-row .sc-legend-list b 
+.sc-donut b 
+.sc-donut small 
+.sc-kpi b 
+.sc-kpi small 
+
+/* ================= 鍚勯〉闈㈤摵婊¤鍙ｏ紝閬垮厤澶х墖绌虹櫧 ================= */
+.info-page, .analysis-page, .cost-page, .factor-page, .version-page, .stage-page 
+.version-layout 
+.version-layout > .wcard, .version-side 
+.version-layout .wcard 
+.version-layout .wcard-body 
+.version-logs .wcard-body 
+.version-timeline 
+.version-timeline li 
+.version-timeline b 
+.version-timeline small 
+/* 鍒嗘瀽/鎴愭湰/鍥犲瓙椤靛崱鐗囩瓑楂樸€佸唴瀹归摵婊?*/
+.analysis-page .wcard, .cost-page .wcard, .factor-page .wcard 
+.analysis-page .wcard-body, .cost-page .wcard-body, .factor-page .wcard-body 
+/* 甯傚満鎸囧浠锋牸瀛楀彿涓庨潰鏉挎爣棰樺畬鍏ㄤ竴鑷?*/
+
+/* 鏁板€兼爣绛惧姞娣辫壊搴曠墖锛屽帇鍦ㄦ姌绾夸笂涔熻兘鐪嬫竻 */
+.sc-line-tags span, .sc-tags-transport span, .sc-total-tags span 
+.sc-line-tags .t-m, .sc-line-tags .t-d 
+
+/* ================= 杩愯緭鏈鏍囩锛氬交搴曢伩寮€鐭煴鏁板€?================= */
+/* 绗?4 涓繍杈撴爣绛炬敼涓烘寜鏁版嵁瀹氫綅锛岃鏂囦欢鏈熬杩愯緭鍥捐〃鏀跺熬 */
+.sc-cols-transport .sc-bar-low b 
+
+/* ================= 宸﹀彸涓ゅ垪搴曢儴瀵归綈锛屾秷闄ゅぇ鐗囩┖鐧?================= */
+.info-layout, .analysis-grid, .cost-layout, .version-layout, .factor-layout 
+.info-layout > div, .analysis-grid > div, .cost-layout > *, .version-layout > *, .factor-layout > * 
+.info-stack > .wcard, .info-side > .wcard, .analysis-col > .wcard, .version-side > .wcard,
+.cost-layout > .wcard, .factor-layout > .wcard 
+.info-stack > .wcard > .wcard-body, .info-side > .wcard > .wcard-body,
+.analysis-col > .wcard > .wcard-body, .version-side > .wcard > .wcard-body,
+.cost-layout > .wcard > .wcard-body, .factor-layout > .wcard > .wcard-body 
+/* 璁╁彸鍒楀唴瀹圭旱鍚戝垎甯冿紝閬垮厤鍗＄墖鍐呴儴涓婃尋涓嬬┖ */
+.info-side > .wcard > .wcard-body, .analysis-col > .wcard > .wcard-body,
+.version-side > .wcard > .wcard-body 
+.info-side .scope-list, .analysis-col .stat-list, .version-side .stat-list 
+/* 闅愯棌宸插垹闄よ疆鎾寜閽殑娈嬬暀鏍峰紡 */
+.sc-carousel 
+
+/* 鐗堟湰椤靛乏鍒楋細鐗堟湰鍒楄〃 + 鍙樻洿璁板綍鍚屽垪绛夐珮 */
+.version-main 
+.version-main > .wcard 
+.version-main > .wcard > .wcard-body 
+.version-layout 
+.version-layout > .version-main, .version-layout > .version-side 
+.version-side 
+.version-side > .wcard 
+
+/* ================= 搴曢儴鏁板€间笉鍐嶅帇浣?X 杞存枃瀛?================= */
+/* 杩愯緭锛氱粰杞存爣绛剧暀鍑烘洿楂樼┖闂达紝鐭煴鏁板€艰创鏌卞簳涓斾笉瓒婄晫 */
+.sc-cols-transport .sc-col 
+.sc-cols-transport .sc-bar-low b 
+.sc-cols-transport .sc-col > span 
+/* 鎬昏锛氭爣绛句綅缃敱鏌遍珮瀹炴椂璁＄畻锛屼笉鍐嶅浐瀹氱 4 涓爣绛?*/
+/* 鐗堟湰椤碉細鏁撮〉涓嶆孩鍑?*/
+.version-page 
+.version-main > .wcard, .version-side > .wcard 
+.version-main, .version-side 
+/* 鐗堟湰椤靛帇缂╁埌涓€灞忓唴锛岄伩鍏嶅崱鐗囪瑙嗗彛鎴柇 */
+.version-page 
+.version-page .page-title 
+.version-layout 
+.version-main, .version-side 
+.version-page .wcard-head 
+.version-page .wcard-head h2 
+.version-page .wcard-head p 
+.version-page .wcard-body 
+.version-timeline 
+.version-timeline li 
+.version-page .wtable th, .version-page .wtable td 
+.version-page .stat-list > div 
+/* 璐熷€兼煴鐨勬暟鍊艰创鍦ㄩ浂绾夸笂鏂癸紝閬垮厤鍘嬩綇搴曢儴闃舵鏍囩 */
+
+/* ================= 鑷淇锛氭渶灏忓瓧鍙峰啀鎶竴妗?================= */
+.sc-cols-transport .sc-bar b 
+.sc-cols-transport .sc-col > span i 
+.sc-total-line small, .sc-donut small, .sc-kpi small 
+.sc-total-line 
+.sc-total-line b 
+.sc-xlabels 
+
+/* ================= 鐗堟湰椤碉細鍗＄墖鍚屾牱鎷変几濉弧锛屽洓寮犲崱搴曡竟榻愬钩 ================= */
+.version-layout 
+.version-main, .version-side 
+.version-main > .wcard, .version-side > .wcard 
+.version-main > .wcard > .wcard-body, .version-side > .wcard > .wcard-body 
+.version-main > .wcard > .wcard-body > .table-wrap 
+.version-side .stat-list 
+.version-timeline 
+/* 鎿嶄綔鍒椾笁涓寜閽斁寰椾笅锛岄伩鍏嶈〃鏍煎嚭鐜版í鍚戞粴鍔ㄦ潯 */
+.version-page .wtable th, .version-page .wtable td 
+.version-page .wtable .admin-actions 
+.version-page .wtable .mini-btn 
+.version-page .table-wrap 
+/* 鐗堟湰椤靛崱鐗囷細鎸夊唴瀹归珮搴?+ 鍒嗛厤鍓╀綑绌洪棿锛屼繚璇佸洓寮犲崱搴曡竟榻愬钩 */
+.version-main > .wcard, .version-side > .wcard 
+.version-main > .wcard > .wcard-body, .version-side > .wcard > .wcard-body 
+
+/* ================= 鐗堟湰椤碉細宸﹀彸涓ゅ垪鍏变韩琛岄珮锛屽洓寮犲崱涓婁笅杈瑰叏閮ㄥ榻?================= */
+.version-page 
+.version-page .page-title 
+.version-page .version-layout 
+.version-main, .version-side 
+.version-main > .wcard:nth-child(1) 
+.version-main > .wcard:nth-child(2) 
+.version-side > .wcard:nth-child(1) 
+.version-side > .wcard:nth-child(2) 
+.version-layout > .wcard 
+.version-layout > .wcard > .wcard-body 
+.version-layout > .wcard:nth-child(n) 
+/* 鐗堟湰椤垫暣椤靛浐瀹氫负涓€灞忛珮搴︼紝璁╃綉鏍肩湡姝ｅ～婊″埌搴曢儴 */
+.version-page 
+.version-page .version-layout 
+.version-layout > .wcard > .wcard-body 
+/* 1440 绛夎緝鐭鍙ｄ笅鐗堟湰椤靛帇缂╁埌涓€灞?*/
+@media (max-width: 1500px), (max-height: 940px) {
+  .version-page { height: calc(100vh - 76px); padding-bottom: 10px; }
+  .version-page .page-title { margin-bottom: 10px; }
+  .version-page .page-title h1 { font-size: 26px; }
+  .version-page .wcard-head { padding: 10px 16px 8px; }
+  .version-page .wcard-head h2 { font-size: 18px; }
+  .version-page .wcard-head p { font-size: 13px; }
+  .version-page .wcard-body { padding: 8px 16px 12px; }
+  .version-page .wtable th, .version-page .wtable td { padding-top: 8px; padding-bottom: 8px; }
+  .version-timeline { gap: 8px; }
+  .version-timeline li { padding: 7px 10px; font-size: 13.5px; }
+  .version-page .stat-list > div { padding: 7px 0; font-size: 13.5px; }
+}
+
+/* ================= 鐗堟湰椤碉細鑷劧楂樺害锛屽崱鐗囨寜琛岀瓑楂橈紝搴曢儴鐣欒冻鍛煎惛绌洪棿 ================= */
+.version-page 
+.version-page .version-layout 
+/* 鍚屼竴琛屼袱寮犲崱绛夐珮锛堝簳杈瑰ぉ鐒堕綈骞筹級锛屽唴瀹规寜姝ｅ父闂磋窛鎺掑垪锛屼笉鍋氫袱绔媺寮€ */
+.version-main, .version-side 
+.version-main > .wcard:nth-child(1) 
+.version-main > .wcard:nth-child(2) 
+.version-side > .wcard:nth-child(1) 
+.version-side > .wcard:nth-child(2) 
+.version-layout > .wcard 
+.version-layout > .wcard > .wcard-body 
+.version-side .stat-list 
+.version-timeline 
+/* 涓ゅ垪鍐呴儴鏈€鍚庝竴琛岄兘涓庡崱鐗囧簳閮ㄤ繚鎸佷竴鑷寸殑闂磋窛 */
+.version-layout > .wcard > .wcard-body 
+
+/* 楂樺睆锛?=1000px 楂橈級涓嬫妸鐗堟湰椤靛唴瀹归棿璺濇拺寮€锛屽～婊′竴灞忎笖涓嶇暀搴曢儴绌虹櫧 */
+@media (min-height: 1000px) {
+  .version-page { padding-bottom: 24px !important; }
+  .version-page .wtable th, .version-page .wtable td { padding-top: 16px; padding-bottom: 16px; }
+  .version-page .version-timeline { gap: 18px; }
+  .version-page .version-timeline li { padding: 13px 14px; }
+  .version-page .report-options { gap: 16px; }
+  .version-page .report-option { padding: 16px 18px; }
+  .version-page .stat-list > div { padding: 18px 0; }
+  .version-page .info-note { margin-top: 16px; }
+  .version-page .wcard-head { padding: 18px 22px 12px; }
+  .version-page .wcard-body { padding: 18px 22px 20px !important; }
+}
+
+/* 寰皟楂樺睆闂磋窛锛屾濂戒竴灞忎笉婧㈠嚭 */
+@media (min-height: 1000px) {
+  .version-page { padding-bottom: 18px !important; }
+  .version-page .wtable th, .version-page .wtable td { padding-top: 13px; padding-bottom: 13px; }
+  .version-page .version-timeline { gap: 14px; }
+  .version-page .version-timeline li { padding: 11px 13px; }
+  .version-page .report-options { gap: 14px; }
+  .version-page .report-option { padding: 15px 17px; }
+  .version-page .stat-list > div { padding: 15px 0; }
+  .version-page .info-note { margin-top: 12px; }
+  .version-page .wcard-head { padding: 15px 22px 11px; }
+  .version-page .wcard-body { padding: 16px 22px 18px !important; }
+}
+
+/* ================= 渚ф爮锛氭柊瀵艰埅椤哄簭涓庡搧鐗?================= */
+.brand > span:last-child 
+.nav-item .nav-count 
+.sidebar .stage-nav 
+@media (max-width: 1500px) {
+  .brand > span:last-child { font-size: 17px; }
+}
+
+/* ================= 鍒嗛」瀵煎叆娓呭崟 / 鍐呯疆搴撻€夋嫨 / 瀵煎嚭鎶ュ憡椤?================= */
+.stage-import 
+.stage-table 
+.stage-table th 
+.stage-table td 
+.stage-table-sum td 
+.stage-picker 
+.picker-input 
+.picker-list 
+.picker-list button 
+.picker-list button:hover 
+.picker-result 
+.picker-result b 
+.picker-result small 
+
+.report-layout 
+.report-main, .report-side 
+.report-page .wcard-body 
+.report-cover 
+.report-cover label 
+.report-cover input 
+.report-kv th 
+.report-kv td 
+.report-table th 
+.report-toc 
+.report-toc li::marker 
+.report-chart 
+.report-chart b 
+.report-bars 
+.report-bars span 
+.report-chart small 
+@media (max-width: 1500px) { .report-layout { grid-template-columns: 1fr; } }
+
+/* 闃舵椤碉細鍗曞垪鎺掑竷锛堝浘琛ㄥ崱 + 鍏ㄥ瀵煎叆娓呭崟锛?*/
+.stage-detail-grid 
+.stage-import 
+.stage-detail-grid > .stage-card 
+.stage-detail-grid 
+.stage-import .table-wrap 
+@media (min-width: 1200px) {
+  /* 鍥捐〃鍗℃寜鍐呭楂樺害鏀剁揣锛屼笉鍐嶄负浜嗗榻愬己琛岀暀鍑?320px */
+  .stage-detail-grid > .stage-card:first-child { min-height: 0; }
+}
+
+/* ================= 瀵煎嚭鎶ュ憡椤碉細涓庡叾瀹冮〉闈竴鑷寸殑鐣欑櫧涓庡榻?================= */
+.report-page 
+.report-page .page-title 
+.report-main 
+.report-page .wcard 
+.report-page .wcard-body 
+.report-page .wcard-head 
+.report-page .report-table 
+.report-page .report-table th, .report-page .report-table td 
+.report-page .report-kv th 
+.report-page .report-cover 
+@media (max-width: 1500px) {
+  .report-page { padding: 22px 20px 32px; }
+  .report-page .report-cover { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .report-page { padding: 16px 14px 24px; }
+}
+/* 瀵煎嚭鎶ュ憡锛氭鍐佃〃鍥涘垪鍧囧寑鍒嗗竷锛岄伩鍏嶅彸渚х┖鐧?*/
+.report-page .report-kv 
+.report-page .report-kv th 
+.report-page .report-kv td 
+
+/* ================= 鍏ㄧ珯涓€鑷存€т慨姝ｏ紙鑷煡鍙戠幇锛?================= */
+/* 1) 缁熶竴鍐呭鍖哄乏鍙崇暀鐧戒负 28px锛氭瑙堥〉涓庡鍑烘姤鍛婇〉瀵归綈鍏跺畠椤甸潰 */
+.sc-page 
+.report-page 
+/* 2) 渚ф爮搴曢儴鏃堕棿灏忓瓧鏀惧ぇ鍒?12px */
+.side-bottom small 
+/* 3) 缁熶竴椤甸潰鏍囬涓庨鍧楀唴瀹归棿璺?*/
+.report-page .page-title 
+@media (max-width: 1500px) {
+  .sc-page { padding-left: 20px !important; padding-right: 20px !important; }
+  .report-page { padding: 22px 20px 32px !important; }
+}
+@media (max-width: 900px) {
+  .sc-page { padding-left: 14px !important; padding-right: 14px !important; }
+  .report-page { padding: 16px 14px 24px !important; }
+}
+
+/* ================= 瀛楀彿缁熶竴锛堣嚜鏌ュ彂鐜帮級 ================= */
+.page-title h1 
+.page-title p 
+.wcard-head h2, .stage-card header h2, .entry-toolbar h2 
+.wtable th, .stage-table th 
+.wtable td, .stage-table td 
+.report-page .report-table th, .report-page .report-table td 
+/* 杩愯緭鏈偣鎶樼嚎鍊间笂绉伙紝閬垮厤鍘嬩綇杞存爣绛?*/
+/* 绗?4 涓繍杈撴爣绛炬敼涓烘寜鏁版嵁瀹氫綅锛岃鏂囦欢鏈熬杩愯緭鍥捐〃鏀跺熬 */
+
+/* ================= 鏌卞浘鏁板€间笌杞存爣绛句笉鍐嶉噸鍙?================= */
+.sc-plot-area 
+.sc-gridlines 
+.sc-col 
+.sc-col > span 
+.sc-col b 
+
+/* ================= 杩愯緭闃舵鎶樼嚎鍥撅紙閲嶅仛锛?================= */
+.stage-line-chart 
+.slc-y 
+.slc-area 
+.slc-grid 
+.slc-grid i 
+.slc-area svg 
+.slc-tags span 
+.slc-x 
+.slc-x span 
+.slc-x small 
+
+/* 鍥捐〃杞存爣绛惧叏閮ㄦ彁鍒?12px锛屼笉鍐嶅嚭鐜板皬瀛?*/
+.sc-col > span 
+.sc-xlabels span 
+.slc-x small 
+.sc-line-tags .t-m, .sc-line-tags .t-d 
+.sc-total-y span 
+
+/* ================= 杩愯緭闈㈡澘锛氱粨鏋勬€ч噸鎺掞紝褰诲簳娑堥櫎閲嶅彔 ================= */
+.sc-transport .sc-plot-area 
+.sc-transport .sc-cols 
+/* 杞存爣绛剧Щ鍒扮粯鍥惧尯涓嬫柟鐨勭嫭绔嬩竴琛?*/
+.sc-xrow 
+.sc-xrow span 
+.sc-xrow span i 
+/* 鏌卞€煎浐瀹氬湪鏌变綋鍐呴儴搴曢儴锛屾案涓嶅婧?*/
+.sc-cols-transport .sc-bar 
+.sc-cols-transport .sc-bar b 
+.sc-cols-transport .sc-bar-low b 
+/* 鎶樼嚎鍊硷細鍓嶄笁鐐瑰湪鐐逛笂鏂癸紝鏈偣鍥哄畾鍦ㄦ墖褰㈠尯鍩熷唴 */
+/* 绗?4 涓繍杈撴爣绛炬敼涓烘寜鏁版嵁瀹氫綅锛岃鏂囦欢鏈熬杩愯緭鍥捐〃鏀跺熬 */
+.sc-transport .sc-plot-area 
+
+/* 寤烘潗鏌卞浘鏍囩鍗曡鏄剧ず */
+.sc-col > span.nowrap 
+
+/* ================= 杩愯緭闃舵鎶樼嚎鍥撅細缁樺浘鍖烘拺婊★紝鍘绘帀瑁佸垏 ================= */
+.stage-line-chart 
+.slc-area svg 
+.slc-grid 
+.slc-area 
+.slc-y 
+.slc-tags span 
+/* 寤烘潗鏌卞浘杞存爣绛句笉鎹㈣銆佷笉浜掔浉鍘嬪瓧 */
+.sc-panel:not(.sc-transport) .sc-col > span 
+/* 寤烘潗鏌卞浘鏍囩鏀逛负鍒楀鑷€傚簲锛屾潨缁濈浉閭诲帇瀛?*/
+.sc-panel:not(.sc-transport) .sc-col > span 
+/* 0.2 鏁板€兼斁鍏ョ煭鏌卞唴閮紝涓庢姌绾挎湯鐐规爣绛惧交搴曞垎寮€ */
+.sc-cols-transport .sc-bar-low b 
+/* 1.26 绉诲埌鏈煴宸︿晶锛屼笌鏌卞唴 0.2 鍒嗙 */
+/* 绗?4 涓繍杈撴爣绛炬敼涓烘寜鏁版嵁瀹氫綅锛岃鏂囦欢鏈熬杩愯緭鍥捐〃鏀跺熬 */
+
+/* 杩愯緭闃舵鎶樼嚎鍥炬敹灏撅細鏍囩鏄庣‘鍦ㄧ偣涓婃柟锛岄珮搴︽敹绱э紝鐣欑櫧鏇村潎琛?*/
+.stage-line-chart 
+.slc-tags span 
+.slc-area svg 
+/* 鏌卞浘杞存爣绛?12px锛屽垪瀹借冻澶熶笉鍘嬪瓧 */
+.sc-panel:not(.sc-transport) .sc-col > span 
+
+/* ================= 缁撴瀯鎬ч槻纰版挒锛堝鐪熷疄鏁版嵁鍚屾牱鎴愮珛锛?================= */
+/* 鏌卞浘 X 杞存爣绛撅細鍗曡 + 鐪佺暐鍙凤紝姘镐笉鎹㈣鍘嬩綇鐩搁偦鍒楁垨鏌卞€?*/
+.sc-panel:not(.sc-transport) .sc-col > span 
+/* 鏌卞€硷細濮嬬粓浣嶄簬鏌变綋涓婃柟锛屼笌搴曢儴鏍囩甯︿繚鎸佸畨鍏ㄨ窛绂?*/
+.sc-col b 
+/* 鎶樼嚎鏁板€兼爣绛撅細缁熶竴搴曠墖銆佸崟琛屻€佷笉鎹㈣ */
+.sc-line-tags span 
+.sc-tags-transport span 
+/* 鏍囩甯﹀浐瀹氶珮搴︼紝浠讳綍鏍囩閮戒笉浼氫镜鍏ョ粯鍥惧尯 */
+.sc-plot-area 
+.sc-gridlines 
+
+/* ================= 宸︿晶鏍忔敹璧?/ 灞曞紑 ================= */
+.sidebar 
+.sidebar-toggle 
+.sidebar-toggle:hover 
+.sidebar.sidebar-collapsed 
+/* 鏀惰捣鍚庨殣钘忓唴閮ㄥ厓绱狅紝閬垮厤閿洏 Tab 鑱氱劍鍒扮湅涓嶈鐨勫鑸」锛堟寜閽湰韬笉鍦ㄥ垪琛ㄥ唴锛屼繚鎸佸彲鐐癸級 */
+.sidebar.sidebar-collapsed .brand,
+.sidebar.sidebar-collapsed .project-chip,
+.sidebar.sidebar-collapsed .sidebar-back,
+.sidebar.sidebar-collapsed .nav-label,
+.sidebar.sidebar-collapsed .nav-item,
+.sidebar.sidebar-collapsed .stage-nav,
+.sidebar.sidebar-collapsed .side-rule,
+.sidebar.sidebar-collapsed .side-bottom 
+/* 鏀惰捣鍚庢寜閽创鏈€宸︿晶锛屽彧淇濈暀鍙充晶鍦嗚锛屽儚璐村湪灞忓箷杈圭紭鐨勫皬鎷夋墜 */
+.sidebar-collapsed .sidebar-toggle 
+@media (max-width: 860px) {
+  .sidebar.sidebar-collapsed { width: 224px; flex-basis: 224px; padding: 28px 16px 22px; }
+  .sidebar-toggle { display: none; }
+}
+
+/* 杩愯緭鎶樼嚎鍥撅細鍦嗙偣涓庢暟鍊兼爣绛惧浐瀹氬湪鍚屼竴涓粯鍥惧尯鍧愭爣绯诲唴銆?
+   SVG 鐢?preserveAspectRatio="none" 鎷変几锛宑ircle 浼氬彉鎴愭き鍦嗭紝鍥犳鏍囪鐐规敼鐢?HTML 姝ｅ渾銆?*/
+.slc-tags 
+.slc-tags span 
+.slc-dots 
+.slc-dots i 
+
+/* 杩愯緭杞存爣绛撅細鍙繚鐣欒溅杈嗕笌璐х墿涓よ锛岃秴闀跨渷鐣ュ苟鐢?tooltip 琛ュ厖杩愰噺/杩愯窛 */
+.sc-xrow span 
+.sc-xrow span i 
+/* 鍥炴敹鍑忕⒊鍥句緥琛ヤ笂鍗曚綅锛屼笌鍦嗙幆涓績淇濇寔涓€鑷?*/
+.sc-recycle-row .sc-legend-list b small 
+/* 鎬昏鏌卞€间互鏌辩涓轰腑蹇冨榻愶紝璐熷€煎崟鐙厤鑹?*/
+.sc-total-tags span 
+.sc-total-tags span.is-negative 
+
+/* ================= 杩愯緭姒傝鍥撅細鏌便€佹姌绾裤€佸渾鐐广€佹爣绛惧叡鐢ㄥ悓涓€缁樺浘鍖?================= */
+/* 鏃х増鎶婅酱鏍囩濉炲湪缁樺浘鍖洪噷锛屾墠鐣欎簡 46px/20px 鐨勫簳閮ㄧ┖鐧斤紱鏍囩绉诲埌鐙珛涓€琛屽悗蹇呴』褰掗浂锛?
+   鍚﹀垯鏌卞瓙浼氭偓鍦ㄩ浂绾夸笂鏂癸紝鎶樼嚎涓庢煴瀛愮殑绾靛悜姣斾緥涔熶笉涓€鑷淬€?*/
+.sc-transport .sc-yaxis 
+.sc-transport .sc-gridlines 
+.sc-transport .sc-cols 
+/* 鍘绘帀鍒楅棿璺濓紝鏌卞績鎵嶇瓑浜庣瓑鍒嗗甫涓績锛屾姌绾跨偣涓庢煴瀛愬畬鍏ㄥ悓杞?*/
+.sc-transport .sc-cols-transport 
+.sc-transport .sc-cols-transport .sc-col 
+.sc-transport .sc-overlay 
+.sc-line-points 
+.sc-line-points i 
+.sc-transport .sc-line-tags.sc-tags-transport 
+.sc-transport .sc-line-tags.sc-tags-transport span 
+.sc-transport .sc-line-tags.sc-tags-transport span.is-low 
+
+/* ================= 鎺掓斁鍒嗘瀽锛氭暣椤垫敼涓鸿嚜涓婅€屼笅鐨勬í鍚戝尯鍧楋紝閬垮厤涓ゅ垪琚己琛屾媺楂樼暀鐧?================= */
+.analysis-flow 
+.analysis-flow > .wcard 
+.analysis-flow .wcard-body 
+/* 鎺掓斁鏋勬垚锛氬乏杈圭幆鍥句笌鍥句緥锛屽彸杈归樁娈佃〃锛屽悓涓€琛屾帓甯?*/
+.analysis-flow .emission-split 
+.analysis-flow .emission-split .chart-line 
+/* 鍚勯樁娈垫潯褰細涓ゅ垪缃戞牸锛岄伩鍏嶆暣瀹藉崟琛岃繃浜庣█鐤?*/
+.analysis-flow .wbar-grid 
+.analysis-flow .wbar-grid .wbar-row 
+/* 纰虫帓鏀惧己搴︼細鍥涘垪鎸囨爣鍧?*/
+.analysis-flow .stat-tiles 
+.analysis-flow .stat-tiles > div 
+.analysis-flow .stat-tiles > div:first-child, .analysis-flow .stat-tiles > div:last-child 
+.analysis-flow .stat-tiles span 
+.analysis-flow .stat-tiles b 
+@media (max-width: 1100px) {
+  .analysis-flow .emission-split { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .analysis-flow .wbar-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .analysis-flow .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .analysis-flow .stat-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ================= 瀛椾綋涓庡搷搴斿紡鏁版嵁鎺掔増鏀跺熬 ================= */
+/* 绐勫睆椤靛ご锛氭爣棰樹笌鎿嶄綔鍖哄悇鍗犱竴琛岋紝閬垮厤鎸夐挳缁勬妸椤甸潰鎾戝嚭妯悜婊氬姩 */
+@media (max-width: 540px) {
+  .page-title { flex-direction: column; align-items: stretch; }
+  .title-actions { flex-shrink: 0; flex-wrap: wrap; justify-content: flex-start; }
+}
+/* 绐勫睆鏍呮牸锛氬崟鍒楁椂蹇呴』鍏佽鏀剁缉锛屽惁鍒欏琛ㄦ牸鐨勬渶灏忓唴瀹瑰搴︿細鎶婃暣椤垫拺鍑烘í鍚戞粴鍔?*/
+@media (max-width: 1000px) {
+  .analysis-grid, .cost-layout, .info-layout, .version-layout, .factor-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  .analysis-grid > *, .cost-layout > *, .info-layout > *, .version-layout > *, .factor-layout > * { min-width: 0; }
+  .wcard, .wcard-body, .wcard-head, .table-wrap { min-width: 0; }
+}
+.tabular-nums 
+.wtable td.tabular-nums, .stage-table td.tabular-nums, .admin-table td.tabular-nums,
+.wtable td .tabular-nums, .stage-table td .tabular-nums, .admin-table td .tabular-nums 
+.dir-toolbar-note, .pcard-identity p, .project-card > footer > span 
+.pcard-stats small 
+.wcard-hint, .metric-hint, .stage-record-count, .stage-import-note 
+.sc-table 
+.sc-table th 
+.sc-table td 
+
+/* 姒傝鍥捐〃鏍囩鍏佽涓よ鏄剧ず锛屼繚鐣欏尯鍒嗘潗鏂?鏈烘鍚嶇О鎵€闇€鐨勪俊鎭€?*/
+.sc-panel:not(.sc-transport) .sc-col > span 
+.sc-xlabels span 
+
+/* 鐗堟湰椤靛湪绐勫睆鍗曞垪鎺掑垪锛岀増鏈〃鏍煎湪鍗＄墖鍐呴儴瀹屾暣妯悜婊氬姩銆?*/
+.version-page .table-wrap 
+.version-page .wtable 
+.version-page .wtable .admin-actions 
+@media (max-width: 1250px) {
+  .version-page .version-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+  }
+  .version-main, .version-side { display: contents !important; }
+  .version-main > .wcard:nth-child(1), .version-main > .wcard:nth-child(2),
+  .version-side > .wcard:nth-child(1), .version-side > .wcard:nth-child(2) {
+    grid-column: 1; grid-row: auto;
+  }
+}
+@media (max-width: 720px) {
+  .sc-kpi b { font-size: 24px; }
+  .sc-kpi small { font-size: 12.5px; }
+  .sc-table { min-width: 620px; }
+  .sc-table th, .sc-table td { padding-left: 9px; padding-right: 9px; }
+  .sc-panel:not(.sc-transport) .sc-plot-area { overflow: visible; }
+  .sc-panel:not(.sc-transport) .sc-gridlines { bottom: 60px; }
+  .sc-panel:not(.sc-transport) .sc-cols {
+    inset: 0 0 0 0; justify-content: flex-start; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: thin; scrollbar-color: #42658e #10294a;
+  }
+  .sc-panel:not(.sc-transport) .sc-col { flex: 0 0 68px; padding-bottom: 60px; }
+  .sc-panel:not(.sc-transport) .sc-col > span {
+    display: block; width: 100%; max-width: 100%; white-space: normal;
+    overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.2;
+  }
+  .version-page .wtable { min-width: 980px; }
+  .version-page .wtable th, .version-page .wtable td { padding-left: 9px; padding-right: 9px; }
+}
+
+/* ================= 闃舵鍒嗘瀽鍗℃爣棰樿锛氬幓鎺夆€滈樁娈靛垎鏋愨€濆皬鏍囷紝鏍囬宸︾Щ锛屽競鍦烘寚瀵间环鏍煎眳涓笖涓庢爣棰樺悓瀛楀彿 ================= */
+.stage-card header.stage-analysis-head 
+.stage-analysis-head .stage-head-main 
+.stage-analysis-head .stage-head-side 
+.stage-analysis-head .stage-head-tail 
+.stage-analysis-head .stage-price-link 
+@media (max-width: 860px) {
+  .stage-card header.stage-analysis-head { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .stage-analysis-head .stage-head-side { grid-column: 1; justify-self: start; }
+  .stage-analysis-head .stage-head-tail { display: none; }
+}
+
+
+/* ================= 施工能源构成：条形贴标题，图例两列铺开 ================= */
+.stage-card .energy-stack 
+.stage-card .composition-list.energy-legend 
+.energy-legend > div 
+.energy-legend > div span 
+.energy-legend > div b 
+.energy-legend > div small 
+
+/* ================= 回收类别减排构成：环图靠左，右侧改为明细行，撑满卡片 ================= */
+.stage-card .recycle-chart 
+.stage-card .recycle-legend.recycle-detail 
+.recycle-detail > div 
+.recycle-detail > div:last-child 
+.recycle-detail b 
+.recycle-share-track 
+.recycle-share-track i 
+.recycle-percent 
+@media (max-width: 1000px) {
+  .stage-card .composition-list.energy-legend { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .stage-card .recycle-chart { gap: 20px; }
+  .recycle-detail > div { grid-template-columns: 10px minmax(80px, 1fr) 130px 58px; }
+  .recycle-share { display: none; }
+}
+@media (max-width: 560px) {
+  .recycle-detail > div { grid-template-columns: 10px minmax(70px, 1fr) auto; gap: 10px; }
+  .recycle-percent { display: none; }
+}
+
+/* 成本构成：与左侧图表卡等高时，图例在卡内均匀铺开而不是堆在上方 */
+.cost-composition > .wcard-body 
+.cost-composition .cost-legend 
+
+/* 回收明细：类别与数值紧挨着排，条形只占剩余宽度 */
+.recycle-detail > div 
+.recycle-detail > div > span 
+.recycle-detail > div > b 
+@media (max-width: 1000px) {
+  .recycle-detail > div { grid-template-columns: 10px auto auto 56px; }
+}
+@media (max-width: 560px) {
+  .recycle-detail > div { grid-template-columns: 10px auto auto; }
+}
+.recycle-detail > div > .recycle-share 
+
+/* 核算范围：条目保持内容高度，多余空间平均放进条目之间，避免每张卡片内部空一大块 */
+.info-side .scope-list 
+/* 右列卡片按内容高度排列，不再为了与左列等高把说明条目拉开 */
+.info-side 
+.info-side > .wcard 
+
+/* 项目卡去掉版本后只剩两项统计，双列铺满以便左右留白一致 */
+.pcard-stats 

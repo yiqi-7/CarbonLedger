@@ -928,8 +928,6 @@ tbody tr:hover { background: #fafcfe; }
 .factor-layout .wcard-head .outline-btn { min-height: 38px; padding: 8px 13px; font-size: 13.5px; }
 
 /* 鐗堟湰涓庢姤鍛婇〉 */
-.version-layout { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, .9fr); gap: 20px; align-items: start; }
-.version-side { display: grid; gap: 20px; }
 .report-options { display: grid; gap: 14px; }
 .report-option { display: flex; align-items: center; gap: 13px; padding: 16px; border: 1px solid #e3ebf3; border-radius: 10px; background: #f8fbfe; }
 .report-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 10px; background: #eaf2fb; color: #2f6fbe; }
@@ -1256,15 +1254,6 @@ tbody tr:hover { background: #fafcfe; }
 .info-page, .analysis-page, .cost-page, .factor-page, .version-page, .stage-page {
   min-height: calc(100vh - 132px); box-sizing: border-box;
 }
-.version-layout { align-items: stretch; }
-.version-layout > .wcard, .version-side { display: flex; flex-direction: column; gap: 18px; }
-.version-layout .wcard { display: flex; flex-direction: column; }
-.version-layout .wcard-body { flex: 1 1 auto; }
-.version-logs .wcard-body { display: flex; }
-.version-timeline { list-style: none; margin: 0; padding: 4px 0; display: grid; gap: 14px; width: 100%; align-content: start; }
-.version-timeline li { display: grid; grid-template-columns: 56px minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid #e2eaf4; border-radius: 9px; background: #f8fbff; color: #33475f; font-size: 15px; }
-.version-timeline b { color: #2a5f96; font-size: 15px; }
-.version-timeline small { color: #7c8ea3; font-size: 13.5px; white-space: nowrap; }
 /* 鍒嗘瀽/鎴愭湰/鍥犲瓙椤靛崱鐗囩瓑楂樸€佸唴瀹归摵婊?*/
 .analysis-page .wcard, .cost-page .wcard, .factor-page .wcard { display: flex; flex-direction: column; }
 .analysis-page .wcard-body, .cost-page .wcard-body, .factor-page .wcard-body { flex: 1 1 auto; }
@@ -1293,19 +1282,11 @@ tbody tr:hover { background: #fafcfe; }
 .cost-layout > .wcard > .wcard-body, .factor-layout > .wcard > .wcard-body { flex: 1 1 auto; }
 /* 璁╁彸鍒楀唴瀹圭旱鍚戝垎甯冿紝閬垮厤鍗＄墖鍐呴儴涓婃尋涓嬬┖ */
 .info-side > .wcard > .wcard-body, .analysis-col > .wcard > .wcard-body,
-.version-side > .wcard > .wcard-body { display: flex; flex-direction: column; }
 .info-side .scope-list, .analysis-col .stat-list, .version-side .stat-list { flex: 1 1 auto; }
 /* 闅愯棌宸插垹闄よ疆鎾寜閽殑娈嬬暀鏍峰紡 */
 .sc-carousel { display: none !important; }
 
 /* 鐗堟湰椤靛乏鍒楋細鐗堟湰鍒楄〃 + 鍙樻洿璁板綍鍚屽垪绛夐珮 */
-.version-main { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
-.version-main > .wcard { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
-.version-main > .wcard > .wcard-body { flex: 1 1 auto; }
-.version-layout { align-items: stretch; }
-.version-layout > .version-main, .version-layout > .version-side { min-height: 0; }
-.version-side { display: flex; flex-direction: column; gap: 18px; }
-.version-side > .wcard { flex: 1 1 0; display: flex; flex-direction: column; }
 
 /* ================= 搴曢儴鏁板€间笉鍐嶅帇浣?X 杞存枃瀛?================= */
 /* 杩愯緭锛氱粰杞存爣绛剧暀鍑烘洿楂樼┖闂达紝鐭煴鏁板€艰创鏌卞簳涓斾笉瓒婄晫 */
@@ -1314,22 +1295,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-cols-transport .sc-col > span { bottom: 2px; }
 /* 鎬昏锛氭爣绛句綅缃敱鏌遍珮瀹炴椂璁＄畻锛屼笉鍐嶅浐瀹氱 4 涓爣绛?*/
 /* 鐗堟湰椤碉細鏁撮〉涓嶆孩鍑?*/
-.version-page { min-height: calc(100vh - 132px); }
-.version-main > .wcard, .version-side > .wcard { flex: 0 1 auto; }
-.version-main, .version-side { align-content: start; }
 /* 鐗堟湰椤靛帇缂╁埌涓€灞忓唴锛岄伩鍏嶅崱鐗囪瑙嗗彛鎴柇 */
-.version-page { padding-bottom: 6px; }
-.version-page .page-title { margin-bottom: 16px; }
-.version-layout { gap: 14px; }
-.version-main, .version-side { gap: 14px; }
-.version-page .wcard-head { padding: 14px 20px 10px; }
-.version-page .wcard-head h2 { font-size: 19px; }
-.version-page .wcard-head p { font-size: 13.5px; }
-.version-page .wcard-body { padding: 12px 20px 16px; }
-.version-timeline { gap: 10px; padding: 0; }
-.version-timeline li { padding: 9px 12px; font-size: 14.5px; }
-.version-page .wtable th, .version-page .wtable td { padding-top: 11px; padding-bottom: 11px; }
-.version-page .stat-list > div { padding: 10px 0; }
 /* 璐熷€兼煴鐨勬暟鍊艰创鍦ㄩ浂绾夸笂鏂癸紝閬垮厤鍘嬩綇搴曢儴闃舵鏍囩 */
 
 /* ================= 鑷淇锛氭渶灏忓瓧鍙峰啀鎶竴妗?================= */
@@ -1341,25 +1307,10 @@ tbody tr:hover { background: #fafcfe; }
 .sc-xlabels { font-size: 12px; }
 
 /* ================= 鐗堟湰椤碉細鍗＄墖鍚屾牱鎷変几濉弧锛屽洓寮犲崱搴曡竟榻愬钩 ================= */
-.version-layout { align-items: stretch !important; }
-.version-main, .version-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-.version-main > .wcard, .version-side > .wcard { flex: 1 1 0 !important; min-height: 0; display: flex; flex-direction: column; }
-.version-main > .wcard > .wcard-body, .version-side > .wcard > .wcard-body { flex: 1 1 auto; display: flex; flex-direction: column; }
-.version-main > .wcard > .wcard-body > .table-wrap { flex: 0 0 auto; }
-.version-side .stat-list { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; }
-.version-timeline { align-content: space-between; }
 /* 鎿嶄綔鍒椾笁涓寜閽斁寰椾笅锛岄伩鍏嶈〃鏍煎嚭鐜版í鍚戞粴鍔ㄦ潯 */
-.version-page .wtable th, .version-page .wtable td { padding-left: 10px; padding-right: 10px; }
-.version-page .wtable .admin-actions { gap: 6px; flex-wrap: nowrap; }
-.version-page .wtable .mini-btn { padding: 5px 8px; font-size: 13px; }
-.version-page .table-wrap { overflow-x: hidden; }
 /* 鐗堟湰椤靛崱鐗囷細鎸夊唴瀹归珮搴?+ 鍒嗛厤鍓╀綑绌洪棿锛屼繚璇佸洓寮犲崱搴曡竟榻愬钩 */
-.version-main > .wcard, .version-side > .wcard { flex: 1 1 auto !important; min-height: auto !important; }
-.version-main > .wcard > .wcard-body, .version-side > .wcard > .wcard-body { flex: 1 1 auto; display: flex; flex-direction: column; }
 
 /* ================= 鐗堟湰椤碉細宸﹀彸涓ゅ垪鍏变韩琛岄珮锛屽洓寮犲崱涓婁笅杈瑰叏閮ㄥ榻?================= */
-.version-page { display: flex; flex-direction: column; }
-.version-page .page-title { flex: 0 0 auto; }
 .version-page .version-layout {
   flex: 1 1 auto;
   min-height: 0;
@@ -1369,31 +1320,9 @@ tbody tr:hover { background: #fafcfe; }
   gap: 14px 18px;
   align-items: stretch;
 }
-.version-main, .version-side { display: contents !important; }
-.version-main > .wcard:nth-child(1) { grid-column: 1; grid-row: 1; }
-.version-main > .wcard:nth-child(2) { grid-column: 1; grid-row: 2; }
-.version-side > .wcard:nth-child(1) { grid-column: 2; grid-row: 1; }
-.version-side > .wcard:nth-child(2) { grid-column: 2; grid-row: 2; }
-.version-layout > .wcard { display: flex; flex-direction: column; min-height: 0; }
-.version-layout > .wcard > .wcard-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.version-layout > .wcard:nth-child(n) { flex: none; }
 /* 鐗堟湰椤垫暣椤靛浐瀹氫负涓€灞忛珮搴︼紝璁╃綉鏍肩湡姝ｅ～婊″埌搴曢儴 */
-.version-page { height: calc(100vh - 76px); min-height: 0; box-sizing: border-box; padding-bottom: 16px; }
-.version-page .version-layout { min-height: 0; }
-.version-layout > .wcard > .wcard-body { overflow: auto; }
 /* 1440 绛夎緝鐭鍙ｄ笅鐗堟湰椤靛帇缂╁埌涓€灞?*/
 @media (max-width: 1500px), (max-height: 940px) {
-  .version-page { height: calc(100vh - 76px); padding-bottom: 10px; }
-  .version-page .page-title { margin-bottom: 10px; }
-  .version-page .page-title h1 { font-size: 26px; }
-  .version-page .wcard-head { padding: 10px 16px 8px; }
-  .version-page .wcard-head h2 { font-size: 18px; }
-  .version-page .wcard-head p { font-size: 13px; }
-  .version-page .wcard-body { padding: 8px 16px 12px; }
-  .version-page .wtable th, .version-page .wtable td { padding-top: 8px; padding-bottom: 8px; }
-  .version-timeline { gap: 8px; }
-  .version-timeline li { padding: 7px 10px; font-size: 13.5px; }
-  .version-page .stat-list > div { padding: 7px 0; font-size: 13.5px; }
 }
 
 /* ================= 鐗堟湰椤碉細鑷劧楂樺害锛屽崱鐗囨寜琛岀瓑楂橈紝搴曢儴鐣欒冻鍛煎惛绌洪棿 ================= */
@@ -1415,44 +1344,14 @@ tbody tr:hover { background: #fafcfe; }
   height: auto !important;
 }
 /* 鍚屼竴琛屼袱寮犲崱绛夐珮锛堝簳杈瑰ぉ鐒堕綈骞筹級锛屽唴瀹规寜姝ｅ父闂磋窛鎺掑垪锛屼笉鍋氫袱绔媺寮€ */
-.version-main, .version-side { display: contents !important; }
-.version-main > .wcard:nth-child(1) { grid-column: 1; grid-row: 1; }
-.version-main > .wcard:nth-child(2) { grid-column: 1; grid-row: 2; }
-.version-side > .wcard:nth-child(1) { grid-column: 2; grid-row: 1; }
-.version-side > .wcard:nth-child(2) { grid-column: 2; grid-row: 2; }
-.version-layout > .wcard { display: flex; flex-direction: column; min-height: 0; flex: none !important; }
-.version-layout > .wcard > .wcard-body { flex: 1 1 auto; display: block; overflow: visible; }
-.version-side .stat-list { display: block; }
-.version-timeline { align-content: start; }
 /* 涓ゅ垪鍐呴儴鏈€鍚庝竴琛岄兘涓庡崱鐗囧簳閮ㄤ繚鎸佷竴鑷寸殑闂磋窛 */
-.version-layout > .wcard > .wcard-body { padding-bottom: 18px !important; }
 
 /* 楂樺睆锛?=1000px 楂橈級涓嬫妸鐗堟湰椤靛唴瀹归棿璺濇拺寮€锛屽～婊′竴灞忎笖涓嶇暀搴曢儴绌虹櫧 */
 @media (min-height: 1000px) {
-  .version-page { padding-bottom: 24px !important; }
-  .version-page .wtable th, .version-page .wtable td { padding-top: 16px; padding-bottom: 16px; }
-  .version-page .version-timeline { gap: 18px; }
-  .version-page .version-timeline li { padding: 13px 14px; }
-  .version-page .report-options { gap: 16px; }
-  .version-page .report-option { padding: 16px 18px; }
-  .version-page .stat-list > div { padding: 18px 0; }
-  .version-page .info-note { margin-top: 16px; }
-  .version-page .wcard-head { padding: 18px 22px 12px; }
-  .version-page .wcard-body { padding: 18px 22px 20px !important; }
 }
 
 /* 寰皟楂樺睆闂磋窛锛屾濂戒竴灞忎笉婧㈠嚭 */
 @media (min-height: 1000px) {
-  .version-page { padding-bottom: 18px !important; }
-  .version-page .wtable th, .version-page .wtable td { padding-top: 13px; padding-bottom: 13px; }
-  .version-page .version-timeline { gap: 14px; }
-  .version-page .version-timeline li { padding: 11px 13px; }
-  .version-page .report-options { gap: 14px; }
-  .version-page .report-option { padding: 15px 17px; }
-  .version-page .stat-list > div { padding: 15px 0; }
-  .version-page .info-note { margin-top: 12px; }
-  .version-page .wcard-head { padding: 15px 22px 11px; }
-  .version-page .wcard-body { padding: 16px 22px 18px !important; }
 }
 
 /* ================= 渚ф爮锛氭柊瀵艰埅椤哄簭涓庡搧鐗?================= */
@@ -1767,15 +1666,11 @@ tbody tr:hover { background: #fafcfe; }
 .sc-xlabels span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
 
 /* 鐗堟湰椤靛湪绐勫睆鍗曞垪鎺掑垪锛岀増鏈〃鏍煎湪鍗＄墖鍐呴儴瀹屾暣妯悜婊氬姩銆?*/
-.version-page .table-wrap { overflow-x: auto; }
-.version-page .wtable { min-width: 1040px; }
-.version-page .wtable .admin-actions { flex-wrap: wrap; }
 @media (max-width: 1250px) {
   .version-page .version-layout {
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: auto !important;
   }
-  .version-main, .version-side { display: contents !important; }
   .version-main > .wcard:nth-child(1), .version-main > .wcard:nth-child(2),
   .version-side > .wcard:nth-child(1), .version-side > .wcard:nth-child(2) {
     grid-column: 1; grid-row: auto;
@@ -1797,8 +1692,6 @@ tbody tr:hover { background: #fafcfe; }
     display: block; width: 100%; max-width: 100%; white-space: normal;
     overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.2;
   }
-  .version-page .wtable { min-width: 980px; }
-  .version-page .wtable th, .version-page .wtable td { padding-left: 9px; padding-right: 9px; }
 }
 
 /* ================= 闃舵鍒嗘瀽鍗℃爣棰樿锛氬幓鎺夆€滈樁娈靛垎鏋愨€濆皬鏍囷紝鏍囬宸︾Щ锛屽競鍦烘寚瀵间环鏍煎眳涓笖涓庢爣棰樺悓瀛楀彿 ================= */
