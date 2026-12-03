@@ -273,9 +273,14 @@ tbody tr:hover { background: #fafcfe; }
 .stage-summary .stage-badge { color: #36816b; background: #e7f5ee; border: 1px solid #cde9dc; border-radius: 7px; padding: 8px 12px; white-space: nowrap; }
 .stage-detail-grid { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.35fr); gap: 22px; align-items: stretch; }
 .stage-card { min-width: 0; min-height: 460px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 26px; }
-.stage-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 34px; }
+.stage-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; margin-bottom: 30px; }
+/* 阶段分析小标与标题同一行，右侧链接与「服务端核算数据」也保持同一行基线 */
+.stage-card .stage-head-main { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.stage-card .stage-head-side { display: flex; align-items: baseline; gap: 18px; flex-shrink: 0; }
+.stage-card header h2 { margin-top: 0; }
 .stage-card header small { font-size: 15px; color: #7b8fa6; }
-.stage-card header > span { font-size: 14px; color: #8d9db0; padding-top: 5px; white-space: nowrap; }
+.stage-card header > span { font-size: 14px; color: #8d9db0; white-space: nowrap; }
+.stage-card .stage-head-side span { font-size: 14px; color: #8d9db0; white-space: nowrap; }
 .stage-bars { display: grid; gap: 29px; min-height: 240px; align-content: center; }
 .stage-bar-row { display: grid; grid-template-columns: 58px minmax(0,1fr) 106px; align-items: center; gap: 13px; font-size: 16px; }
 .stage-bar-row b { text-align: right; font-size: 16px; color: #3b5c82; white-space: nowrap; }
