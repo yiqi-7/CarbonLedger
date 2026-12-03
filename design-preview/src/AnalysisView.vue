@@ -245,81 +245,80 @@ async function exportDetail() {
       </article>
     </div>
     <div v-if="!hasData" class="info-note analysis-empty-note"><Info :size="17"/><span>当前项目尚无活动数据，录入后自动生成分析结果。</span></div>
-    <div class="analysis-grid">
-      <div class="analysis-col">
-        <article class="wcard">
-          <header class="wcard-head"><div><h2>排放构成</h2><p>建材生产、运输配送、现场施工三阶段占比；回收减碳单独列示。</p></div><span class="wcard-hint">三阶段合计 {{ n(positiveEmission, 2) }} tCO₂e</span></header>
-          <div class="wcard-body">
-            <div class="chart-line">
-              <div class="donut" :style="{background: emissionDonut}"><div class="donut-hole"><b>{{ n(positiveEmission, 2) }}</b><small>tCO₂e 三阶段排放</small></div></div>
-              <div class="legend-list">
-                <div v-for="c in emissionComposition" :key="c.name">
-                  <i :style="{background: c.color}"></i>
-                  <span>{{ c.name }}</span>
-                  <b>{{ n(c.magnitude, 2) }} <small>tCO₂e</small></b>
-                  <small class="legend-share">{{ n(c.share, 1) }}%</small>
-                </div>
+    <div class="analysis-flow">
+      <article class="wcard">
+        <header class="wcard-head"><div><h2>排放构成</h2><p>建材生产、运输配送、现场施工三阶段占比；回收减碳单独列示。</p></div><span class="wcard-hint">三阶段合计 {{ n(positiveEmission, 2) }} tCO₂e</span></header>
+        <div class="wcard-body emission-split">
+          <div class="chart-line">
+            <div class="donut" :style="{background: emissionDonut}"><div class="donut-hole"><b>{{ n(positiveEmission, 2) }}</b><small>tCO₂e 三阶段排放</small></div></div>
+            <div class="legend-list">
+              <div v-for="c in emissionComposition" :key="c.name">
+                <i :style="{background: c.color}"></i>
+                <span>{{ c.name }}</span>
+                <b>{{ n(c.magnitude, 2) }} <small>tCO₂e</small></b>
+                <small class="legend-share">{{ n(c.share, 1) }}%</small>
               </div>
             </div>
-            <div class="table-wrap"><table class="wtable">
-              <thead><tr><th>阶段</th><th>排放量（tCO₂e）</th><th>占比（%）</th><th>说明</th></tr></thead>
-              <tbody>
-                <tr v-for="c in emissionComposition" :key="c.name + 'row'">
-                  <td><b>{{ c.name }}</b></td>
-                  <td class="tabular-nums">{{ n(c.magnitude, 2) }}</td>
-                  <td><span class="share-pill tabular-nums">{{ n(c.share, 1) }}%</span></td>
-                  <td>{{ c.note }}</td>
-                </tr>
-              </tbody>
-            </table></div>
           </div>
-        </article>
-        <article class="wcard">
-          <header class="wcard-head"><div><h2>建材排放明细排名</h2><p>按核算排放从高到低排列，占比为占建材生产阶段排放。</p></div><span class="wcard-hint">前 5 项</span></header>
-          <div class="wcard-body">
-            <div class="table-wrap"><table class="wtable">
-              <thead><tr><th>排名</th><th>建材名称</th><th>类别</th><th>用量（含计量单位）</th><th>核算排放（tCO₂e）</th><th>占建材排放（%）</th></tr></thead>
-              <tbody>
-                <tr v-for="r in materialRows" :key="r.id ?? r.rank">
-                  <td><span class="rank-index tabular-nums">{{ n(r.rank, 0) }}</span></td>
-                  <td><b>{{ r.materialName }}</b></td>
-                  <td>{{ r.type || '—' }}</td>
-                  <td class="tabular-nums">{{ n(r.quantity) }} {{ r.unit || '—' }}</td>
-                  <td class="tabular-nums">{{ n(r.emissionAmount, 2) }}</td>
-                  <td><span class="inline-share"><span class="inline-share-track"><i :style="{width: r.percent + '%'}"></i></span><small class="tabular-nums">{{ n(r.sharePercent, 1) }}%</small></span></td>
-                </tr>
-                <tr v-if="!materialRows.length"><td colspan="6" class="empty">暂无建材记录，新增材料后显示排名。</td></tr>
-              </tbody>
-            </table></div>
-          </div>
-        </article>
-      </div>
-      <div class="analysis-col">
-        <article class="wcard">
-          <header class="wcard-head"><div><h2>各阶段排放与回收减碳</h2><p>条形长度按阶段排放量对比。</p></div></header>
-          <div class="wcard-body">
-            <div class="wbar-list">
-              <div v-for="s in emissionBars" :key="s.name" class="wbar-row" :class="{recycle: s.recycle}">
-                <span>{{ s.name }}</span>
-                <span class="wbar-track"><i :style="{width: s.percent + '%'}"></i></span>
-                <span class="wbar-value">{{ n(s.value, 2) }} <small>tCO₂e</small></span>
-              </div>
-            </div>
-            <div class="info-note"><Info :size="17"/><span>回收减碳单独列示，条形长度按排放量对比，具体扣减口径以核算标准为准。</span></div>
-          </div>
-        </article>
-        <article class="wcard">
-          <header class="wcard-head"><div><h2>碳排放强度</h2><p>项目关键强度指标，用于横向对比与目标跟踪。</p></div></header>
-          <div class="wcard-body">
-            <div class="stat-list">
-              <div><span>单位面积排放</span><b>{{ hasData && buildingArea > 0 ? n(unitAreaEmission, 2) : '—' }} <small>kgCO₂e/㎡</small></b></div>
-              <div><span>单位产值排放</span><b>{{ n(outputEmission, 3) }} <small>tCO₂e/万元</small></b></div>
-              <div><span>建材排放占比</span><b>{{ hasData ? n(buildShare, 1) + '%' : '—' }}</b></div>
-              <div><span>回收减碳比例</span><b class="green-text">{{ hasData ? n(reductionShare, 1) + '%' : '—' }}</b></div>
+          <div class="table-wrap"><table class="wtable">
+            <thead><tr><th>阶段</th><th>排放量（tCO₂e）</th><th>占比（%）</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr v-for="c in emissionComposition" :key="c.name + 'row'">
+                <td><b>{{ c.name }}</b></td>
+                <td class="tabular-nums">{{ n(c.magnitude, 2) }}</td>
+                <td><span class="share-pill tabular-nums">{{ n(c.share, 1) }}%</span></td>
+                <td>{{ c.note }}</td>
+              </tr>
+            </tbody>
+          </table></div>
+        </div>
+      </article>
+
+      <article class="wcard">
+        <header class="wcard-head"><div><h2>各阶段排放与回收减碳</h2><p>条形长度按阶段排放量对比。</p></div></header>
+        <div class="wcard-body">
+          <div class="wbar-list wbar-grid">
+            <div v-for="s in emissionBars" :key="s.name" class="wbar-row" :class="{recycle: s.recycle}">
+              <span>{{ s.name }}</span>
+              <span class="wbar-track"><i :style="{width: s.percent + '%'}"></i></span>
+              <span class="wbar-value">{{ n(s.value, 2) }} <small>tCO₂e</small></span>
             </div>
           </div>
-        </article>
-      </div>
+          <div class="info-note"><Info :size="17"/><span>回收减碳单独列示，条形长度按排放量对比，具体扣减口径以核算标准为准。</span></div>
+        </div>
+      </article>
+
+      <article class="wcard">
+        <header class="wcard-head"><div><h2>建材排放明细排名</h2><p>按核算排放从高到低排列，占比为占建材生产阶段排放。</p></div><span class="wcard-hint">前 5 项</span></header>
+        <div class="wcard-body">
+          <div class="table-wrap"><table class="wtable">
+            <thead><tr><th>排名</th><th>建材名称</th><th>类别</th><th>用量（含计量单位）</th><th>核算排放（tCO₂e）</th><th>占建材排放（%）</th></tr></thead>
+            <tbody>
+              <tr v-for="r in materialRows" :key="r.id ?? r.rank">
+                <td><span class="rank-index tabular-nums">{{ n(r.rank, 0) }}</span></td>
+                <td><b>{{ r.materialName }}</b></td>
+                <td>{{ r.type || '—' }}</td>
+                <td class="tabular-nums">{{ n(r.quantity) }} {{ r.unit || '—' }}</td>
+                <td class="tabular-nums">{{ n(r.emissionAmount, 2) }}</td>
+                <td><span class="inline-share"><span class="inline-share-track"><i :style="{width: r.percent + '%'}"></i></span><small class="tabular-nums">{{ n(r.sharePercent, 1) }}%</small></span></td>
+              </tr>
+              <tr v-if="!materialRows.length"><td colspan="6" class="empty">暂无建材记录，新增材料后显示排名。</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </article>
+
+      <article class="wcard">
+        <header class="wcard-head"><div><h2>碳排放强度</h2><p>项目关键强度指标，用于横向对比与目标跟踪。</p></div></header>
+        <div class="wcard-body">
+          <div class="stat-list stat-tiles">
+            <div><span>单位面积排放</span><b>{{ hasData && buildingArea > 0 ? n(unitAreaEmission, 2) : '—' }} <small>kgCO₂e/㎡</small></b></div>
+            <div><span>单位产值排放</span><b>{{ n(outputEmission, 3) }} <small>tCO₂e/万元</small></b></div>
+            <div><span>建材排放占比</span><b>{{ hasData ? n(buildShare, 1) + '%' : '—' }}</b></div>
+            <div><span>回收减碳比例</span><b class="green-text">{{ hasData ? n(reductionShare, 1) + '%' : '—' }}</b></div>
+          </div>
+        </div>
+      </article>
     </div>
     <article class="wcard">
       <header class="wcard-head"><div><h2>阶段汇总</h2><p>四个生命周期阶段的排放量、单位面积排放与成本投入。</p></div><span class="wcard-hint">合计 {{ n(netEmission, 2) }} tCO₂e</span></header>

@@ -1712,6 +1712,34 @@ tbody tr:hover { background: #fafcfe; }
 .sc-transport .sc-line-tags.sc-tags-transport span { transform: translate(-50%, -130%); white-space: nowrap; }
 .sc-transport .sc-line-tags.sc-tags-transport span.is-low { transform: translate(-50%, 40%); }
 
+/* ================= 排放分析：整页改为自上而下的横向区块，避免两列被强行拉高留白 ================= */
+.analysis-flow { display: flex; flex-direction: column; gap: 20px; }
+.analysis-flow > .wcard { display: block; flex: none; }
+.analysis-flow .wcard-body { display: block; }
+/* 排放构成：左边环图与图例，右边阶段表，同一行排布 */
+.analysis-flow .emission-split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 30px; align-items: center; }
+.analysis-flow .emission-split .chart-line { padding: 0; justify-content: space-around; }
+/* 各阶段条形：两列网格，避免整宽单行过于稀疏 */
+.analysis-flow .wbar-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 36px; padding: 2px 0 6px; }
+.analysis-flow .wbar-grid .wbar-row { padding: 0; }
+/* 碳排放强度：四列指标块 */
+.analysis-flow .stat-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.analysis-flow .stat-tiles > div {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 14px 16px; border: 1px solid #e7eef6; border-radius: 10px; background: #f9fcff;
+}
+.analysis-flow .stat-tiles > div:first-child, .analysis-flow .stat-tiles > div:last-child { padding: 14px 16px; border-bottom: 1px solid #e7eef6; }
+.analysis-flow .stat-tiles span { font-size: 13.5px; color: #7b8fa6; }
+.analysis-flow .stat-tiles b { font-size: 24px; }
+@media (max-width: 1100px) {
+  .analysis-flow .emission-split { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .analysis-flow .wbar-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .analysis-flow .stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .analysis-flow .stat-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ================= 字体与响应式数据排版收尾 ================= */
 /* 窄屏页头：标题与操作区各占一行，避免按钮组把页面撑出横向滚动 */
 @media (max-width: 540px) {
