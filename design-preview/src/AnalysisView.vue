@@ -36,8 +36,9 @@ const emissionValues = computed(() => {
     { key: 'recycling', name: '回收减碳', color: '#66c9ab', note: '建筑废料回收处置带来的减碳量', value: -(Number(source.recycling?.totalReduction) || 0) },
   ]
 })
+/* 饼图与占比只计三个排放阶段：回收减碳是负值，混入占比会让份额失去意义。 */
 const emissionComposition = computed(() => {
-  const rows = emissionValues.value
+  const rows = emissionValues.value.filter(row => row.key !== 'recycling')
   const gross = rows.reduce((total, row) => total + Math.abs(row.value), 0)
   return rows.map(row => ({
     ...row,
@@ -108,20 +109,31 @@ const costStageValues = computed(() => {
   }))
 })
 const maxCost = computed(() => Math.max(0, ...costStageValues.value.map(row => Math.abs(row.value))))
+/* 成本对比图以零线为界：正成本向上，回收残值抵扣（负值）向下。
+   正负分段各自取最大值定比例，两段互不挤压。 */
 const costStages = computed(() => {
-  const gross = costStageValues.value.reduce((total, row) => total + Math.abs(row.value), 0)
-  return costStageValues.value.map(row => ({
+  const values = costStageValues.value
+  const maxUp = Math.max(0, ...values.filter(row => row.value > 0).map(row => row.value))
+  const maxDown = Math.max(0, ...values.filter(row => row.value < 0).map(row => Math.abs(row.value)))
+  const positiveTotal = values.reduce((total, row) => total + Math.max(row.value, 0), 0)
+  return values.map(row => ({
     ...row,
-    percent: maxCost.value > 0 ? Math.max(Math.abs(row.value) / maxCost.value * 100, row.value !== 0 ? 1 : 0) : 0,
-    share: gross > 0 ? Math.abs(row.value) / gross * 100 : 0,
+    negative: row.value < 0,
+    upPercent: row.value > 0 && maxUp > 0 ? row.value / maxUp * 100 : 0,
+    downPercent: row.value < 0 && maxDown > 0 ? Math.abs(row.value) / maxDown * 100 : 0,
+    share: positiveTotal > 0 && row.value > 0 ? row.value / positiveTotal * 100 : null,
   }))
 })
+/* 成本构成只列三个建造阶段，回收残值单独一行说明，不参与占比。 */
+const costComposition = computed(() => costStages.value.filter(row => row.value > 0))
+const recyclingCostStage = computed(() => costStages.value.find(row => row.value < 0) || null)
 const topCostStage = computed(() => costStages.value.reduce((best, row) => row.value > best.value ? row : best, costStages.value[0]))
 const costNote = computed(() => hasData.value
-  ? `净成本 ${n(netCost.value, 2)} 万元，${topCostStage.value?.name || '建材生产'}阶段成本占比最高；回收利用为残值抵扣，构成占比按绝对值计。`
+  ? `净成本 ${n(netCost.value, 2)} 万元，${topCostStage.value?.name || '建材生产'}阶段成本最高；回收残值单独抵扣，不计入成本构成占比。`
   : '当前项目尚无成本数据，录入后自动生成分析结果。')
 
 /* 阶段汇总表：排放量来自 summary 四阶段，成本取 costStages，单位面积按建筑面积换算。 */
+/* 阶段汇总表的占比同样只按三个排放阶段计算，回收减碳行不给占比。 */
 const stageSummaryRows = computed(() => {
   const area = buildingArea.value
   const costById = Object.fromEntries(costStageValues.value.map(row => [row.id, row.value]))
@@ -131,9 +143,10 @@ const stageSummaryRows = computed(() => {
     emission: row.value,
     unitArea: area > 0 ? row.value * 1000 / area : null,
     cost: costById[row.key] ?? 0,
+    reduction: row.key === 'recycling',
   }))
-  const gross = rows.reduce((total, row) => total + Math.abs(row.emission), 0)
-  return rows.map(row => ({ ...row, share: gross > 0 ? Math.abs(row.emission) / gross * 100 : null }))
+  const gross = rows.filter(row => !row.reduction).reduce((total, row) => total + Math.abs(row.emission), 0)
+  return rows.map(row => ({ ...row, share: row.reduction || gross <= 0 ? null : Math.abs(row.emission) / gross * 100 }))
 })
 
 const costMetrics = computed(() => {
@@ -235,10 +248,10 @@ async function exportDetail() {
     <div class="analysis-grid">
       <div class="analysis-col">
         <article class="wcard">
-          <header class="wcard-head"><div><h2>排放构成</h2><p>四个生命周期阶段的排放占比与回收减碳构成。</p></div><span class="wcard-hint">合计 {{ n(netEmission, 2) }} tCO₂e</span></header>
+          <header class="wcard-head"><div><h2>排放构成</h2><p>建材生产、运输配送、现场施工三阶段占比；回收减碳单独列示。</p></div><span class="wcard-hint">三阶段合计 {{ n(positiveEmission, 2) }} tCO₂e</span></header>
           <div class="wcard-body">
             <div class="chart-line">
-              <div class="donut" :style="{background: emissionDonut}"><div class="donut-hole"><b>{{ n(netEmission, 2) }}</b><small>tCO₂e 净排放</small></div></div>
+              <div class="donut" :style="{background: emissionDonut}"><div class="donut-hole"><b>{{ n(positiveEmission, 2) }}</b><small>tCO₂e 三阶段排放</small></div></div>
               <div class="legend-list">
                 <div v-for="c in emissionComposition" :key="c.name">
                   <i :style="{background: c.color}"></i>
@@ -320,7 +333,7 @@ async function exportDetail() {
                 <td class="tabular-nums">{{ n(s.emission, 2) }}</td>
                 <td class="tabular-nums">{{ n(s.unitArea, 2) }}</td>
                 <td class="tabular-nums">{{ n(s.cost, 2) }}</td>
-                <td><span class="share-pill tabular-nums">{{ n(s.share, 1) }}%</span></td>
+                <td><span v-if="s.share != null" class="share-pill tabular-nums">{{ n(s.share, 1) }}%</span><span v-else class="share-na">不计入</span></td>
               </tr>
               <tr class="stage-table-sum">
                 <td>汇总</td>
@@ -355,11 +368,18 @@ async function exportDetail() {
     <div v-if="!hasData" class="info-note analysis-empty-note"><Info :size="17"/><span>当前项目尚无活动数据，录入后自动生成分析结果。</span></div>
     <div class="cost-layout">
       <article class="wcard">
-        <header class="wcard-head"><div><h2>阶段成本对比</h2><p>各生命周期阶段成本投入对比。</p></div><span class="wcard-hint">单位：万元</span></header>
+        <header class="wcard-head"><div><h2>阶段成本对比</h2><p>各生命周期阶段成本投入对比，回收残值抵扣在零线下方。</p></div><span class="wcard-hint">单位：万元</span></header>
         <div class="wcard-body">
           <div class="cost-chart">
-            <div v-for="c in costStages" :key="c.id" class="cost-col">
-              <span class="cost-bar-wrap"><i v-if="c.value !== 0" class="cost-bar" :class="{alt: c.alt}" :style="{height: c.percent + '%'}"></i></span>
+            <div v-for="c in costStages" :key="c.id" class="cost-col" :class="{ negative: c.negative }">
+              <div class="cost-plot">
+                <div class="cost-plot-up">
+                  <i v-if="c.upPercent > 0" class="cost-bar" :class="{ alt: c.alt }" :style="{ height: c.upPercent + '%' }"></i>
+                </div>
+                <div class="cost-plot-down">
+                  <i v-if="c.downPercent > 0" class="cost-bar down" :style="{ height: c.downPercent + '%' }"></i>
+                </div>
+              </div>
               <b>{{ n(c.value, 2) }}</b>
               <span>{{ c.name }}</span>
             </div>
@@ -367,15 +387,21 @@ async function exportDetail() {
         </div>
       </article>
       <article class="wcard">
-        <header class="wcard-head"><div><h2>成本构成</h2><p>各阶段成本占总成本比例。</p></div></header>
+        <header class="wcard-head"><div><h2>成本构成</h2><p>建材、运输、施工三阶段成本占比，回收残值单独抵扣。</p></div></header>
         <div class="wcard-body">
-          <div class="cost-stack"><i v-for="c in costStages" :key="c.id" :style="{width: c.share + '%', background: c.color}"></i></div>
+          <div class="cost-stack"><i v-for="c in costComposition" :key="c.id" :style="{width: c.share + '%', background: c.color}"></i></div>
           <div class="legend-list cost-legend">
-            <div v-for="c in costStages" :key="c.id">
+            <div v-for="c in costComposition" :key="c.id">
               <i :style="{background: c.color}"></i>
               <span>{{ c.name }}</span>
               <b>{{ n(c.value, 2) }} <small>万元</small></b>
               <small class="legend-share">{{ n(c.share, 1) }}%</small>
+            </div>
+            <div v-if="recyclingCostStage" class="cost-deduct">
+              <i class="sw-deduct"></i>
+              <span>{{ recyclingCostStage.name }}</span>
+              <b class="green-text">{{ n(recyclingCostStage.value, 2) }} <small>万元</small></b>
+              <small class="legend-share">不计入</small>
             </div>
           </div>
           <div class="info-note"><Info :size="17"/><span>{{ costNote }}</span></div>

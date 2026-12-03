@@ -855,13 +855,22 @@ tbody tr:hover { background: #fafcfe; }
 
 /* 成本分析页 */
 .cost-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: stretch; margin-bottom: 20px; }
-.cost-chart { display: flex; align-items: flex-end; gap: 24px; height: 268px; padding: 8px 6px 0; }
-.cost-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; flex: 1; height: 100%; min-width: 0; }
-.cost-bar-wrap { display: flex; align-items: flex-end; justify-content: center; width: 100%; max-width: 88px; height: 196px; }
-.cost-bar { display: block; width: 100%; max-width: 62px; min-height: 10px; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #77c8ff, #4386e3); }
+.cost-chart { display: flex; align-items: stretch; gap: 24px; height: 268px; padding: 8px 6px 0; }
+.cost-col { display: flex; flex-direction: column; align-items: center; flex: 1; height: 100%; min-width: 0; gap: 8px; }
+/* 以零线为界：上段放正成本，下段放回收残值抵扣（负值） */
+.cost-plot { display: flex; flex-direction: column; width: 100%; max-width: 88px; flex: 1 1 auto; min-height: 0; }
+.cost-plot-up { flex: 3 1 0; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid #dbe6f2; }
+.cost-plot-down { flex: 1.1 1 0; display: flex; align-items: flex-start; justify-content: center; }
+.cost-bar { display: block; width: 100%; max-width: 62px; min-height: 4px; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #77c8ff, #4386e3); }
 .cost-bar.alt { background: linear-gradient(180deg, #8fd8c4, #3aa287); }
+.cost-bar.down { border-radius: 3px 3px 8px 8px; background: linear-gradient(0deg, #8fd8c4, #3aa287); }
 .cost-col > b { color: #1f3a57; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cost-col.negative > b { color: #24836a; }
 .cost-col > span:last-child { color: #69809a; font-size: 14px; }
+.share-na { color: #8294aa; font-size: 13px; }
+.cost-deduct { align-items: center; }
+.cost-deduct .sw-deduct { background: #66c9ab; }
+.cost-deduct .legend-share { color: #24836a; }
 .cost-stack { display: flex; height: 16px; margin: 6px 0 22px; border-radius: 8px; overflow: hidden; }
 .cost-stack i { display: block; height: 100%; }
 .cost-legend { margin-bottom: 4px; }
