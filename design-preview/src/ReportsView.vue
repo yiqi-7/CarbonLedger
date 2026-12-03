@@ -225,7 +225,7 @@ const stageSummaryRows = computed(() => {
   <div v-if="error" class="workspace-error" role="alert"><span>{{error}}</span><button type="button" aria-label="关闭错误" @click="clearError"><X :size="16"/></button></div>
   <div class="page-title">
     <div><div class="eyebrow">报告中心 · {{projectName}} · {{periodText}}</div><h1>导出报告</h1>
-      <p>汇总项目概况、四个阶段分项数据与数据汇总，点击右上角按报告模板生成 Word 报告书。</p></div>
+      </div>
     <div class="title-actions"><button class="outline-btn" type="button" :disabled="busy" @click="downloadCurrent('excel')"><Download :size="16"/>Excel 明细</button><button class="outline-btn" type="button" :disabled="busy" @click="downloadCurrent('pdf')"><Download :size="16"/>PDF 报告</button><button class="outline-btn" type="button" @click="emit('navigate','版本与报告')"><HistoryIcon :size="16"/>版本管理</button><button class="primary-btn" type="button" :disabled="busy" @click="downloadCurrent('word')"><FileDown :size="16"/>{{busy?'生成中…':'导出报告'}}</button></div>
   </div>
   <div class="report-main">

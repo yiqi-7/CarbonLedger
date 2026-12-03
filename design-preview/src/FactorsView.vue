@@ -90,15 +90,14 @@ async function submit() {
     <div>
       <div class="eyebrow">配置中心 · {{projectName}}</div>
       <h1>因子配置</h1>
-      <p>按需填报项目自有排放因子；区域电网因子按国家公布值只读展示。</p>
+      
     </div>
   </div>
 
   <div class="factor-layout">
     <article class="wcard">
       <header class="wcard-head">
-        <div><h2>新增碳排放因子</h2><p>保存后立即生效，新增阶段记录时可直接选择该因子。</p></div>
-        <span class="wcard-hint">填报</span>
+        <h2>新增碳排放因子</h2>
       </header>
       <div class="wcard-body">
         <div v-if="message" class="factor-banner success"><CheckCircle2 :size="17"/>{{message}}</div>
@@ -140,8 +139,7 @@ async function submit() {
 
     <article class="wcard">
       <header class="wcard-head">
-        <div><h2>区域电网碳排放因子</h2><p>{{factorYear}} 年公布值，按省级行政区归属区域匹配，只读不可修改。</p></div>
-        <span class="wcard-hint">只读</span>
+        <h2>区域电网碳排放因子</h2>
       </header>
       <div class="wcard-body">
         <div class="table-wrap"><table class="wtable factor-region-table">

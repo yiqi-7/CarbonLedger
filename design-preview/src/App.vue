@@ -369,9 +369,9 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     </header>
     <section class="directory-page">
       <div class="page-title dir-heading">
-        <div><div class="eyebrow">工作台 · 全部项目</div><h1>项目目录 <span class="title-tag dir-count">{{directoryProjects.length}} 个项目</span></h1><p>选择项目进入碳数据工作区，或新建项目开始核算。</p></div>
+        <div><div class="eyebrow">工作台 · 全部项目</div><h1>项目目录 <span class="title-tag dir-count">{{directoryProjects.length}} 个项目</span></h1></div>
       </div>
-      <div class="dir-toolbar"><label class="search-field"><Search :size="18"/><input v-model="projectSearch" placeholder="搜索项目名称或省市…"/></label><span class="dir-toolbar-note">按更新时间排序</span></div>
+      <div class="dir-toolbar"><label class="search-field"><Search :size="18"/><input v-model="projectSearch" placeholder="搜索项目名称或省市…"/></label></div>
       <p v-if="!directoryProjects.length" class="modal-note">还没有项目，点击“新建项目”开始核算。</p><p v-else-if="!filteredProjects.length" class="modal-note">没有匹配的项目，请修改搜索条件。</p><div class="project-card-grid">
         <article v-for="p in filteredProjects" :key="p.id" class="project-card" @click="enterWorkspace(p.id)">
           <header><div class="pcard-identity"><span class="pcard-avatar" :class="'tone-'+p.tone">{{p.initial}}</span><div><h2>{{p.name}}</h2><p><MapPin :size="13"/>{{p.location}}</p></div></div><span class="pcard-state" :class="'state-'+p.tone">{{p.state}}</span></header>
@@ -409,10 +409,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     <div class="nav-label">平台导航</div>
     <button class="nav-item" @click="view='projects'"><LayoutGrid :size="19"/>项目目录</button>
     <button class="nav-item active"><ShieldCheck :size="19"/>管理端</button>
-    <div class="side-rule"></div>
-    <div class="nav-label">管理工具</div>
-    <button class="nav-item" @click="adminTab='pending'"><Users :size="19"/>账号审批<span class="nav-count">{{pendingAccounts.length}}</span></button>
-    <div class="side-bottom"><span class="online-dot"></span>管理员视图 · 实时数据</div>
+        <div class="side-bottom"><span class="online-dot"></span>管理员视图 · 实时数据</div>
   </aside>
   <main class="main-area">
     <header class="topbar">
@@ -421,7 +418,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     </header>
     <section class="admin-page">
       <div class="page-title">
-        <div><div class="eyebrow">平台管理 · 仅管理员可见</div><h1>管理端 <span class="title-tag admin-tag">admin</span></h1></div>
+        <div><h1>管理端 <span class="title-tag admin-tag">admin</span></h1></div>
         <div class="title-actions"><button class="outline-btn" @click="view='projects'"><ArrowLeft :size="16"/>返回项目目录</button></div>
       </div>
       <div class="admin-tabs" role="tablist">
@@ -430,16 +427,16 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
         <button type="button" role="tab" :class="{active:adminTab==='factors'}" @click="openFactorTab"><SlidersHorizontal :size="16"/>因子填报</button>
       </div>
       <section v-if="adminTab==='pending'" class="admin-panel">
-        <header class="admin-panel-head"><div><h2>待审批账号</h2><p>新注册账号需管理员审批通过后，方可访问项目数据。</p></div><span class="panel-hint">{{adminLoading?'加载中…':'实时数据'}}</span></header>
+        <header class="admin-panel-head"><h2>待审批账号</h2><span class="panel-hint">{{adminLoading?'加载中…':'实时数据'}}</span></header>
         <div class="table-wrap"><table class="admin-table"><thead><tr><th>账号</th><th>所属单位</th><th>申请用途</th><th>申请时间</th><th>操作</th></tr></thead><tbody><tr v-for="a in pendingAccountsView" :key="a.username"><td><b>{{a.username}}</b><small>{{a.name}}</small></td><td>{{a.org}}</td><td>{{a.reason}}</td><td>{{a.time}}</td><td><span class="admin-actions"><button class="mini-btn approve" @click="reviewAccount(a.id,'approve')"><Check :size="14"/>通过</button><button class="mini-btn reject" @click="reviewAccount(a.id,'reject')"><X :size="14"/>拒绝</button></span></td></tr></tbody></table></div>
       </section>
       <section v-else-if="adminTab==='users'" class="admin-panel">
-        <header class="admin-panel-head"><div><h2>用户管理</h2><p>按角色控制项目访问与操作范围，管理员账号不可删除。</p></div><span class="panel-hint">{{adminLoading?'加载中…':'实时数据'}}</span></header>
+        <header class="admin-panel-head"><h2>用户管理</h2><span class="panel-hint">{{adminLoading?'加载中…':'实时数据'}}</span></header>
         <div class="table-wrap"><table class="admin-table"><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>所属项目</th><th>最近登录</th><th>操作</th></tr></thead><tbody><tr v-for="u in platformUsersView" :key="u.username"><td><b>{{u.username}}</b></td><td>{{u.name}}</td><td><span class="role-badge" :class="u.roleClass">{{u.role}}</span></td><td>{{u.project}}</td><td>{{u.last}}</td><td><span>{{u.status==='APPROVED'?'已通过':u.status==='REJECTED'?'已拒绝':'待审批'}}</span></td></tr></tbody></table></div>
       </section>
       <section v-else-if="adminTab==='factors'" class="admin-panel admin-factor-panel">
         <header class="admin-panel-head">
-          <div><h2>因子填报</h2><p>为项目填报碳排放因子，保存后该项目新增记录时可直接选择；区域电网因子只读展示。</p></div>
+          <h2>因子填报</h2>
           <label class="admin-factor-project">项目
             <select v-model="factorProjectId">
               <option v-for="p in directoryProjects" :key="p.id" :value="p.id">{{p.projectName}}</option>

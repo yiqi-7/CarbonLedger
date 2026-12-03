@@ -231,7 +231,7 @@ async function exportDetail() {
       <div>
         <div class="eyebrow">数据分析 · {{ projectName }} · {{ period }}</div>
         <h1>排放分析</h1>
-        <p>汇总四个生命周期阶段的排放与回收减碳，用于核对项目碳排放强度与建材构成。</p>
+        
       </div>
       <div class="title-actions">
         <button class="outline-btn" :disabled="busy" @click="exportDetail"><Download :size="16"/>导出分析明细</button>
@@ -351,7 +351,7 @@ async function exportDetail() {
       <div>
         <div class="eyebrow">数据分析 · {{ projectName }} · {{ period }}</div>
         <h1>成本分析</h1>
-        <p>汇总建造阶段的成本投入，对比各阶段成本与建材成本构成。</p>
+        
       </div>
       <div class="title-actions"><button class="outline-btn" :disabled="busy" @click="exportDetail"><FileDown :size="16"/>导出成本明细</button></div>
     </div>
