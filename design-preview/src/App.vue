@@ -32,11 +32,7 @@ const {sessionUser,sessionToken,loadSession,login:authenticate,clearSession}=use
 const directoryProjects=ref([]), selectedProjectId=ref(null), projectSearch=ref('')
 const pendingAccounts=ref([]), platformUsers=ref([]), auditLogs=ref([]), adminLoading=ref(false)
 const projectForm=ref({projectName:'',province:'',cityDistrict:'',address:'',buildingArea:'',aboveGroundArea:'',belowGroundArea:'',floorCount:'',buildingType:'公共建筑',structureType:'',designLife:'',startDate:'',plannedCompletionDate:'',projectManager:'',accountingStandard:'GB/T 51366-2019',accountingPeriod:'',primaryEnergySystems:'',gridEmissionFactor:'',gridEmissionFactorYear:''})
-/* 新建项目时同样按省份匹配区域电网因子（核算期默认取当前年度） */
-const createRegionalText=computed(()=>{
-  const matched=regionalFactor(projectForm.value.province,projectForm.value.gridEmissionFactorYear||new Date().getFullYear())
-  return matched?regionalFactorLabel(projectForm.value.province,projectForm.value.gridEmissionFactorYear||new Date().getFullYear()):'请选择省份后自动匹配'
-})
+/* 新建项目时同样按省份匹配区域电网因子（核算期默认取当前年度），界面不展示匹配结果 */
 function applyCreateRegionalFactor(){
   const year=projectForm.value.gridEmissionFactorYear||new Date().getFullYear()
   const matched=regionalFactor(projectForm.value.province,year)
@@ -378,7 +374,6 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
           <label>项目名称<input v-model="projectForm.projectName" maxlength="120" placeholder="请输入项目名称"/></label>
           <label>建筑面积（㎡）<input v-model="projectForm.buildingArea" type="number" min="0.000001" placeholder="例如：48600"/></label>
           <label>省份<select v-model="projectForm.province" @change="applyCreateRegionalFactor"><option value="">请选择省份</option><option v-for="p in PROVINCES" :key="p" :value="p">{{p}}</option></select></label><label>市 / 区<input v-model="projectForm.cityDistrict" placeholder="例如：杭州市"/></label>
-          <label class="span-2 modal-note">电网排放因子：{{ createRegionalText }}</label>
         </div>
         <footer><button class="outline-btn" @click="showCreate=false">取消</button><button class="primary-btn" @click="createProject"><Plus :size="16"/>创建项目</button></footer>
       </div>
