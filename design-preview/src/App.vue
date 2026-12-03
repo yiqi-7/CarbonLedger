@@ -38,7 +38,7 @@ function openFactorTab(){
   if(!directoryProjects.value.length)loadProjects()
   if(!factorProjectId.value)factorProjectId.value=directoryProjects.value[0]?.id??null
 }
-const pendingAccounts=ref([]), platformUsers=ref([]), auditLogs=ref([]), adminLoading=ref(false)
+const pendingAccounts=ref([]), platformUsers=ref([]), adminLoading=ref(false)
 const projectForm=ref({projectName:'',province:'',cityDistrict:'',address:'',buildingArea:'',aboveGroundArea:'',belowGroundArea:'',floorCount:'',buildingType:'公共建筑',structureType:'',designLife:'',startDate:'',plannedCompletionDate:'',projectManager:'',accountingStandard:'GB/T 51366-2019',accountingPeriod:'',primaryEnergySystems:'',gridEmissionFactor:'',gridEmissionFactorYear:''})
 /* 新建项目时同样按省份匹配区域电网因子（核算期默认取当前年度），界面不展示匹配结果 */
 function applyCreateRegionalFactor(){
@@ -61,7 +61,7 @@ function logout(){clearSession();directoryProjects.value=[];selectedProjectId.va
 async function refreshProjects(){try{await loadProjects()}catch(error){toast(error.message)}}
 async function createProject(){try{if(!projectForm.value.projectName.trim())throw new Error('请输入项目名称');if(!(Number(projectForm.value.buildingArea)>0))throw new Error('建筑面积必须大于 0');const created=await apiRequest('/projects',{method:'POST',body:{...projectForm.value,buildingArea:Number(projectForm.value.buildingArea),aboveGroundArea:projectForm.value.aboveGroundArea?Number(projectForm.value.aboveGroundArea):undefined,belowGroundArea:projectForm.value.belowGroundArea?Number(projectForm.value.belowGroundArea):undefined,gridEmissionFactor:projectForm.value.gridEmissionFactor?Number(projectForm.value.gridEmissionFactor):undefined,gridEmissionFactorYear:projectForm.value.gridEmissionFactorYear?Number(projectForm.value.gridEmissionFactorYear):undefined}});await loadProjects();selectedProjectId.value=created.id;showCreate.value=false;projectForm.value={projectName:'',province:'',cityDistrict:'',address:'',buildingArea:'',aboveGroundArea:'',belowGroundArea:'',floorCount:'',buildingType:'公共建筑',structureType:'',designLife:'',startDate:'',plannedCompletionDate:'',projectManager:'',accountingStandard:'GB/T 51366-2019',accountingPeriod:'',primaryEnergySystems:'',gridEmissionFactor:'',gridEmissionFactorYear:''};toast('项目已创建')}catch(error){toast(error.message)}}
 async function deleteSelectedProject(){if(!selectedProjectId.value)return;try{await apiRequest(`/projects/${selectedProjectId.value}`,{method:'DELETE'});directoryProjects.value=directoryProjects.value.filter(p=>p.id!==selectedProjectId.value);selectedProjectId.value=null;showDelete.value=false;toast('项目已删除')}catch(error){toast(error.message)}}
-async function loadAdminData(){adminLoading.value=true;try{[pendingAccounts.value,platformUsers.value,auditLogs.value]=await Promise.all([apiRequest('/admin/users/pending'),apiRequest('/admin/users'),apiRequest('/admin/audit-logs?limit=50')])}catch(error){toast(error.message)}finally{adminLoading.value=false}}
+async function loadAdminData(){adminLoading.value=true;try{[pendingAccounts.value,platformUsers.value]=await Promise.all([apiRequest('/admin/users/pending'),apiRequest('/admin/users')])}catch(error){toast(error.message)}finally{adminLoading.value=false}}
 async function reviewAccount(userId,action){try{await apiRequest(`/admin/users/${userId}/${action}`,{method:'POST'});await loadAdminData();toast(action==='approve'?'账号已通过审批':'申请已拒绝')}catch(error){toast(error.message)}}
 window.addEventListener('auth:expired',()=>{sessionUser.value=null;sessionToken.value='';view.value='login';loginError.value='登录已失效，请重新登录'})
 watch(view,async value=>{if(value==='projects'&&sessionToken.value)await refreshProjects();if(value==='admin'&&sessionUser.value?.role==='ADMIN')await loadAdminData()})
@@ -231,7 +231,6 @@ loadSession().then(ok=>{if(ok){view.value='projects';refreshProjects()}})
 const platformRoleLabels={ADMIN:'管理员',USER:'普通用户',EDITOR:'编辑者',VIEWER:'查看者'}
 const platformUsersView=computed(()=>platformUsers.value.map(user=>({...user,name:user.displayName||user.username,role:platformRoleLabels[user.role]||user.role,roleClass:user.role==='ADMIN'?'role-admin':user.role==='VIEWER'?'role-viewer':'role-editor',project:'—',last:user.lastLoginAt?new Date(user.lastLoginAt).toLocaleString('zh-CN'):'未登录'})))
 const pendingAccountsView=computed(()=>pendingAccounts.value.map(user=>({...user,name:user.displayName||user.username,org:user.organization||'—',reason:user.applicationReason||user.remark||'—',time:new Date(user.createdAt).toLocaleString('zh-CN')})))
-const auditLogsView=computed(()=>auditLogs.value.map(log=>({time:new Date(log.createdAt).toLocaleString('zh-CN'),action:log.action,operator:log.actor?.username||'系统',result:log.action.endsWith('FAILED')||log.action.endsWith('REJECTED')?'失败':'成功',ok:!log.action.endsWith('FAILED')&&!log.action.endsWith('REJECTED')})))
 function enterWorkspace(projectId=selectedProjectId.value){return openProject(typeof projectId==='number'?projectId:selectedProjectId.value||directoryProjects.value[0]?.id)}
 /* 工作区扩展页面示例数据：项目信息 / 排放分析 / 成本分析 / 因子配置 / 版本与报告。 */
 const infoImageInput=ref(null)
@@ -413,7 +412,6 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     <div class="side-rule"></div>
     <div class="nav-label">管理工具</div>
     <button class="nav-item" @click="adminTab='pending'"><Users :size="19"/>账号审批<span class="nav-count">{{pendingAccounts.length}}</span></button>
-    <button class="nav-item" @click="adminTab='logs'"><FileText :size="19"/>审计日志</button>
     <div class="side-bottom"><span class="online-dot"></span>管理员视图 · 实时数据</div>
   </aside>
   <main class="main-area">
@@ -430,7 +428,6 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
         <button type="button" role="tab" :class="{active:adminTab==='pending'}" @click="adminTab='pending'"><Users :size="16"/>待审批账号<span class="tab-count">{{pendingAccounts.length}}</span></button>
         <button type="button" role="tab" :class="{active:adminTab==='users'}" @click="adminTab='users'"><User :size="16"/>用户管理<span class="tab-count">{{platformUsers.length}}</span></button>
         <button type="button" role="tab" :class="{active:adminTab==='factors'}" @click="openFactorTab"><SlidersHorizontal :size="16"/>因子填报</button>
-        <button type="button" role="tab" :class="{active:adminTab==='logs'}" @click="adminTab='logs'"><FileText :size="16"/>审计日志</button>
       </div>
       <section v-if="adminTab==='pending'" class="admin-panel">
         <header class="admin-panel-head"><div><h2>待审批账号</h2><p>新注册账号需管理员审批通过后，方可访问项目数据。</p></div><span class="panel-hint">{{adminLoading?'加载中…':'实时数据'}}</span></header>
@@ -451,10 +448,6 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
         </header>
         <FactorsView v-if="factorProject" embedded page="因子配置" :project="factorProject" :refresh="loadProjects"/>
         <div v-else class="admin-empty">暂无可填报因子的项目，请先在项目目录创建项目。</div>
-      </section>
-      <section v-else class="admin-panel">
-        <header class="admin-panel-head"><div><h2>审计日志</h2><p>记录账号审批、项目变更与数据导出等关键操作。</p></div></header>
-        <div class="table-wrap"><table class="admin-table"><thead><tr><th>时间</th><th>操作</th><th>操作人</th><th>结果</th></tr></thead><tbody><tr v-for="log in auditLogsView" :key="log.time+log.action"><td>{{log.time}}</td><td><b class="audit-action">{{log.action}}</b></td><td>{{log.operator}}</td><td><span class="audit-result" :class="log.ok?'result-success':'result-fail'"><i></i>{{log.result}}</span></td></tr></tbody></table></div>
       </section>
     </section>
   </main>
