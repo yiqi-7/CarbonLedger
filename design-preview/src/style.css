@@ -1859,3 +1859,7 @@ tbody tr:hover { background: #fafcfe; }
   .recycle-detail > div { grid-template-columns: 10px minmax(70px, 1fr) auto; gap: 10px; }
   .recycle-percent { display: none; }
 }
+
+/* 成本构成：与左侧图表卡等高时，图例在卡内均匀铺开而不是堆在上方 */
+.cost-composition > .wcard-body { display: flex; flex-direction: column; }
+.cost-composition .cost-legend { flex: 1; align-content: space-between; }

@@ -462,7 +462,7 @@ async function saveInline() {
             </div>
           </template>
           <div class="slc-x">
-            <span v-for="point in transportChart.points" :key="'label-' + point.name">{{ point.short }}<small>{{ point.count }} 条记录</small></span>
+            <span v-for="point in transportChart.points" :key="'label-' + point.name">{{ point.short }}</span>
           </div>
         </div>
       </div>
@@ -519,8 +519,6 @@ async function saveInline() {
           <button class="outline-btn" type="button" :disabled="busy" @click="pickImport"><Upload :size="15"/>导入清单</button>
         </div>
       </header>
-      <p v-if="stageIndex === 3" class="stage-import-note">回收材料由建材清单中填写了回收因子的材料自动生成；非建材类回收仍可用「新增记录」补充。</p>
-      <p v-if="stageIndex === 1" class="stage-import-note">新增记录默认运距：混凝土 40 km，其他建材 500 km（GB/T 51366-2019 表 E.0.1）；排放因子随所选运输方式自动带入，两者录入后均可修改。</p>
       <datalist id="transport-material-options"><option v-for="name in buildMaterialNames" :key="name" :value="name"></option></datalist>
 
       <div class="table-wrap">
@@ -604,7 +602,6 @@ async function saveInline() {
 .workspace-error button { background: none; border: 0; color: inherit; cursor: pointer; padding: 0; }
 .stage-empty { margin: 0; padding: 30px 20px; text-align: center; color: #8294aa; font-size: 14px; line-height: 1.7; }
 .stage-import-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
-.stage-import-note { margin: 0 0 16px; color: #7c8ea3; font-size: 13.5px; line-height: 1.6; }
 /* 因子出处：放在导入清单标题下方，与填报时引用的附录对应 */
 /* ---------- 行内录入行 ---------- */
 .inline-error { margin-top: -6px; }

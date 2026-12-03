@@ -241,13 +241,12 @@ async function exportDetail() {
       <article v-for="m in emissionMetrics" :key="m.label" class="metric-card">
         <div class="metric-top"><span class="metric-label">{{ m.label }}</span><span class="metric-icon"><component :is="m.icon" :size="18"/></span></div>
         <div class="metric-value">{{ m.value }} <i>{{ m.unit }}</i></div>
-        <p class="metric-hint">{{ m.hint }}</p>
       </article>
     </div>
     <div v-if="!hasData" class="info-note analysis-empty-note"><Info :size="17"/><span>当前项目尚无活动数据，录入后自动生成分析结果。</span></div>
     <div class="analysis-flow">
       <article class="wcard">
-        <header class="wcard-head"><div><h2>排放构成</h2><p>建材生产、运输配送、现场施工三阶段占比；回收减碳单独列示。</p></div><span class="wcard-hint">三阶段合计 {{ n(positiveEmission, 2) }} tCO₂e</span></header>
+        <header class="wcard-head"><h2>排放构成</h2></header>
         <div class="wcard-body emission-split">
           <div class="chart-line">
             <div class="donut" :style="{background: emissionDonut}"><div class="donut-hole"><b>{{ n(positiveEmission, 2) }}</b><small>tCO₂e 三阶段排放</small></div></div>
@@ -275,7 +274,7 @@ async function exportDetail() {
       </article>
 
       <article class="wcard">
-        <header class="wcard-head"><div><h2>各阶段排放与回收减碳</h2><p>条形长度按阶段排放量对比。</p></div></header>
+        <header class="wcard-head"><h2>各阶段排放与回收减碳</h2></header>
         <div class="wcard-body">
           <div class="wbar-list wbar-grid">
             <div v-for="s in emissionBars" :key="s.name" class="wbar-row" :class="{recycle: s.recycle}">
@@ -284,12 +283,11 @@ async function exportDetail() {
               <span class="wbar-value">{{ n(s.value, 2) }} <small>tCO₂e</small></span>
             </div>
           </div>
-          <div class="info-note"><Info :size="17"/><span>回收减碳单独列示，条形长度按排放量对比，具体扣减口径以核算标准为准。</span></div>
         </div>
       </article>
 
       <article class="wcard">
-        <header class="wcard-head"><div><h2>建材排放明细排名</h2><p>按核算排放从高到低排列，占比为占建材生产阶段排放。</p></div><span class="wcard-hint">前 5 项</span></header>
+        <header class="wcard-head"><h2>建材排放明细排名</h2></header>
         <div class="wcard-body">
           <div class="table-wrap"><table class="wtable">
             <thead><tr><th>排名</th><th>建材名称</th><th>类别</th><th>用量（含计量单位）</th><th>核算排放（tCO₂e）</th><th>占建材排放（%）</th></tr></thead>
@@ -309,7 +307,7 @@ async function exportDetail() {
       </article>
 
       <article class="wcard">
-        <header class="wcard-head"><div><h2>碳排放强度</h2><p>项目关键强度指标，用于横向对比与目标跟踪。</p></div></header>
+        <header class="wcard-head"><h2>碳排放强度</h2></header>
         <div class="wcard-body">
           <div class="stat-list stat-tiles">
             <div><span>单位面积排放</span><b>{{ hasData && buildingArea > 0 ? n(unitAreaEmission, 2) : '—' }} <small>kgCO₂e/㎡</small></b></div>
@@ -321,7 +319,7 @@ async function exportDetail() {
       </article>
     </div>
     <article class="wcard">
-      <header class="wcard-head"><div><h2>阶段汇总</h2><p>四个生命周期阶段的排放量、单位面积排放与成本投入。</p></div><span class="wcard-hint">合计 {{ n(netEmission, 2) }} tCO₂e</span></header>
+      <header class="wcard-head"><h2>阶段汇总</h2></header>
       <div class="wcard-body">
         <div class="table-wrap"><table class="wtable">
           <thead><tr><th>阶段</th><th>排放量（tCO₂e）</th><th>单位面积（kgCO₂e/㎡）</th><th>成本（万元）</th><th>排放占比（%）</th></tr></thead>
@@ -361,13 +359,12 @@ async function exportDetail() {
       <article v-for="m in costMetrics" :key="m.label" class="metric-card">
         <div class="metric-top"><span class="metric-label">{{ m.label }}</span><span class="metric-icon"><component :is="m.icon" :size="18"/></span></div>
         <div class="metric-value">{{ m.value }} <i v-if="m.unit">{{ m.unit }}</i></div>
-        <p class="metric-hint">{{ m.hint }}</p>
       </article>
     </div>
     <div v-if="!hasData" class="info-note analysis-empty-note"><Info :size="17"/><span>当前项目尚无活动数据，录入后自动生成分析结果。</span></div>
     <div class="cost-layout">
       <article class="wcard">
-        <header class="wcard-head"><div><h2>阶段成本对比</h2><p>各生命周期阶段成本投入对比，回收残值抵扣在零线下方。</p></div><span class="wcard-hint">单位：万元</span></header>
+        <header class="wcard-head"><h2>阶段成本对比</h2><span class="wcard-hint">单位：万元</span></header>
         <div class="wcard-body">
           <div class="cost-chart">
             <div v-for="c in costStages" :key="c.id" class="cost-col" :class="{ negative: c.negative }">
@@ -385,8 +382,8 @@ async function exportDetail() {
           </div>
         </div>
       </article>
-      <article class="wcard">
-        <header class="wcard-head"><div><h2>成本构成</h2><p>建材、运输、施工三阶段成本占比，回收残值单独抵扣。</p></div></header>
+      <article class="wcard cost-composition">
+        <header class="wcard-head"><h2>成本构成</h2></header>
         <div class="wcard-body">
           <div class="cost-stack"><i v-for="c in costComposition" :key="c.id" :style="{width: c.share + '%', background: c.color}"></i></div>
           <div class="legend-list cost-legend">
@@ -403,12 +400,11 @@ async function exportDetail() {
               <small class="legend-share">不计入</small>
             </div>
           </div>
-          <div class="info-note"><Info :size="17"/><span>{{ costNote }}</span></div>
         </div>
       </article>
     </div>
     <article class="wcard cost-table-card">
-      <header class="wcard-head"><div><h2>建材成本明细</h2><p>按建材成本从高到低排列，占比为占建材成本合计。</p></div><span class="wcard-hint">{{ n(buildMaterials.length, 0) }} 项材料</span></header>
+      <header class="wcard-head"><h2>建材成本明细</h2></header>
       <div class="wcard-body">
         <div class="table-wrap"><table class="wtable">
           <thead><tr><th>建材名称</th><th>类别</th><th>用量（含计量单位）</th><th>成本（万元）</th><th>占建材成本（%）</th><th>占项目总成本（%）</th></tr></thead>
