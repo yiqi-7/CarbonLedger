@@ -1,6 +1,6 @@
 <script setup>
 import { machineCatalog, transportVehicles } from './data/referenceData.js'
-import { ACCOUNTING_YEARS, PROVINCES, regionOfProvince, regionalFactor, regionalFactorLabel } from './data/regionGridFactors.js'
+import { ACCOUNTING_YEARS, PROVINCES, regionOfProvince, regionalFactor, regionalFactorLabel, regionalFactorDetail } from './data/regionGridFactors.js'
 import OverviewView from './OverviewView.vue'
 import StageView from './StageView.vue'
 import EntryView from './EntryView.vue'
@@ -221,7 +221,7 @@ const stageRecords=()=>stageRows[activePage.value]||[]
 const stageData=()=>stages.find(s=>s.name===activePage.value)
 const currentProject=ref(null), workspace=ref(null)
 async function refreshWorkspace(){if(!currentProject.value?.id)return;workspace.value=await apiRequest(`/projects/${currentProject.value.id}/analysis/workspace`)}
-async function openProject(projectOrId){const id=typeof projectOrId==='object'?projectOrId.id:projectOrId;if(!id){toast('请先选择项目');return}try{const p=await apiRequest(`/projects/${id}`);currentProject.value=p;selectedProjectId.value=id;projectImage.value=p.modelImage||'';overrideGridFactor.value=false;projectInfo.value={name:p.projectName||'',province:p.province||'',city:p.cityDistrict||'',area:String(p.buildingArea??''),floors:p.floorCount||'',buildingType:p.buildingType||'公共建筑',structure:p.structureType||'',life:p.designLife||'',start:p.startDate||'',end:p.plannedCompletionDate||'',manager:p.projectManager||'',standard:p.accountingStandard||'GB/T 51366-2019',period:(ACCOUNTING_YEARS.includes(Number((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]))?String((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]):(p.accountingPeriod||'')),energy:p.primaryEnergySystems||'',gridFactor:p.gridEmissionFactor==null?'':String(p.gridEmissionFactor),gridYear:p.gridEmissionFactorYear==null?'':String(p.gridEmissionFactorYear)};regionOfProvince(projectInfo.value.province);await refreshWorkspace();activePage.value='项目概览';view.value='workspace'}catch(error){toast(error.message)}}
+async function openProject(projectOrId){const id=typeof projectOrId==='object'?projectOrId.id:projectOrId;if(!id){toast('请先选择项目');return}try{const p=await apiRequest(`/projects/${id}`);currentProject.value=p;selectedProjectId.value=id;projectImage.value=p.modelImage||'';projectInfo.value={name:p.projectName||'',province:p.province||'',city:p.cityDistrict||'',area:String(p.buildingArea??''),floors:p.floorCount||'',buildingType:p.buildingType||'公共建筑',structure:p.structureType||'',life:p.designLife||'',start:p.startDate||'',end:p.plannedCompletionDate||'',manager:p.projectManager||'',standard:p.accountingStandard||'GB/T 51366-2019',period:(ACCOUNTING_YEARS.includes(Number((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]))?String((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]):(p.accountingPeriod||'')),energy:p.primaryEnergySystems||'',gridFactor:p.gridEmissionFactor==null?'':String(p.gridEmissionFactor),gridYear:p.gridEmissionFactorYear==null?'':String(p.gridEmissionFactorYear)};regionOfProvince(projectInfo.value.province);await refreshWorkspace();activePage.value='项目概览';view.value='workspace'}catch(error){toast(error.message)}}
 async function saveProjectInfo(){if(!currentProject.value?.id)return;projectSaving.value=true;try{const f=projectInfo.value;const area=Number(String(f.area).replaceAll(',',''));if(!(area>0))throw new Error('建筑面积必须大于 0');const data={projectName:f.name.trim(),province:f.province,cityDistrict:f.city,address:[f.province,f.city].filter(Boolean).join(' '),buildingType:f.buildingType,buildingArea:area,floorCount:f.floors,structureType:f.structure,designLife:f.life,startDate:f.start,plannedCompletionDate:f.end,projectManager:f.manager,accountingStandard:f.standard,accountingPeriod:f.period,primaryEnergySystems:f.energy,gridEmissionFactor:f.gridFactor===''?null:Number(f.gridFactor),gridEmissionFactorYear:f.gridYear===''?null:Number(f.gridYear)};currentProject.value=await apiRequest(`/projects/${currentProject.value.id}`,{method:'PATCH',body:data});await refreshWorkspace();await loadProjects();toast('项目信息已保存')}catch(error){toast(error.message)}finally{projectSaving.value=false}}
 loadSession().then(ok=>{if(ok){view.value='projects';refreshProjects()}})
 const platformRoleLabels={ADMIN:'管理员',USER:'普通用户',EDITOR:'编辑者',VIEWER:'查看者'}
@@ -234,17 +234,15 @@ const infoImageInput=ref(null)
 function openInfoImagePicker(){infoImageInput.value?.click()}
 const buildingTypes=['公共建筑','居住建筑','工业建筑','其他']
 const projectInfo=ref({name:'',province:'',city:'',area:'',floors:'',buildingType:'公共建筑',structure:'',life:'',start:'',end:'',manager:'',standard:'GB/T 51366-2019',period:'',energy:'',gridFactor:'',gridYear:''})
-/* 区域电网因子：按省份 + 核算期自动匹配；overrideGridFactor 打开后允许手工覆盖。 */
-const overrideGridFactor=ref(false)
-const matchedRegion=computed(()=>regionOfProvince(projectInfo.value.province))
+/* 区域电网因子：仅按省份 + 核算期自动匹配，不提供手动覆盖。 */
 const regionalFactorText=computed(()=>{
   const matched=regionalFactor(projectInfo.value.province,projectInfo.value.period)
   if(!matched)return projectInfo.value.province?'未匹配到该省份的区域因子':'请先选择省份'
   return regionalFactorLabel(projectInfo.value.province,projectInfo.value.period)
 })
-/* 省份或核算期变化时，按区域表写入因子值与年份；手工覆盖状态下不覆盖用户输入。 */
+const regionalFactorHint=computed(()=>regionalFactorDetail(projectInfo.value.province,projectInfo.value.period))
+/* 省份或核算期变化时，按区域表写入因子值与年份 */
 function applyRegionalFactor(){
-  if(overrideGridFactor.value)return
   const matched=regionalFactor(projectInfo.value.province,projectInfo.value.period)
   if(!matched){projectInfo.value.gridFactor='';projectInfo.value.gridYear='';return}
   projectInfo.value.gridFactor=matched.factor.toFixed(4)
@@ -491,15 +489,8 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
               <label>核算期<select v-model="projectInfo.period" @change="applyRegionalFactor"><option value="">请选择核算年度</option><option v-for="y in ACCOUNTING_YEARS" :key="y" :value="String(y)">{{y}} 年度</option><option v-if="projectInfo.period && !ACCOUNTING_YEARS.includes(Number(projectInfo.period))" :value="projectInfo.period">{{projectInfo.period}}（历史填写）</option></select></label>
               <label>主要能源系统<input v-model="projectInfo.energy" placeholder="电力、柴油、汽油"/></label>
               <label class="span-2">电网排放因子（按省份自动匹配区域电网）
-                <input :value="regionalFactorText" readonly placeholder="选择省份与核算期后自动匹配"/>
+                <input :value="regionalFactorText" readonly :title="regionalFactorHint" placeholder="选择省份与核算期后自动匹配"/>
               </label>
-              <label class="span-2 info-hint">因子库：华北 / 东北 / 华东 / 华中 / 西北 / 南方 / 西南，2021–2023 年按区域公布；未公布年度暂沿用最近年度值，可在下方手动覆盖。
-                <button type="button" class="outline-btn" @click="overrideGridFactor=!overrideGridFactor">{{overrideGridFactor?'收起手动覆盖':'手动覆盖因子'}}</button>
-              </label>
-              <template v-if="overrideGridFactor">
-                <label>自定义因子（kgCO₂e/kWh）<input v-model="projectInfo.gridFactor" type="number" step="any" min="0" placeholder="例如：0.5500"/></label>
-                <label>因子年份<input v-model="projectInfo.gridYear" type="number" min="1900" max="2100" placeholder="例如：2023"/></label>
-              </template>
             </div>
           </div>
         </article>

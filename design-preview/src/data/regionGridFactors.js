@@ -69,12 +69,20 @@ export function regionalFactor(province, year) {
   return { region, factor, factorYear, requestedYear: Number(year) || factorYear, fallback }
 }
 
-/** 展示文案：华东区域 2023 年 0.5500 kgCO₂e/kWh（暂沿用 2023 年值） */
+/** 展示文案：华东区域 · 2023 年 · 0.5500 kgCO₂e/kWh（不含未公布年度的说明） */
 export function regionalFactorLabel(province, year) {
   const matched = regionalFactor(province, year)
   if (!matched) return ''
-  const suffix = matched.fallback ? `（${matched.requestedYear} 年未公布，暂沿用 ${matched.factorYear} 年值）` : ''
-  return `${matched.region}区域 · ${matched.factorYear} 年 · ${matched.factor.toFixed(4)} kgCO₂e/kWh${suffix}`
+  return `${matched.region}区域 · ${matched.factorYear} 年 · ${matched.factor.toFixed(4)} kgCO₂e/kWh`
+}
+
+/** 悬浮说明：未公布年度时提示暂沿用哪一年的值 */
+export function regionalFactorDetail(province, year) {
+  const matched = regionalFactor(province, year)
+  if (!matched) return ''
+  return matched.fallback
+    ? `${matched.requestedYear} 年区域因子尚未公布，暂沿用 ${matched.factorYear} 年公布值`
+    : `${matched.factorYear} 年区域电网排放因子`
 }
 
 /** 把已保存的因子值反查区域（用于历史数据回显），匹配不到返回 null */
