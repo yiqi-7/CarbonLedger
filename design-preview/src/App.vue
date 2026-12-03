@@ -315,11 +315,6 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
         <div><Clock :size="18"/><span>审批结果通过站内消息通知</span></div>
       </div>
     </div>
-    <div class="auth-stats">
-      <div><b>3</b><span>待审批账号</span></div>
-      <div><b>6</b><span>平台在册用户</span></div>
-      <div><b>3</b><span>角色权限层级</span></div>
-    </div>
   </aside>
   <main class="auth-main">
     <div class="auth-card">
@@ -332,7 +327,6 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
         <label class="auth-field"><span>用户名</span><span class="auth-input"><User :size="17"/><input v-model="registerForm.username" required minlength="3" maxlength="50" placeholder="请输入用户名（3-50 个字符）" autocomplete="username"/></span></label>
         <label class="auth-field"><span>密码</span><span class="auth-input"><Lock :size="17"/><input v-model="registerForm.password" required minlength="6" type="password" placeholder="请输入密码（至少 6 位）" autocomplete="new-password"/></span></label>
         <label class="auth-field"><span>确认密码</span><span class="auth-input"><Lock :size="17"/><input v-model="registerConfirm" required type="password" placeholder="请再次输入密码" autocomplete="new-password"/></span></label>
-        <label class="auth-field"><span>姓名 / 单位</span><span class="auth-input"><User :size="17"/><input v-model="registerForm.displayName" placeholder="姓名（选填）" maxlength="50"/></span><span class="auth-input"><Building2 :size="17"/><input v-model="registerForm.organization" placeholder="所在单位（选填）" maxlength="200"/></span></label>
         <label class="auth-field"><span>申请理由</span><span class="auth-input"><FileText :size="17"/><input v-model="registerForm.applicationReason" placeholder="请说明项目使用需求（选填）" maxlength="200"/></span></label>
         <p v-if="loginError" class="auth-error"><X :size="15"/>{{loginError}}</p>
         <button type="submit" class="primary-btn auth-submit"><UserPlus :size="18"/>提交申请</button>
