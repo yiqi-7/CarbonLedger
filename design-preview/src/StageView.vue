@@ -3,7 +3,6 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { Plus, Upload, Download, Trash2, X, RefreshCw, ClipboardList, Save } from 'lucide-vue-next'
 import { useWorkspace, number as n, stageNames } from './useWorkspace.js'
 import { apiRequest } from './api.js'
-import { machineCatalog, transportVehicles } from './data/referenceData.js'
 
 /* 生命周期阶段页：结构照 proto-App.vue 的 stage-page，数据全部取自服务端 workspace。
    单位约定：阶段值 = 建材 build.totalEmission / 运输 transport.totalEmission /
@@ -128,19 +127,6 @@ const recycleDonut = computed(() => {
   return `conic-gradient(${stops.join(',')})`
 })
 
-/* ---------------- 阶段选择器（运输车辆 / 施工机械） ---------------- */
-const machineQuery = ref(''), pickedMachine = ref(null), pickedVehicle = ref(transportVehicles[0]?.name || '')
-const machineMatches = computed(() => {
-  const query = machineQuery.value.trim()
-  if (!query) return []
-  return machineCatalog.filter(item => `${item.name}${item.spec || ''}${item.specType || ''}`.includes(query)).slice(0, 8)
-})
-function pickMachine(machine) {
-  pickedMachine.value = machine
-  machineQuery.value = `${machine.name} ${machine.spec || ''}`.trim()
-}
-const vehicleFactor = computed(() => n(transportVehicles.find(item => item.name === pickedVehicle.value)?.factor, 6))
-
 /* ---------------- 记录表列定义（与 WorkspaceContent 保持一致） ---------------- */
 const columns = [
   ['材料名称', '类别', '用量（含计量单位）', '碳排放因子 (kgCO₂e/单位)', '排放量 (tCO₂e)', '市场价 (元/单位)', '成交价 (元/单位)', '总价 (万元)'],
@@ -187,12 +173,9 @@ async function refreshData() {
     loading.value = false
   }
 }
-// 切换阶段时清掉上一个阶段的导入提示与选择器状态。
+// 切换阶段时清掉上一个阶段的导入提示与行内编辑状态。
 watch(() => props.page, () => {
   importMessage.value = ''
-  machineQuery.value = ''
-  pickedMachine.value = null
-  pickedVehicle.value = transportVehicles[0]?.name || ''
   cancelInline()
 })
 
@@ -469,27 +452,6 @@ async function saveInline() {
           <button v-if="stageIndex < 3" class="outline-btn" type="button" :disabled="busy" @click="pickImport"><Upload :size="15"/>导入清单</button>
         </div>
       </header>
-      <div v-if="stageIndex === 1" class="stage-picker">
-        <select class="picker-input" v-model="pickedVehicle" aria-label="运输车辆">
-          <option v-for="vehicle in transportVehicles" :key="vehicle.name" :value="vehicle.name">{{ vehicle.name }}</option>
-        </select>
-        <div class="picker-result">
-          <span>碳排放因子 <b>{{ vehicleFactor }}</b> kgCO₂e/(t·km)</span>
-          <small>来源：《表E.0.1 各类运输方式的碳排放因子》</small>
-        </div>
-      </div>
-      <div v-if="stageIndex === 2" class="stage-picker">
-        <input class="picker-input" v-model="machineQuery" placeholder="输入机械名称，如：起重机、推土机" aria-label="施工机械"/>
-        <div class="picker-list" v-if="machineMatches.length">
-          <button type="button" v-for="machine in machineMatches" :key="machine.name + machine.spec" @click="pickMachine(machine)">{{ machine.name }} {{ machine.spec }}</button>
-        </div>
-        <div class="picker-result" v-if="pickedMachine">
-          <span>汽油 <b>{{ pickedMachine.gasoline ?? '—' }}</b> kg</span>
-          <span>柴油 <b>{{ pickedMachine.diesel ?? '—' }}</b> kg</span>
-          <span>电 <b>{{ pickedMachine.electric ?? '—' }}</b> kWh</span>
-          <small>已自动匹配《表C.0.1 常用施工机械台班能源用量》</small>
-        </div>
-      </div>
       <p v-if="stageIndex === 3" class="stage-import-note">回收记录通过「新增记录」录入，不提供清单导入与导出。</p>
 
       <div class="table-wrap">
