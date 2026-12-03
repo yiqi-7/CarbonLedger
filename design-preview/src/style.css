@@ -777,12 +777,12 @@ tbody tr:hover { background: #fafcfe; }
 .nav-item-compact { min-height: 40px; padding: 9px 13px; font-size: 14px; margin-bottom: 5px; }
 .workspace-sidebar .nav-item-compact + .nav-label { margin-top: 16px; }
 
-.info-page, .analysis-page, .cost-page, .factor-page, .version-page {
+.info-page, .analysis-page, .cost-page, .factor-page {
   max-width: 1920px;
   margin: 0 auto;
   padding: 30px 28px 40px;
 }
-.info-page h1, .analysis-page h1, .cost-page h1, .factor-page h1, .version-page h1 { font-size: 28px; letter-spacing: -.4px; }
+.info-page h1, .analysis-page h1, .cost-page h1, .factor-page h1 { font-size: 28px; letter-spacing: -.4px; }
 
 /* 閫氱敤鍗＄墖 */
 .wcard {
@@ -947,10 +947,10 @@ tbody tr:hover { background: #fafcfe; }
 .filter-row .outline-btn + .outline-btn { margin-left: 0; }
 
 @media (max-width: 1250px) {
-  .info-page, .analysis-page, .cost-page, .factor-page, .version-page { padding: 24px 20px 32px; }
-  .info-layout, .analysis-grid, .cost-layout, .version-layout { grid-template-columns: 1fr; }
+  .info-page, .analysis-page, .cost-page, .factor-page { padding: 24px 20px 32px; }
+  .info-layout, .analysis-grid, .cost-layout { grid-template-columns: 1fr; }
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .analysis-col, .version-side { grid-template-columns: 1fr; }
+  .analysis-col { grid-template-columns: 1fr; }
   .donut { width: 168px; height: 168px; flex-basis: 168px; }
   .donut-hole { width: 114px; height: 114px; }
 }
@@ -963,7 +963,7 @@ tbody tr:hover { background: #fafcfe; }
   .cost-bar-wrap { height: 172px; }
 }
 @media (max-width: 760px) {
-  .info-page, .analysis-page, .cost-page, .factor-page, .version-page { padding: 22px 16px 30px; }
+  .info-page, .analysis-page, .cost-page, .factor-page { padding: 22px 16px 30px; }
   .metric-grid, .metric-grid.two { grid-template-columns: 1fr; }
   .metric-card { padding: 20px; }
   .metric-value { font-size: 30px; }
@@ -977,8 +977,8 @@ tbody tr:hover { background: #fafcfe; }
   .filter-row { padding-bottom: 18px; }
 }
 @media (max-width: 540px) {
-  .info-page, .analysis-page, .cost-page, .factor-page, .version-page { padding: 20px 14px 28px; }
-  .info-page h1, .analysis-page h1, .cost-page h1, .factor-page h1, .version-page h1 { font-size: 25px; }
+  .info-page, .analysis-page, .cost-page, .factor-page { padding: 20px 14px 28px; }
+  .info-page h1, .analysis-page h1, .cost-page h1, .factor-page h1 { font-size: 25px; }
   .metric-grid { grid-template-columns: 1fr; }
   .wcard-head { flex-wrap: wrap; gap: 10px; }
   .wcard-head h2 { font-size: 18px; }
@@ -1251,7 +1251,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-kpi small { font-size: 14px; }
 
 /* ================= 鍚勯〉闈㈤摵婊¤鍙ｏ紝閬垮厤澶х墖绌虹櫧 ================= */
-.info-page, .analysis-page, .cost-page, .factor-page, .version-page, .stage-page {
+.info-page, .analysis-page, .cost-page, .factor-page, .stage-page {
   min-height: calc(100vh - 132px); box-sizing: border-box;
 }
 /* 鍒嗘瀽/鎴愭湰/鍥犲瓙椤靛崱鐗囩瓑楂樸€佸唴瀹归摵婊?*/
@@ -1273,16 +1273,16 @@ tbody tr:hover { background: #fafcfe; }
 .sc-cols-transport .sc-bar-low b { position: absolute; bottom: 2px; }
 
 /* ================= 宸﹀彸涓ゅ垪搴曢儴瀵归綈锛屾秷闄ゅぇ鐗囩┖鐧?================= */
-.info-layout, .analysis-grid, .cost-layout, .version-layout, .factor-layout { align-items: stretch !important; }
-.info-layout > div, .analysis-grid > div, .cost-layout > *, .version-layout > *, .factor-layout > * { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
-.info-stack > .wcard, .info-side > .wcard, .analysis-col > .wcard, .version-side > .wcard,
+.info-layout, .analysis-grid, .cost-layout, .factor-layout { align-items: stretch !important; }
+.info-layout > div, .analysis-grid > div, .cost-layout > *, .factor-layout > * { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
+.info-stack > .wcard, .info-side > .wcard, .analysis-col > .wcard
 .cost-layout > .wcard, .factor-layout > .wcard { display: flex; flex-direction: column; flex: 1 1 auto; }
 .info-stack > .wcard > .wcard-body, .info-side > .wcard > .wcard-body,
-.analysis-col > .wcard > .wcard-body, .version-side > .wcard > .wcard-body,
+.analysis-col > .wcard > .wcard-body
 .cost-layout > .wcard > .wcard-body, .factor-layout > .wcard > .wcard-body { flex: 1 1 auto; }
 /* 璁╁彸鍒楀唴瀹圭旱鍚戝垎甯冿紝閬垮厤鍗＄墖鍐呴儴涓婃尋涓嬬┖ */
 .info-side > .wcard > .wcard-body, .analysis-col > .wcard > .wcard-body,
-.info-side .scope-list, .analysis-col .stat-list, .version-side .stat-list { flex: 1 1 auto; }
+.info-side .scope-list, .analysis-col .stat-list { flex: 1 1 auto; }
 /* 闅愯棌宸插垹闄よ疆鎾寜閽殑娈嬬暀鏍峰紡 */
 .sc-carousel { display: none !important; }
 
@@ -1311,38 +1311,12 @@ tbody tr:hover { background: #fafcfe; }
 /* 鐗堟湰椤靛崱鐗囷細鎸夊唴瀹归珮搴?+ 鍒嗛厤鍓╀綑绌洪棿锛屼繚璇佸洓寮犲崱搴曡竟榻愬钩 */
 
 /* ================= 鐗堟湰椤碉細宸﹀彸涓ゅ垪鍏变韩琛岄珮锛屽洓寮犲崱涓婁笅杈瑰叏閮ㄥ榻?================= */
-.version-page .version-layout {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.42fr) minmax(0, .9fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 14px 18px;
-  align-items: stretch;
-}
 /* 鐗堟湰椤垫暣椤靛浐瀹氫负涓€灞忛珮搴︼紝璁╃綉鏍肩湡姝ｅ～婊″埌搴曢儴 */
 /* 1440 绛夎緝鐭鍙ｄ笅鐗堟湰椤靛帇缂╁埌涓€灞?*/
 @media (max-width: 1500px), (max-height: 940px) {
 }
 
 /* ================= 鐗堟湰椤碉細鑷劧楂樺害锛屽崱鐗囨寜琛岀瓑楂橈紝搴曢儴鐣欒冻鍛煎惛绌洪棿 ================= */
-.version-page {
-  height: auto !important;
-  min-height: 0 !important;
-  padding-bottom: 32px !important;
-  display: block !important;
-  overflow: visible !important;
-}
-.version-page .version-layout {
-  flex: none !important;
-  min-height: 0 !important;
-  display: grid !important;
-  grid-template-columns: minmax(0, 1.42fr) minmax(0, .9fr) !important;
-  grid-template-rows: auto auto !important;
-  gap: 16px 18px !important;
-  align-items: stretch !important;
-  height: auto !important;
-}
 /* 鍚屼竴琛屼袱寮犲崱绛夐珮锛堝簳杈瑰ぉ鐒堕綈骞筹級锛屽唴瀹规寜姝ｅ父闂磋窛鎺掑垪锛屼笉鍋氫袱绔媺寮€ */
 /* 涓ゅ垪鍐呴儴鏈€鍚庝竴琛岄兘涓庡崱鐗囧簳閮ㄤ繚鎸佷竴鑷寸殑闂磋窛 */
 
@@ -1643,8 +1617,8 @@ tbody tr:hover { background: #fafcfe; }
 }
 /* 绐勫睆鏍呮牸锛氬崟鍒楁椂蹇呴』鍏佽鏀剁缉锛屽惁鍒欏琛ㄦ牸鐨勬渶灏忓唴瀹瑰搴︿細鎶婃暣椤垫拺鍑烘í鍚戞粴鍔?*/
 @media (max-width: 1000px) {
-  .analysis-grid, .cost-layout, .info-layout, .version-layout, .factor-layout { grid-template-columns: minmax(0, 1fr) !important; }
-  .analysis-grid > *, .cost-layout > *, .info-layout > *, .version-layout > *, .factor-layout > * { min-width: 0; }
+  .analysis-grid, .cost-layout, .info-layout, .factor-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  .analysis-grid > *, .cost-layout > *, .info-layout > *, .factor-layout > * { min-width: 0; }
   .wcard, .wcard-body, .wcard-head, .table-wrap { min-width: 0; }
 }
 .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -1667,14 +1641,6 @@ tbody tr:hover { background: #fafcfe; }
 
 /* 鐗堟湰椤靛湪绐勫睆鍗曞垪鎺掑垪锛岀増鏈〃鏍煎湪鍗＄墖鍐呴儴瀹屾暣妯悜婊氬姩銆?*/
 @media (max-width: 1250px) {
-  .version-page .version-layout {
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto !important;
-  }
-  .version-main > .wcard:nth-child(1), .version-main > .wcard:nth-child(2),
-  .version-side > .wcard:nth-child(1), .version-side > .wcard:nth-child(2) {
-    grid-column: 1; grid-row: auto;
-  }
 }
 @media (max-width: 720px) {
   .sc-kpi b { font-size: 24px; }
