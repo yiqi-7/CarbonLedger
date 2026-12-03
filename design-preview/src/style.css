@@ -1828,3 +1828,34 @@ tbody tr:hover { background: #fafcfe; }
   .stage-analysis-head .stage-head-tail { display: none; }
 }
 
+
+/* ================= 施工能源构成：条形贴标题，图例两列铺开 ================= */
+.stage-card .energy-stack { margin: 6px 0 22px; }
+.stage-card .composition-list.energy-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 32px; margin-bottom: 2px; }
+.energy-legend > div { padding: 12px 16px; border: 1px solid #e3ebf3; border-radius: 10px; background: #f7fbff; }
+.energy-legend > div span { flex: 1; min-width: 0; }
+.energy-legend > div b { margin-left: auto; font-size: 15.5px; }
+.energy-legend > div small { margin-left: 12px; min-width: 48px; text-align: right; color: #5f7791; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+
+/* ================= 回收类别减排构成：环图靠左，右侧改为明细行，撑满卡片 ================= */
+.stage-card .recycle-chart { min-height: 0; align-items: center; justify-content: flex-start; gap: 34px; padding: 22px 24px; }
+.stage-card .recycle-legend.recycle-detail { max-width: none; flex: 1; gap: 0; }
+.recycle-detail > div {
+  display: grid; grid-template-columns: 10px 110px 160px minmax(160px, 1fr) 60px;
+  align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px dashed #e4edf7;
+}
+.recycle-detail > div:last-child { border-bottom: 0; }
+.recycle-detail b { margin-left: 0; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; }
+.recycle-share-track { display: block; height: 8px; border-radius: 4px; background: #edf3fa; overflow: hidden; }
+.recycle-share-track i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #8b6ad6, #b7a3ef); }
+.recycle-percent { text-align: right; color: #41586f; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) {
+  .stage-card .composition-list.energy-legend { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .stage-card .recycle-chart { gap: 20px; }
+  .recycle-detail > div { grid-template-columns: 10px minmax(80px, 1fr) 130px 58px; }
+  .recycle-share { display: none; }
+}
+@media (max-width: 560px) {
+  .recycle-detail > div { grid-template-columns: 10px minmax(70px, 1fr) auto; gap: 10px; }
+  .recycle-percent { display: none; }
+}

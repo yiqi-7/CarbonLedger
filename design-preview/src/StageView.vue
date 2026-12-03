@@ -82,7 +82,9 @@ const energyRows = computed(() => {
     const key = row.energyType || '其他能源'
     grouped.set(key, (grouped.get(key) || 0) + (Number(row.emissionAmount) || 0) / 1000)
   }
-  return [...grouped.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
+  const list = [...grouped.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
+  const total = list.reduce((sum, item) => sum + item.value, 0)
+  return list.map(item => ({ ...item, percent: total > 0 ? item.value / total * 100 : 0 }))
 })
 const energyMax = computed(() => Math.max(...energyRows.value.map(row => row.value), 0))
 
@@ -478,8 +480,8 @@ async function saveInline() {
         </template>
         <template v-else>
           <div class="energy-stack"><i v-for="(row, index) in energyRows" :key="row.name" :style="{ width: barWidth(row.value, energyMax) }" :class="'energy-' + (index % 3)"></i></div>
-          <div class="composition-list">
-            <div v-for="(row, index) in energyRows" :key="row.name"><i :class="'dot-' + (index % 4)"></i><span>{{ row.name }}</span><b>{{ n(row.value) }} tCO₂e</b></div>
+          <div class="composition-list energy-legend">
+            <div v-for="(row, index) in energyRows" :key="row.name"><i :class="'dot-' + (index % 4)"></i><span>{{ row.name }}</span><b>{{ n(row.value) }} tCO₂e</b><small>{{ n(row.percent, 1) }}%</small></div>
           </div>
         </template>
       </div>
@@ -494,8 +496,14 @@ async function saveInline() {
       </template>
       <div v-else-if="recycleRows.length" class="recycle-chart">
         <div class="recycle-donut" :style="{ background: recycleDonut }"><div><b>100%</b><small>类别占比</small></div></div>
-        <div class="recycle-legend">
-          <div v-for="(row, index) in recycleRows" :key="row.name"><i :class="'recycle-' + index"></i><span>{{ row.name }}</span><b>{{ n(row.percent, 1) }}%</b></div>
+        <div class="recycle-legend recycle-detail">
+          <div v-for="(row, index) in recycleRows" :key="row.name">
+            <i :class="'recycle-' + index"></i>
+            <span>{{ row.name }}</span>
+            <b>{{ n(row.value) }} tCO₂e</b>
+            <span class="recycle-share"><span class="recycle-share-track"><i :style="{ width: row.percent + '%' }"></i></span></span>
+            <small class="recycle-percent">{{ n(row.percent, 1) }}%</small>
+          </div>
         </div>
       </div>
       <p v-else class="stage-empty">暂无回收记录，新增回收材料后生成减排构成。</p>
