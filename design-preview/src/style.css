@@ -886,7 +886,12 @@ tbody tr:hover { background: #fafcfe; }
 .factor-banner.error { color: #9c3b34; background: #fdf1ef; border: 1px solid #f0c9c4; }
 .factor-region-provinces { color: #5d7289; font-size: 13.5px; line-height: 1.6; white-space: normal; }
 .factor-region-table td, .factor-region-table th { vertical-align: top; }
-.nav-label-config { margin-top: 6px; }
+/* 管理端内嵌：去掉项目页留白，跟随管理端面板宽度 */
+.factor-page-embedded { padding: 0 !important; background: none; min-height: 0; }
+.admin-factor-panel .factor-layout { gap: 18px; }
+.admin-factor-project { display: inline-flex; align-items: center; gap: 10px; color: #49617b; font-size: 14px; font-weight: 600; }
+.admin-factor-project select { height: 40px; min-width: 220px; padding: 0 12px; border: 1px solid #dae3ed; border-radius: 8px; background: #fbfdff; color: #2a415c; font-size: 14px; }
+.admin-empty { padding: 32px 0; text-align: center; color: #7c8ea3; font-size: 14px; }
 .factor-layout .wcard-head { align-items: center; }
 .factor-layout .wcard-head .outline-btn { min-height: 38px; padding: 8px 13px; font-size: 13.5px; }
 

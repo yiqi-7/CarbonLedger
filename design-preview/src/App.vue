@@ -31,6 +31,14 @@ const authNotice=ref(''), loginError=ref(''), loginUsername=ref(''), loginPasswo
 const registerForm=ref({username:'',password:'',displayName:'',organization:'',applicationReason:''}), registerConfirm=ref('')
 const {sessionUser,sessionToken,loadSession,login:authenticate,clearSession}=useAuth()
 const directoryProjects=ref([]), selectedProjectId=ref(null), projectSearch=ref('')
+/* 管理端「因子填报」：管理员选择项目后为该项目的因子库填报 */
+const factorProjectId=ref(null)
+const factorProject=computed(()=>directoryProjects.value.find(p=>p.id===factorProjectId.value)||directoryProjects.value[0]||null)
+function openFactorTab(){
+  adminTab.value='factors'
+  if(!directoryProjects.value.length)loadProjects()
+  if(!factorProjectId.value)factorProjectId.value=directoryProjects.value[0]?.id??null
+}
 const pendingAccounts=ref([]), platformUsers=ref([]), auditLogs=ref([]), adminLoading=ref(false)
 const projectForm=ref({projectName:'',province:'',cityDistrict:'',address:'',buildingArea:'',aboveGroundArea:'',belowGroundArea:'',floorCount:'',buildingType:'公共建筑',structureType:'',designLife:'',startDate:'',plannedCompletionDate:'',projectManager:'',accountingStandard:'GB/T 51366-2019',accountingPeriod:'',primaryEnergySystems:'',gridEmissionFactor:'',gridEmissionFactorYear:''})
 /* 新建项目时同样按省份匹配区域电网因子（核算期默认取当前年度），界面不展示匹配结果 */
@@ -422,6 +430,7 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
       <div class="admin-tabs" role="tablist">
         <button type="button" role="tab" :class="{active:adminTab==='pending'}" @click="adminTab='pending'"><Users :size="16"/>待审批账号<span class="tab-count">{{pendingAccounts.length}}</span></button>
         <button type="button" role="tab" :class="{active:adminTab==='users'}" @click="adminTab='users'"><User :size="16"/>用户管理<span class="tab-count">{{platformUsers.length}}</span></button>
+        <button type="button" role="tab" :class="{active:adminTab==='factors'}" @click="openFactorTab"><SlidersHorizontal :size="16"/>因子填报</button>
         <button type="button" role="tab" :class="{active:adminTab==='logs'}" @click="adminTab='logs'"><FileText :size="16"/>审计日志</button>
       </div>
       <section v-if="adminTab==='pending'" class="admin-panel">
@@ -431,6 +440,18 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
       <section v-else-if="adminTab==='users'" class="admin-panel">
         <header class="admin-panel-head"><div><h2>用户管理</h2><p>按角色控制项目访问与操作范围，管理员账号不可删除。</p></div><span class="panel-hint">{{adminLoading?'加载中…':'实时数据'}}</span></header>
         <div class="table-wrap"><table class="admin-table"><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>所属项目</th><th>最近登录</th><th>操作</th></tr></thead><tbody><tr v-for="u in platformUsersView" :key="u.username"><td><b>{{u.username}}</b></td><td>{{u.name}}</td><td><span class="role-badge" :class="u.roleClass">{{u.role}}</span></td><td>{{u.project}}</td><td>{{u.last}}</td><td><span>{{u.status==='APPROVED'?'已通过':u.status==='REJECTED'?'已拒绝':'待审批'}}</span></td></tr></tbody></table></div>
+      </section>
+      <section v-else-if="adminTab==='factors'" class="admin-panel admin-factor-panel">
+        <header class="admin-panel-head">
+          <div><h2>因子填报</h2><p>为项目填报碳排放因子，保存后该项目新增记录时可直接选择；区域电网因子只读展示。</p></div>
+          <label class="admin-factor-project">项目
+            <select v-model="factorProjectId">
+              <option v-for="p in directoryProjects" :key="p.id" :value="p.id">{{p.projectName}}</option>
+            </select>
+          </label>
+        </header>
+        <FactorsView v-if="factorProject" embedded page="因子配置" :project="factorProject" :refresh="loadProjects"/>
+        <div v-else class="admin-empty">暂无可填报因子的项目，请先在项目目录创建项目。</div>
       </section>
       <section v-else class="admin-panel">
         <header class="admin-panel-head"><div><h2>审计日志</h2><p>记录账号审批、项目变更与数据导出等关键操作。</p></div></header>
@@ -449,12 +470,10 @@ const versions=[{version:'v2.3',name:'施工阶段数据复核',time:'2025-11-28
     <button class="stage-nav" :class="{active:activePage==='排放分析'}" @click="activePage='排放分析'"><span class="stage-num">07</span><span>排放分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='成本分析'}" @click="activePage='成本分析'"><span class="stage-num">08</span><span>成本分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='导出报告'}" @click="activePage='导出报告'"><span class="stage-num">09</span><span>导出报告</span></button>
-    <div class="nav-label nav-label-config">数据与配置</div>
-    <button class="nav-item" :class="{active:activePage==='因子配置'}" @click="activePage='因子配置'"><SlidersHorizontal :size="16"/><span>因子配置</span></button>
     <div class="side-bottom"><span class="online-dot"></span>{{workspace?'项目数据已加载':'正在加载项目数据'}}</div></aside><main class="main-area"><header class="topbar"><div><span class="crumb">碳排放管理</span><span class="slash">/</span><b>{{activePage}}</b></div><div v-if="activePage==='项目概览'" class="top-clock" aria-label="当前时间">{{ nowText }}</div><div class="top-actions"><span class="period">{{currentProject?.accountingPeriod||'核算周期未填写'}}</span><button class="avatar" :title="sessionUser?.username">{{sessionUser?.username?.slice(0,1)||'用'}}</button></div></header>
 <OverviewView v-if="activePage==='项目概览' && currentProject && workspace" :project="currentProject" :workspace="workspace" :project-image="projectImage" :refresh="refreshWorkspace" @navigate="activePage=$event" @pick-image="openImagePicker" @remove-image="removeProjectImage"/>
 <StageView v-else-if="stagePages.includes(activePage) && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
-<FactorsView v-else-if="activePage==='因子配置' && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace"/>
+
 <ReportsView v-else-if="(activePage==='版本与报告'||activePage==='导出报告') && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 <EntryView v-else-if="activePage==='数据填报' && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace"/>
 <AnalysisView v-else-if="activePage==='排放分析' && currentProject && workspace" :page="activePage" mode="emission" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>

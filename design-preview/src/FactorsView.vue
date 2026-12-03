@@ -7,7 +7,7 @@ import { REGIONS, REGION_FACTORS, LATEST_FACTOR_YEAR } from './data/regionGridFa
 
 /* 因子配置页：只保留「新增碳排放因子」填报能力，并附只读的区域电网因子表。
    新增后的因子会进入分析工作区的 factors，新增建材记录时可直接选择。 */
-const props = defineProps({ page: String, project: Object, workspace: Object, refresh: Function })
+const props = defineProps({ page: String, project: Object, workspace: Object, refresh: Function, embedded: Boolean })
 const projectId = computed(() => props.project?.id || null)
 const projectName = computed(() => props.project?.projectName || props.project?.name || '未命名项目')
 
@@ -85,8 +85,8 @@ async function submit() {
 }
 </script>
 <template>
-<section v-if="page==='因子配置'" class="factor-page">
-  <div class="page-title">
+<section v-if="page==='因子配置'" class="factor-page" :class="{ 'factor-page-embedded': embedded }">
+  <div v-if="!embedded" class="page-title">
     <div>
       <div class="eyebrow">配置中心 · {{projectName}}</div>
       <h1>因子配置</h1>
