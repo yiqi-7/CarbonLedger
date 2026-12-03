@@ -222,7 +222,7 @@ const stageRecords=()=>stageRows[activePage.value]||[]
 const stageData=()=>stages.find(s=>s.name===activePage.value)
 const currentProject=ref(null), workspace=ref(null)
 async function refreshWorkspace(){if(!currentProject.value?.id)return;workspace.value=await apiRequest(`/projects/${currentProject.value.id}/analysis/workspace`)}
-async function openProject(projectOrId){const id=typeof projectOrId==='object'?projectOrId.id:projectOrId;if(!id){toast('请先选择项目');return}try{const p=await apiRequest(`/projects/${id}`);currentProject.value=p;selectedProjectId.value=id;projectImage.value=p.modelImage||'';projectInfo.value={name:p.projectName||'',province:p.province||'',city:p.cityDistrict||'',area:String(p.buildingArea??''),floors:p.floorCount||'',buildingType:p.buildingType||'公共建筑',structure:p.structureType||'',life:p.designLife||'',start:p.startDate||'',end:p.plannedCompletionDate||'',manager:p.projectManager||'',standard:p.accountingStandard||'GB/T 51366-2019',period:(ACCOUNTING_YEARS.includes(Number((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]))?String((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]):(p.accountingPeriod||'')),energy:p.primaryEnergySystems||'',gridFactor:p.gridEmissionFactor==null?'':String(p.gridEmissionFactor),gridYear:p.gridEmissionFactorYear==null?'':String(p.gridEmissionFactorYear)};regionOfProvince(projectInfo.value.province);await refreshWorkspace();activePage.value='项目概览';view.value='workspace'}catch(error){toast(error.message)}}
+async function openProject(projectOrId){const id=typeof projectOrId==='object'?projectOrId.id:projectOrId;if(!id){toast('请先选择项目');return}try{const p=await apiRequest(`/projects/${id}`);currentProject.value=p;selectedProjectId.value=id;projectImage.value=p.modelImage||'';projectInfo.value={name:p.projectName||'',province:p.province||'',city:p.cityDistrict||'',area:String(p.buildingArea??''),floors:p.floorCount||'',buildingType:p.buildingType||'公共建筑',structure:p.structureType||'',life:p.designLife||'',start:p.startDate||'',end:p.plannedCompletionDate||'',manager:p.projectManager||'',standard:p.accountingStandard||'GB/T 51366-2019',period:(ACCOUNTING_YEARS.includes(Number((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]))?String((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]):(p.accountingPeriod||'')),energy:p.primaryEnergySystems||'',gridFactor:p.gridEmissionFactor==null?'':String(p.gridEmissionFactor),gridYear:p.gridEmissionFactorYear==null?'':String(p.gridEmissionFactorYear),status:p.workflowStatus||'ACCOUNTING'};regionOfProvince(projectInfo.value.province);await refreshWorkspace();activePage.value='项目概览';view.value='workspace'}catch(error){toast(error.message)}}
 async function saveProjectInfo(){if(!currentProject.value?.id)return;projectSaving.value=true;try{const f=projectInfo.value;const area=Number(String(f.area).replaceAll(',',''));if(!(area>0))throw new Error('建筑面积必须大于 0');const data={projectName:f.name.trim(),province:f.province,cityDistrict:f.city,address:[f.province,f.city].filter(Boolean).join(' '),buildingType:f.buildingType,buildingArea:area,floorCount:f.floors,structureType:f.structure,designLife:f.life,startDate:f.start,plannedCompletionDate:f.end,projectManager:f.manager,accountingStandard:f.standard,accountingPeriod:f.period,primaryEnergySystems:f.energy,gridEmissionFactor:f.gridFactor===''?null:Number(f.gridFactor),gridEmissionFactorYear:f.gridYear===''?null:Number(f.gridYear)};currentProject.value=await apiRequest(`/projects/${currentProject.value.id}`,{method:'PATCH',body:data});await refreshWorkspace();await loadProjects();toast('项目信息已保存')}catch(error){toast(error.message)}finally{projectSaving.value=false}}
 loadSession().then(ok=>{if(ok){view.value='projects';refreshProjects()}})
 const platformRoleLabels={ADMIN:'管理员',USER:'普通用户',EDITOR:'编辑者',VIEWER:'查看者'}
@@ -233,7 +233,16 @@ function enterWorkspace(projectId=selectedProjectId.value){return openProject(ty
 const infoImageInput=ref(null)
 function openInfoImagePicker(){infoImageInput.value?.click()}
 const buildingTypes=['公共建筑','居住建筑','工业建筑','其他']
-const projectInfo=ref({name:'',province:'',city:'',area:'',floors:'',buildingType:'公共建筑',structure:'',life:'',start:'',end:'',manager:'',standard:'GB/T 51366-2019',period:'',energy:'',gridFactor:'',gridYear:''})
+async function updateWorkflowStatus(status){
+  if(!currentProject.value?.id) return
+  try{
+    await apiRequest(`/projects/${currentProject.value.id}/workflow-status`,{method:'PATCH',body:{status}})
+    currentProject.value={...currentProject.value,workflowStatus:status}
+    await loadProjects()
+    toast('项目状态已更新')
+  }catch(error){toast(error.message)}
+}
+const projectInfo=ref({name:'',province:'',city:'',area:'',floors:'',buildingType:'公共建筑',structure:'',life:'',start:'',end:'',manager:'',standard:'GB/T 51366-2019',period:'',energy:'',gridFactor:'',gridYear:'',status:'ACCOUNTING'})
 /* 区域电网因子：仅按省份 + 核算期自动匹配，不提供手动覆盖。 */
 const regionalFactorText=computed(()=>{
   const matched=regionalFactor(projectInfo.value.province,projectInfo.value.period)
@@ -513,6 +522,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
             <label>开工日期<input v-model="projectInfo.start" type="date"/></label>
             <label>竣工日期<input v-model="projectInfo.end" type="date"/></label>
             <label>项目负责人<input v-model="projectInfo.manager" placeholder="请输入负责人"/></label>
+            <label>项目状态<select v-model="projectInfo.status" @change="updateWorkflowStatus(projectInfo.status)"><option value="ACCOUNTING">核算中</option><option value="IN_REVIEW">复核中</option><option value="ARCHIVED">已归档</option></select></label>
             <label>核算标准<select v-model="projectInfo.standard"><option value="GB/T 51366-2019">《建筑碳排放计算标准》 GB/T 51366-2019</option><option value="GB 55015-2021">《建筑节能与可再生能源利用通用规范》 GB 55015-2021</option><option>省级建筑碳排放核算导则</option><option v-if="projectInfo.standard&&!['GB/T 51366-2019','GB 55015-2021','省级建筑碳排放核算导则'].includes(projectInfo.standard)">{{projectInfo.standard}}</option></select></label>
           </div>
         </div>
