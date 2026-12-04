@@ -313,8 +313,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     </section>
     <div v-if="showCreate" class="modal-backdrop" @click.self="showCreate=false">
       <div class="modal-card">
-        <header><div><span class="modal-kicker"><Building2 :size="14"/>新建项目</span><h2>创建碳数据项目</h2></div><button class="modal-close" aria-label="关闭" @click="showCreate=false"><X :size="17"/></button></header>
-        <p class="modal-note">填写项目名称与建筑面积，即可创建真实项目。</p>
+        <header><div><h2>创建碳数据项目</h2></div><button class="modal-close" aria-label="关闭" @click="showCreate=false"><X :size="17"/></button></header>
         <div class="modal-form">
           <label>项目名称<input v-model="projectForm.projectName" maxlength="120" placeholder="请输入项目名称"/></label>
           <label>建筑面积（㎡）<input v-model="projectForm.buildingArea" type="number" min="0.000001" placeholder="例如：48600"/></label>
