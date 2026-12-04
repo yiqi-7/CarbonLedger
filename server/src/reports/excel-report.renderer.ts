@@ -21,6 +21,8 @@ const HEADER_ROW_HEIGHT = 32
 const NOTE_ROW_HEIGHT = 28
 /** 没有数值列的表（如项目概况）估算行高时使用。 */
 const NO_NUMERIC: ReadonlySet<number> = new Set<number>()
+/** ExcelJS 的内部默认列宽；显式声明工作表默认列宽后，估算值恰好为 9 的列也能按 9 渲染。 */
+const DEFAULT_COLUMN_WIDTH = 9
 
 function thinBorder(): Partial<ExcelJS.Borders> {
   const side: Partial<ExcelJS.Border> = { style: 'thin', color: { argb: BORDER_COLOR } }
@@ -106,7 +108,7 @@ export class ExcelReportRenderer {
   private writeKeyValueSheet(sheet: ExcelJS.Worksheet, title: string, rows: Array<[string, string]>): void {
     const headers = ['字段', '内容']
     const widths = fitColumnWidths(headers, rows)
-    sheet.columns = widths.map(width => ({ width }))
+    this.applyColumnWidths(sheet, widths)
     this.writeSheetTitle(sheet, title, headers.length)
     this.writeHeaderRow(sheet, 2, headers, widths)
     rows.forEach((row, index) => {
@@ -132,7 +134,7 @@ export class ExcelReportRenderer {
     const numeric = new Set(table.numeric)
     /* 列宽按「表头 + 全部数据」的最大显示宽度估算，长内容靠折行而不是加宽列。 */
     const widths = fitColumnWidths(table.headers, table.rows)
-    sheet.columns = widths.map(width => ({ width }))
+    this.applyColumnWidths(sheet, widths)
     this.writeSheetTitle(sheet, title, columns)
     this.writeHeaderRow(sheet, 2, table.headers, widths)
 
@@ -176,6 +178,12 @@ export class ExcelReportRenderer {
 
     sheet.views = [{ state: 'frozen', ySplit: FROZEN_ROWS, showGridLines: false }]
     sheet.autoFilter = { from: { row: 2, column: 1 }, to: { row: 2, column: columns } }
+  }
+
+  /** 写入按内容估算的列宽；同时声明默认列宽，避免等于默认值的列被 Excel 按其他宽度渲染。 */
+  private applyColumnWidths(sheet: ExcelJS.Worksheet, widths: readonly number[]): void {
+    sheet.columns = widths.map(width => ({ width }))
+    sheet.properties.defaultColWidth = DEFAULT_COLUMN_WIDTH
   }
 
   /** 合并单元格的可用字符宽度：跨列宽度之和扣除内边距。 */
