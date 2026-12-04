@@ -17,12 +17,13 @@ onUnmounted(() => {
   if (timer) clearInterval(timer)
 })
 
-/* 日期与时间各成一组，组内分段之间用分隔符隔开；每个数字单独成卡 */
+/* 日期与时间各成一组，组内分段之间用分隔符隔开；每个数字单独成卡。
+   时间只显示到分钟：仍每秒对比一次，分钟变化时才会翻页。 */
 const groups = computed(() => {
   const now = current.value
   return [
     { key: 'date', separator: '-', parts: [String(now.getFullYear()), pad(now.getMonth() + 1), pad(now.getDate())] },
-    { key: 'time', separator: ':', parts: [pad(now.getHours()), pad(now.getMinutes()), pad(now.getSeconds())] },
+    { key: 'time', separator: ':', parts: [pad(now.getHours()), pad(now.getMinutes())] },
   ]
 })
 </script>
