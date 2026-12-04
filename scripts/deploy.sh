@@ -109,7 +109,13 @@ echo "==> 4/9 生成 Prisma Client"
 DATABASE_URL="$DATABASE_URL" npx prisma generate --schema "$SCHEMA"
 
 echo "==> 5/9 同步数据库结构"
-DATABASE_URL="$DATABASE_URL" npx prisma db push --schema "$SCHEMA" --skip-generate
+PUSH_ARGS=(--skip-generate)
+if [[ "${ALLOW_DATA_LOSS:-0}" == "1" ]]; then
+  # 破坏性 schema 变更（删列/删表）必须显式授权，并且先完成备份
+  echo "    已设置 ALLOW_DATA_LOSS=1：允许 Prisma 删除列或表"
+  PUSH_ARGS+=(--accept-data-loss)
+fi
+DATABASE_URL="$DATABASE_URL" npx prisma db push --schema "$SCHEMA" "${PUSH_ARGS[@]}"
 
 echo "==> 6/9 构建 API 与共享包"
 NPM_CONFIG_PRODUCTION=false NODE_ENV=development npm run build

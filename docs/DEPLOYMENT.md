@@ -145,6 +145,25 @@ TARGET_SHA=<已审核的完整 40 位 SHA> bash scripts/deploy.sh
 
 脚本会执行 `npm ci`、生成生产 Prisma Client、执行 `prisma db push`、构建前端和 API，然后重启 `carbon-ledger`。`prisma db push` 可能改变数据库结构，因此发布前备份和兼容性检查不可省略。
 
+## 破坏性 schema 变更（删列 / 删表）
+
+`prisma db push` 默认在会丢数据时中止部署。删除字段或整张表时，必须先完成数据库备份，再显式授权：
+
+```bash
+cd /opt/carbon-ledger
+TARGET_SHA=<完整 40 位 SHA> ALLOW_DATA_LOSS=1 bash scripts/deploy.sh
+```
+
+脚本会在第 5 步打印「已设置 ALLOW_DATA_LOSS=1」并追加 `--accept-data-loss`。没有该变量时行为不变，仍会安全中止。
+
+本次下线核算版本与提交核算时执行过一次：
+- 删除 `CalcVersion` 表（2 行历史快照）
+- 删除四张记录表的 `reviewStatus` 列
+- 新增 `ReportSnapshot` 表（导出留痕）
+
+备份位置：`/tmp/db-backup.dump.gz`、`/tmp/local-changes.patch`、`/tmp/dirty-files.tar.gz`。
+Nginx 站点根目录同时由 `web/dist` 切换到 `design-preview/dist`，配置备份在 `/root/arcnum.cn.bak-*`。
+
 ## 就绪检查
 
 API 提供两个健康接口：`GET /api/health` 是 liveness，只表示进程已启动；`GET /api/health/ready` 是 readiness，会以有界数据库探针确认应用依赖可用。readiness 成功时返回 HTTP 200 和 `{"status":"ok",...}`，失败时返回 HTTP 503。部署脚本检查 systemd 服务处于 active，并检查 readiness 返回的 JSON `status` 为 `ok`；只检查 `systemctl is-active` 不足以证明 API 已经可以接收请求。
