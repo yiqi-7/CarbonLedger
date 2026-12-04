@@ -5,6 +5,7 @@ Description=CarbonLedger 每日数据库备份
 Type=oneshot
 EnvironmentFile=/etc/carbon-ledger-backup.env
 Environment=BACKUP_DIR=/var/backups/carbon-ledger
+# 默认不加密（输出可直接 pg_restore 的 .dump.gz）；如需静态加密改为 BACKUP_ENCRYPT=1
 ExecStart=/usr/bin/bash /opt/carbon-ledger/scripts/backup-postgres.sh
 Nice=10
 IOSchedulingClass=idle
