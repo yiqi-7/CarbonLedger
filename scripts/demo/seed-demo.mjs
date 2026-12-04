@@ -125,26 +125,26 @@ for (const definition of PROJECTS) {
   for (const [materialName, type, unit, quantity, factor, marketPrice, unitPrice] of BUILD_ROWS) {
     await ok(`/projects/${created.id}/build-materials`, 'POST', {
       materialName, type, unit, quantity: round(quantity), emissionFactor: factor,
-      marketPrice, unitPrice, dataSource: '材料采购清单', reviewStatus: 'VERIFIED',
+      marketPrice, unitPrice, dataSource: '材料采购清单',
     })
   }
   for (const [standardNo, transcribed, quantity, distance, unitPrice] of TRANSPORT_ROWS) {
     await ok(`/projects/${created.id}/transport-records`, 'POST', {
       standardNo, transportedMaterial: transcribed, transportQuantity: round(quantity),
-      transportDistance: distance, transportUnitPrice: unitPrice, dataSource: '物流结算单', reviewStatus: 'PENDING_REVIEW',
+      transportDistance: distance, transportUnitPrice: unitPrice, dataSource: '物流结算单',
     })
   }
   for (const [standardMachineryNo, shiftCount, shiftUnitPrice] of CONSTRUCTION_ROWS) {
     await ok(`/projects/${created.id}/construction-records`, 'POST', {
       standardMachineryNo, shiftCount: round(shiftCount), shiftUnitPrice,
-      dataSource: '现场台班记录', reviewStatus: 'DRAFT',
+      dataSource: '现场台班记录',
     })
   }
   for (const [materialName, materialType, unit, quantity, factor, coefficient, unitPrice] of RECYCLING_ROWS) {
     await ok(`/projects/${created.id}/recycling-records`, 'POST', {
       materialName, materialType, unit, recyclingQuantity: round(quantity * 10) / 10,
       recyclingFactor: factor, recyclingCoefficient: coefficient, recyclingUnitPrice: unitPrice,
-      dataSource: '废料回收单', reviewStatus: 'VERIFIED',
+      dataSource: '废料回收单',
     })
   }
   log('  已写入建材/运输/施工/回收明细')
@@ -164,16 +164,6 @@ for (const [projectName, username, role] of memberPlan) {
   if (members.some(member => member.userId === userId)) continue
   await ok(`/projects/${projectId}/members`, 'POST', { userId, role })
   log(`项目 ${projectName} 成员 ${username}（${role}）`)
-}
-
-// 版本：用原型里的版本命名，保存当前核算快照
-for (const definition of PROJECTS) {
-  const projectId = projectIds[definition.projectName]
-  if (!projectId) continue
-  const versions = await ok(`/projects/${projectId}/versions`)
-  if (versions.length) continue
-  await ok(`/projects/${projectId}/versions`, 'POST', { name: definition.versionName, changeNote: `${definition.projectName} ${definition.accountingPeriod} 年度核算快照` })
-  log(`项目 ${definition.projectName} 保存版本「${definition.versionName}」`)
 }
 
 /* ---------------- 汇总 ---------------- */
