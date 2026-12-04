@@ -100,7 +100,11 @@ i, em { font-style: normal; }
 .period { font-size: 13px; color: #64768d; }
 .avatar { border: 0; border-radius: 50%; width: 34px; height: 34px; color: #286965; background: #def3ec; }
 .project-view .main-area { background: var(--navy); color: #edf4ff; }
-.project-view .topbar { background: #102036; border-color: #26374f; border-bottom: 0; height: 88px; }
+.project-view .main-area {
+  /* 渐变放在主区域上：顶栏与概览内容共用同一块背景，中间不会出现色差分界线 */
+  background: radial-gradient(120% 90% at 50% 40%, #0a2043 0%, #08172d 62%, #071427 100%);
+}
+.project-view .topbar { background: transparent; border-color: transparent; border-bottom: 0; height: 88px; }
 .project-view .crumb, .project-view .period { color: #adbed2; }
 .project-view .slash { color: #667e99; }
 .project-page, .entry-page, .stage-page { padding: 30px 28px 32px; max-width: 1920px; margin: 0 auto; }
@@ -998,7 +1002,7 @@ tbody tr:hover { background: #fafcfe; }
 }
 
 /* ============ 椤圭洰灞曠ず椤碉紙鎸夊弬鑰冩埅鍥鹃噸寤猴級 ============ */
-.sc-page { min-height: 100%; padding: 12px 18px 18px; background: radial-gradient(120% 90% at 50% 40%, #0a2043 0%, #08172d 62%, #071427 100%); color: #dbe9f7; }
+.sc-page { min-height: 100%; padding: 12px 18px 18px; background: transparent; color: #dbe9f7; }
 .sc-kpis {
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
   padding: 4px 8px 14px;
