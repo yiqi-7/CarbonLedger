@@ -181,6 +181,7 @@ sudo systemctl enable --now carbon-ledger-healthcheck.timer carbon-ledger-backup
 - **备份**：每天 02:00（±10 分钟随机延迟）执行 `scripts/backup-postgres.sh`，读取 `/etc/carbon-ledger-backup.env` 中的 `DATABASE_URL`、`BACKUP_DIR`，产出可直接 `pg_restore` 的 `carbonledger-<时间>.dump.gz`，保留最近 4 份（加密与非加密一起计数）。
 - **加密可选**：默认**不加密**，方便随时恢复。需要静态加密时在服务里加 `Environment=BACKUP_ENCRYPT=1`，并提供 `BACKUP_GPG_RECIPIENT`（必要时加 `GPG_PUBLIC_KEY_FILE`）。私钥不在服务器上时，加密备份只能在持有私钥的机器上恢复。
 - **恢复**：`gunzip -c /var/backups/carbon-ledger/carbonledger-<时间>.dump.gz > /tmp/restore.dump && createdb carbonledger_restore && pg_restore --exit-on-error --dbname=carbonledger_restore /tmp/restore.dump`；加密备份则先 `gpg --decrypt` 再解压。
+- **属主**：备份文件生成后由 root 交给 `ubuntu:ubuntu` 并设为 `640`，`ubuntu` 无需 sudo 即可读取与下载；目录本身只允许 root 写入。需要改归属用户时设置 `BACKUP_OWNER` / `BACKUP_GROUP`。
 - **内容去重**：脚本先用「每张表的行数 + 最大 id」算出内容指纹，与上次备份的指纹（`$BACKUP_DIR/.last-content-fingerprint`）比较；库内容没变化时跳过，不生成重复备份，输出 `skip=...`。需要无条件备份时用 `FORCE=1`。注意：`pg_dump` 自带时间戳，因此不能用 dump 字节做比较。
 - 手动验证：`sudo systemctl start carbon-ledger-healthcheck.service`、`sudo systemctl start carbon-ledger-backup.service`，然后看 `systemctl status` 与 `/var/backups/carbon-ledger`。
 

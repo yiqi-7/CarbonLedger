@@ -11,6 +11,9 @@ GPG_PUBLIC_KEY_FILE="${GPG_PUBLIC_KEY_FILE:-}"
 FORCE="${FORCE:-0}"
 # 默认不加密，直接产出可 pg_restore 的 .dump.gz；需要静态加密时设置 BACKUP_ENCRYPT=1
 BACKUP_ENCRYPT="${BACKUP_ENCRYPT:-0}"
+# 备份文件交给该用户读取（默认 ubuntu），便于运维直接取用，无需 sudo
+BACKUP_OWNER="${BACKUP_OWNER:-ubuntu}"
+BACKUP_GROUP="${BACKUP_GROUP:-ubuntu}"
 FINGERPRINT_FILE="$BACKUP_DIR/.last-content-fingerprint"
 mkdir -p "$BACKUP_DIR"
 umask 077
@@ -84,6 +87,11 @@ if [[ ! -s "$tmp" ]]; then
   exit 1
 fi
 mv -- "$tmp" "$out"
+# 备份文件给运维账号只读，目录仍只允许 root 写入
+if [[ "$(id -u)" == "0" ]] && id "$BACKUP_OWNER" >/dev/null 2>&1; then
+  chown "$BACKUP_OWNER:$BACKUP_GROUP" "$out" 2>/dev/null || true
+fi
+chmod 640 "$out" 2>/dev/null || true
 printf '%s\n' "$fingerprint" > "$FINGERPRINT_FILE"
 
 # 只保留最近 KEEP_COUNT 份（加密与非加密一起计数）；文件名按时间排序。
