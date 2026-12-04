@@ -10,13 +10,14 @@ import ReportsView from './ReportsView.vue'
 import PasswordModal from './PasswordModal.vue'
 import AuditPanel from './AuditPanel.vue'
 import AuthScreen from './AuthScreen.vue'
+import NotificationsModal from './NotificationsModal.vue'
 import FlipClock from './FlipClock.vue'
 import ProjectInfoPage from './ProjectInfoPage.vue'
 const stagePages=['建材碳排放','运输碳排放','施工碳排放','回收减碳']
 import { ref, computed, watch } from 'vue'
 import { apiRequest } from './api.js'
 import { useAuth } from './useAuth.js'
-import { Boxes, ClipboardList, Truck, Factory, Recycle, PackageCheck, ChevronRight, ChevronsLeft, ChevronsRight, Plus, Download, Search, CheckCircle2, Trash2, ArrowLeft, LogIn, LogOut, User, Lock, UserPlus, ShieldCheck, LayoutGrid, Building2, X, Check, Ban, Users, FileText, Clock, MapPin, Info, ChartPie, ChartColumn, Calculator, SlidersHorizontal, History, FileSpreadsheet, FileDown, TrendingUp, CircleGauge, Coins, Wallet, PenLine, CalendarDays, Ruler, Layers, Tags } from 'lucide-vue-next'
+import { Boxes, ClipboardList, Truck, Factory, Recycle, PackageCheck, ChevronRight, ChevronsLeft, ChevronsRight, Plus, Download, Search, CheckCircle2, Trash2, ArrowLeft, LogIn, LogOut, User, Lock, UserPlus, ShieldCheck, LayoutGrid, Building2, X, Check, Ban, Users, FileText, Clock, MapPin, Info, ChartPie, ChartColumn, Calculator, SlidersHorizontal, History, FileSpreadsheet, FileDown, TrendingUp, CircleGauge, Coins, Wallet, PenLine, CalendarDays, Ruler, Layers, Tags, Bell } from 'lucide-vue-next'
 const activePage=ref('项目概览'), notice=ref(''), search=ref(''), projectImage=ref(''), imageInput=ref(null)
 
 /* 视图状态持久化：刷新后回到原来的项目与页面，而不是退回项目目录 */
@@ -30,6 +31,7 @@ const sidebarCollapsed=ref(localStorage.getItem('carbonledger-sidebar-collapsed'
 function toggleSidebar(){sidebarCollapsed.value=!sidebarCollapsed.value;localStorage.setItem('carbonledger-sidebar-collapsed',sidebarCollapsed.value?'1':'0')}
 const view=ref('login'), adminTab=ref('pending'), showCreate=ref(false), showDelete=ref(false)
 const showPassword=ref(false)
+const showNotifications=ref(false), unreadCount=ref(0)
 const authNotice=ref(''), loginError=ref('')
 const {sessionUser,sessionToken,loadSession,clearSession}=useAuth()
 const directoryProjects=ref([]), selectedProjectId=ref(null), projectSearch=ref('')
@@ -55,12 +57,18 @@ const filteredProjects=computed(()=>directoryProjects.value.filter(p=>`${p.proje
 function toast(msg){notice.value=msg;setTimeout(()=>notice.value='',2200)}
 function mapProject(project){return {...project,initial:(project.projectName||'项').slice(0,1),name:project.projectName,location:[project.province,project.cityDistrict].filter(Boolean).join(' · ')||'未填写地区',area:Number(project.buildingArea||0).toLocaleString('zh-CN'),records:String(project.recordCount||0),updated:project.updatedAt?new Date(project.updatedAt).toLocaleDateString('zh-CN'):'—'}}
 async function loadProjects(){directoryProjects.value=(await apiRequest('/projects')).map(mapProject);if(selectedProjectId.value&&!directoryProjects.value.some(p=>p.id===selectedProjectId.value))selectedProjectId.value=null}
+/* 未读通知数：登录后拉一次，打开通知面板时同步 */
+async function loadUnreadCount(){
+  try{ const result=await apiRequest('/notifications/unread-count'); unreadCount.value=Number(result?.count)||0 }catch{ unreadCount.value=0 }
+}
+
 /* 认证页登录成功后：加载项目并尽量还原上次位置 */
 async function onAuthenticated(){
   authNotice.value=''
   loginError.value=''
   await refreshProjects()
   await restoreSavedView()
+  await loadUnreadCount()
 }
 function openPasswordModal(){showPassword.value=true}
 function logout(){dropViewState();clearSession();directoryProjects.value=[];selectedProjectId.value=null;currentProject.value=null;workspace.value=null;view.value='login';loginError.value='';authNotice.value='';authNotice.value=''}
@@ -293,7 +301,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
   <main class="main-area">
     <header class="topbar topbar-actions-only">
       <div class="top-actions">
-        <button class="primary-btn" @click="showCreate=true"><Plus :size="17"/>新建项目</button>
+        <button class="outline-btn" @click="showNotifications=true"><Bell :size="16"/>通知<span v-if="unreadCount" class="badge-count">{{unreadCount}}</span></button><button class="primary-btn" @click="showCreate=true"><Plus :size="17"/>新建项目</button>
         <button class="outline-btn" @click="openPasswordModal"><Lock :size="16"/>修改密码</button>
         <button class="outline-btn" @click="logout"><LogOut :size="16"/>退出登录</button>
       </div>
@@ -343,7 +351,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
   </aside>
   <main class="main-area">
     <header class="topbar topbar-actions-only">
-      <div class="top-actions"><button class="outline-btn" @click="openPasswordModal"><Lock :size="16"/>修改密码</button><button class="outline-btn" @click="logout"><LogOut :size="16"/>退出登录</button></div>
+      <div class="top-actions"><button class="outline-btn" @click="showNotifications=true"><Bell :size="16"/>通知<span v-if="unreadCount" class="badge-count">{{unreadCount}}</span></button><button class="outline-btn" @click="openPasswordModal"><Lock :size="16"/>修改密码</button><button class="outline-btn" @click="logout"><LogOut :size="16"/>退出登录</button></div>
     </header>
     <section class="admin-page">
       <div class="page-title">
@@ -380,7 +388,8 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     </section>
   </main>
 </div>
-<div v-else class="app-shell" :class="{'project-view':activePage==='项目概览','sidebar-collapsed':sidebarCollapsed}"><input ref="imageInput" class="image-input" type="file" accept="image/*" @change="loadProjectImage"/><aside class="sidebar workspace-sidebar" :class="{'sidebar-collapsed':sidebarCollapsed}"><button type="button" class="sidebar-toggle" :class="{'sidebar-toggle-collapsed':sidebarCollapsed}" :aria-label="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" :title="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" @click="toggleSidebar"><ChevronsLeft v-if="!sidebarCollapsed" :size="14"/><ChevronsRight v-else :size="14"/></button><div class="brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div><div class="project-chip"><span class="project-avatar">CL</span><span><b>{{currentProject?.projectName}}</b><small>{{currentProject?.accountingPeriod||'建造碳数据'}}</small></span></div><button class="sidebar-back" @click="goDirectory"><ArrowLeft :size="16"/>返回项目目录</button><div class="nav-label">项目导航</div>
+<div v-else class="app-shell" :class="{'project-view':activePage==='项目概览','sidebar-collapsed':sidebarCollapsed}"><input ref="imageInput" class="image-input" type="file" accept="image/*" @change="loadProjectImage"/><aside class="sidebar workspace-sidebar" :class="{'sidebar-collapsed':sidebarCollapsed}"><button type="button" class="sidebar-toggle" :class="{'sidebar-toggle-collapsed':sidebarCollapsed}" :aria-label="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" :title="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" @click="toggleSidebar"><ChevronsLeft v-if="!sidebarCollapsed" :size="14"/><ChevronsRight v-else :size="14"/></button><div class="brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div><div class="project-chip"><span class="project-avatar">CL</span><span><b>{{currentProject?.projectName}}</b><small>{{currentProject?.accountingPeriod||'建造碳数据'}}</small></span></div><button class="sidebar-back" @click="goDirectory"><ArrowLeft :size="16"/>返回项目目录</button>
+<button class="sidebar-back sidebar-action" @click="openPasswordModal"><Lock :size="16"/>修改密码</button><div class="nav-label">项目导航</div>
     <button class="stage-nav" :class="{active:activePage==='项目概览'}" @click="activePage='项目概览'"><span class="stage-num">01</span><span>项目概览</span></button>
     <button class="stage-nav" :class="{active:activePage==='项目信息'}" @click="activePage='项目信息'"><span class="stage-num">02</span><span>项目信息</span></button>
     <button class="stage-nav" :class="{active:activePage==='建材碳排放'}" @click="activePage='建材碳排放'"><span class="stage-num">03</span><span>建材碳排放</span></button>
@@ -399,6 +408,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
 <AnalysisView v-else-if="activePage==='成本分析' && currentProject && workspace" :page="activePage" mode="cost" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 <ProjectInfoPage v-else-if="activePage==='项目信息'" :project="currentProject" :image="projectImage" @saved="onProjectSaved" @image-changed="projectImage=$event" @notify="toast" @navigate="activePage=$event"/>
 </main></div>
+    <NotificationsModal :open="showNotifications" @close="showNotifications=false" @notify="toast" @unread="unreadCount=$event"/>
     <PasswordModal :open="showPassword" @close="showPassword=false" @notify="toast"/>
     <Transition name="toast"><div v-if="notice" class="toast-message"><CheckCircle2 :size="19"/>{{notice}}</div></Transition>
 </template>

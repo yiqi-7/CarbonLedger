@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs'
 import type { ReportSnapshot } from '@carbonledger/shared'
+import { CELL_PADDING, fitColumnWidths, wrappedLineCount } from './column-fit'
 import { buildReportData, type ReportMetadata, type ReportTable } from './report-data'
 import { reportImagePng } from './report-image'
 
@@ -9,6 +10,17 @@ const BORDER_COLOR = 'FFB8CCE0'
 const TITLE_FONT: Partial<ExcelJS.Font> = { name: '微软雅黑', size: 14, bold: true, color: { argb: 'FF1F3A57' } }
 const HEADER_FONT: Partial<ExcelJS.Font> = { name: '微软雅黑', size: 10, bold: true, color: { argb: 'FF1F3A57' } }
 const BODY_FONT: Partial<ExcelJS.Font> = { name: '微软雅黑', size: 10, color: { argb: 'FF33475B' } }
+
+/** 标题行（1）+ 表头行（1）：冻结这两行，纵向滚动时表头始终可见。 */
+const FROZEN_ROWS = 2
+/** 单行正文高度、换行后每行增量与行内边距（单位：pt）。 */
+const MIN_ROW_HEIGHT = 20
+const LINE_HEIGHT = 15
+const ROW_PADDING = 5
+const HEADER_ROW_HEIGHT = 32
+const NOTE_ROW_HEIGHT = 28
+/** 没有数值列的表（如项目概况）估算行高时使用。 */
+const NO_NUMERIC: ReadonlySet<number> = new Set<number>()
 
 function thinBorder(): Partial<ExcelJS.Borders> {
   const side: Partial<ExcelJS.Border> = { style: 'thin', color: { argb: BORDER_COLOR } }
@@ -51,6 +63,8 @@ export class ExcelReportRenderer {
     snapshot: ReportSnapshot,
     data: ReturnType<typeof buildReportData>,
   ): Promise<void> {
+    /* 封面是版面网格：标题合并 A1:H1、元数据合并 B:F、项目图片按单元格锚定，
+       列宽只用于定位，不按内容自适应。 */
     sheet.columns = [
       { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 },
       { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 },
@@ -90,9 +104,11 @@ export class ExcelReportRenderer {
   }
 
   private writeKeyValueSheet(sheet: ExcelJS.Worksheet, title: string, rows: Array<[string, string]>): void {
-    sheet.columns = [{ width: 26 }, { width: 92 }]
-    this.writeSheetTitle(sheet, title, 2)
-    this.writeHeaderRow(sheet, 2, ['字段', '内容'])
+    const headers = ['字段', '内容']
+    const widths = fitColumnWidths(headers, rows)
+    sheet.columns = widths.map(width => ({ width }))
+    this.writeSheetTitle(sheet, title, headers.length)
+    this.writeHeaderRow(sheet, 2, headers, widths)
     rows.forEach((row, index) => {
       const line = index + 3
       const field = sheet.getCell(`A${line}`)
@@ -102,19 +118,23 @@ export class ExcelReportRenderer {
       for (const cell of [field, value]) {
         cell.font = BODY_FONT
         cell.border = thinBorder()
-        cell.alignment = { vertical: 'middle', wrapText: true }
+        cell.alignment = { horizontal: 'left', vertical: 'top', wrapText: true }
       }
       field.font = { ...BODY_FONT, bold: true, color: { argb: 'FF5A7189' } }
-      sheet.getRow(line).height = 20
+      field.alignment = { horizontal: 'right', vertical: 'top', wrapText: true }
+      sheet.getRow(line).height = this.rowHeight(row, widths)
     })
-    sheet.views = [{ state: 'frozen', ySplit: 2, showGridLines: false }]
+    sheet.views = [{ state: 'frozen', ySplit: FROZEN_ROWS, showGridLines: false }]
   }
 
   private writeTableSheet(sheet: ExcelJS.Worksheet, title: string, table: ReportTable, note?: string): void {
     const columns = table.headers.length
-    sheet.columns = table.headers.map(header => ({ width: Math.max(10, Math.min(26, header.length * 2 + 4)) }))
+    const numeric = new Set(table.numeric)
+    /* 列宽按「表头 + 全部数据」的最大显示宽度估算，长内容靠折行而不是加宽列。 */
+    const widths = fitColumnWidths(table.headers, table.rows)
+    sheet.columns = widths.map(width => ({ width }))
     this.writeSheetTitle(sheet, title, columns)
-    this.writeHeaderRow(sheet, 2, table.headers)
+    this.writeHeaderRow(sheet, 2, table.headers, widths)
 
     table.rows.forEach((row, rowIndex) => {
       const line = rowIndex + 3
@@ -122,16 +142,19 @@ export class ExcelReportRenderer {
       for (let col = 0; col < columns; col += 1) {
         const cell = sheet.getCell(line, col + 1)
         const text = row[col] ?? ''
-        const numeric = table.numeric.includes(col)
-        const parsed = numeric && text !== '' ? Number(text) : Number.NaN
+        const isNumeric = numeric.has(col)
+        const parsed = isNumeric && text !== '' ? Number(text) : Number.NaN
         cell.value = Number.isFinite(parsed) ? parsed : text
         cell.font = isSummary ? { ...BODY_FONT, bold: true } : BODY_FONT
         cell.border = thinBorder()
-        cell.alignment = { vertical: 'middle', horizontal: numeric ? 'right' : 'left', wrapText: !numeric }
+        /* 文本列折行并顶端对齐（长名称不再撑爆列宽），数字列保持右对齐、不折行。 */
+        cell.alignment = isNumeric
+          ? { horizontal: 'right', vertical: 'middle', wrapText: false }
+          : { horizontal: 'left', vertical: 'top', wrapText: true }
         if (Number.isFinite(parsed)) cell.numFmt = table.formats[col] ?? 'General'
         if (isSummary) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: SUMMARY_FILL } }
       }
-      sheet.getRow(line).height = 20
+      sheet.getRow(line).height = this.rowHeight(row, widths, numeric)
     })
 
     let next = table.rows.length + 4
@@ -140,15 +163,38 @@ export class ExcelReportRenderer {
       sheet.mergeCells(next, 1, next, columns)
       sheet.getCell(next, 1).font = { name: '微软雅黑', size: 9, italic: true, color: { argb: 'FF7B8FA6' } }
       sheet.getCell(next, 1).alignment = { vertical: 'middle', wrapText: true }
-      sheet.getRow(next).height = 28
+      /* 合并单元格不会自动撑高，按合并后的总宽估算折行数。 */
+      sheet.getRow(next).height = Math.max(
+        NOTE_ROW_HEIGHT,
+        wrappedLineCount(note, this.mergedWidth(widths)) * LINE_HEIGHT + ROW_PADDING,
+      )
       next += 2
     }
     sheet.getCell(next, 1).value = '数据来源：项目台账与原始凭证；排放因子取自《建筑碳排放计算标准》GB/T 51366-2019。'
     sheet.mergeCells(next, 1, next, columns)
     sheet.getCell(next, 1).font = { name: '微软雅黑', size: 9, color: { argb: 'FF8FA3B8' } }
 
-    sheet.views = [{ state: 'frozen', ySplit: 2, showGridLines: false }]
+    sheet.views = [{ state: 'frozen', ySplit: FROZEN_ROWS, showGridLines: false }]
     sheet.autoFilter = { from: { row: 2, column: 1 }, to: { row: 2, column: columns } }
+  }
+
+  /** 合并单元格的可用字符宽度：跨列宽度之和扣除内边距。 */
+  private mergedWidth(widths: readonly number[]): number {
+    return Math.max(1, widths.reduce((sum, width) => sum + width, 0) - CELL_PADDING)
+  }
+
+  /**
+   * 估算行高：文本列按列宽折行、数字列固定单行，取该行最多的折行数换算成 pt。
+   * 固定 20pt 会让折行后的文本被裁切，折行也就白设了。
+   */
+  private rowHeight(cells: readonly unknown[], widths: readonly number[], numeric: ReadonlySet<number> = NO_NUMERIC): number {
+    let lines = 1
+    widths.forEach((width, column) => {
+      if (numeric.has(column)) return
+      const text = cells[column] == null ? '' : String(cells[column])
+      lines = Math.max(lines, wrappedLineCount(text, width - CELL_PADDING))
+    })
+    return Math.max(MIN_ROW_HEIGHT, lines * LINE_HEIGHT + ROW_PADDING)
   }
 
   private writeSheetTitle(sheet: ExcelJS.Worksheet, title: string, columns: number): void {
@@ -159,7 +205,9 @@ export class ExcelReportRenderer {
     sheet.getRow(1).height = 26
   }
 
-  private writeHeaderRow(sheet: ExcelJS.Worksheet, row: number, headers: string[]): void {
+  /** 表头居中加粗、允许折行；行高随折行数增长，避免长表头被裁切成省略号。 */
+  private writeHeaderRow(sheet: ExcelJS.Worksheet, row: number, headers: string[], widths: readonly number[] = []): void {
+    let lines = 1
     headers.forEach((header, index) => {
       const cell = sheet.getCell(row, index + 1)
       cell.value = header
@@ -167,7 +215,9 @@ export class ExcelReportRenderer {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: HEADER_FILL } }
       cell.border = thinBorder()
       cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }
+      const width = widths[index]
+      if (width !== undefined) lines = Math.max(lines, wrappedLineCount(header, width - CELL_PADDING))
     })
-    sheet.getRow(row).height = 32
+    sheet.getRow(row).height = Math.max(HEADER_ROW_HEIGHT, lines * LINE_HEIGHT + 12)
   }
 }

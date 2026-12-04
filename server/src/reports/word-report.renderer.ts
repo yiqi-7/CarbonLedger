@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import type { ReportSnapshot } from '@carbonledger/shared'
 import AdmZip from 'adm-zip'
+import { fitTwipsWidths } from './column-fit'
 import { buildReportData, type ReportMetadata } from './report-data'
 import { reportImagePng } from './report-image'
 
@@ -141,14 +142,17 @@ export class WordReportRenderer {
         + `<w:p><w:pPr><w:pStyle w:val="TableText"/><w:spacing w:before="0" w:after="0"/><w:jc w:val="${align}"/><w:rPr><w:sz w:val="${fontSize}"/>${bold}</w:rPr></w:pPr>`
         + `<w:r><w:rPr><w:sz w:val="${fontSize}"/>${bold}</w:rPr><w:t xml:space="preserve">${this.xml(text)}</w:t></w:r></w:p></w:tc>`
     }
-    const headerRow = `<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>${headers.map((h, i) => cell(h, i, true, false)).join('')}</w:tr>`
-    const bodyRows = rows.map((row, rowIndex) => {
+    /* 每一行都禁止跨页拆分（含表头行）：宽表的数字行被拆成两页后无法对位阅读。 */
+    const row = (cells: string, header = false): string =>
+      `<w:tr><w:trPr>${header ? '<w:tblHeader/>' : ''}<w:cantSplit/></w:trPr>${cells}</w:tr>`
+    const headerRow = row(headers.map((h, i) => cell(h, i, true, false)).join(''), true)
+    const bodyRows = rows.map((source, rowIndex) => {
       const isLast = rowIndex === rows.length - 1
       const cells = Array.from({ length: columns }, (_, col) => {
-        const value = row[col]
+        const value = source[col]
         return cell(value == null ? '' : String(value), col, false, isLast)
       }).join('')
-      return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cells}</w:tr>`
+      return row(cells)
     }).join('')
     return `<w:tbl><w:tblPr><w:tblW w:w="${CONTENT_WIDTH}" w:type="dxa"/><w:tblLayout w:type="fixed"/>`
       + '<w:tblBorders><w:top w:val="single" w:sz="4" w:color="B8CCE0"/><w:left w:val="single" w:sz="4" w:color="B8CCE0"/><w:bottom w:val="single" w:sz="4" w:color="B8CCE0"/><w:right w:val="single" w:sz="4" w:color="B8CCE0"/><w:insideH w:val="single" w:sz="4" w:color="B8CCE0"/><w:insideV w:val="single" w:sz="4" w:color="B8CCE0"/></w:tblBorders>'
@@ -158,15 +162,15 @@ export class WordReportRenderer {
       + '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:rPr><w:sz w:val="8"/></w:rPr></w:pPr></w:p>'
   }
 
-  /** 把列宽比例缩放到正文宽度，保证表格不超出页面。 */
+  /**
+   * 把列宽比例缩放到正文宽度，保证表格不超出页面。
+   *
+   * 列数 ≥ 9 的表格（建材生产 10 列、运输/建造 9 列）如果列宽之和超过 CONTENT_WIDTH，
+   * Word 会按 tblW 二次缩放，8pt 数字被挤成多行、小数点无法对齐；因此这里统一按比例
+   * 压缩到正文宽度，并保证压缩后每列仍不低于 320 twips（约 0.56cm）。
+   */
   private scaleWidths(widths: readonly number[], columns: number): number[] {
-    const base = Array.from({ length: columns }, (_, index) => widths[index] ?? Math.round(CONTENT_WIDTH / columns))
-    const total = base.reduce((sum, width) => sum + width, 0)
-    if (total === CONTENT_WIDTH) return base
-    const scaled = base.map(width => Math.max(320, Math.round(width * CONTENT_WIDTH / total)))
-    const diff = CONTENT_WIDTH - scaled.reduce((sum, width) => sum + width, 0)
-    scaled[scaled.length - 1] += diff
-    return scaled
+    return fitTwipsWidths(widths, columns, CONTENT_WIDTH)
   }
 
   private chartBlock(index: number, label: string): string {

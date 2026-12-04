@@ -1819,3 +1819,39 @@ tbody tr:hover { background: #fafcfe; }
 
 /* 阶段记录表下方的分页条：与表格边框衔接 */
 .table-wrap + .table-pager { border: 1px solid #e2eaf3; border-top: 0; border-radius: 0 0 8px 8px; }
+
+/* 顶栏通知按钮上的未读数角标 */
+.badge-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px;
+  border-radius: 9px; background: #e2574c; color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 1;
+}
+/* 工作区侧栏的次级操作（修改密码） */
+.sidebar-action { margin-top: 8px; }
+/* 通知面板 */
+.modal-card-wide { width: min(560px, 92vw); }
+.notif-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: #5b6e86; font-size: 13px; }
+.notif-empty { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 28px 0; color: #8ba0b6; font-size: 14px; }
+.notif-list { list-style: none; margin: 0; padding: 0; max-height: min(52vh, 420px); overflow-y: auto; display: grid; gap: 8px; }
+.notif-list li {
+  position: relative; padding: 12px 14px; border: 1px solid #e4ecf5; border-radius: 8px;
+  background: #fff; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.notif-list li:hover { border-color: #b7d4ef; background: #f7fbff; }
+.notif-list li.unread { border-color: #a9d8c6; background: #f3fbf7; }
+.notif-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.notif-head b { color: #23405f; font-size: 14px; }
+.notif-head small { color: #8ba0b6; font-size: 12px; font-variant-numeric: tabular-nums; }
+.notif-list p { margin: 6px 0 0; color: #4d647e; font-size: 13px; line-height: 1.6; }
+.notif-dot { position: absolute; top: 12px; right: 12px; width: 7px; height: 7px; border-radius: 50%; background: #35a97c; }
+
+/* 窄屏：阶段记录表首列固定，横向滚动时仍能看清材料/机械名称 */
+@media (max-width: 720px) {
+  .stage-table th:first-child,
+  .stage-table td:first-child {
+    position: sticky; left: 0; z-index: 2; background: #fff;
+    box-shadow: 1px 0 0 #e8eff7;
+  }
+  .stage-table thead th:first-child { z-index: 3; background: #f7fafd; }
+}
