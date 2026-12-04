@@ -37,17 +37,26 @@ export class AuditService {
     }
   }
 
-  async list(limit = 100) {
-    const logs = await this.prisma.auditLog.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: Math.min(Math.max(limit, 1), 500),
-    })
+  /** 分页读取审计日志：管理端表格按页展示，避免一次拉全表。 */
+  async list(options: { page?: number; pageSize?: number; limit?: number } = {}) {
+    const requested = options.pageSize ?? options.limit ?? 20
+    const pageSize = Math.min(Math.max(Math.trunc(requested) || 20, 1), 200)
+    const page = Math.max(Math.trunc(options.page ?? 1) || 1, 1)
+    const [total, logs] = await Promise.all([
+      this.prisma.auditLog.count(),
+      this.prisma.auditLog.findMany({
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ])
     // Resolve operator names in one query so the admin log view shows who acted.
     const userIds = [...new Set(logs.map(log => log.userId).filter((id): id is number => id != null))]
     const users = userIds.length
       ? await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, username: true, displayName: true } })
       : []
     const byId = new Map(users.map(user => [user.id, user]))
-    return logs.map(log => ({ ...log, actor: log.userId == null ? null : byId.get(log.userId) ?? null }))
+    const items = logs.map(log => ({ ...log, actor: log.userId == null ? null : byId.get(log.userId) ?? null }))
+    return { items, total, page, pageSize, pageCount: Math.max(1, Math.ceil(total / pageSize)) }
   }
 }

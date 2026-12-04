@@ -10,6 +10,6 @@ export class AuditController {
   @Roles('ADMIN')
   @Get()
   list(@Query() query: AuditQueryDto) {
-    return this.auditService.list(query.limit)
+    return this.auditService.list({ page: query.page, pageSize: query.pageSize, limit: query.limit })
   }
 }

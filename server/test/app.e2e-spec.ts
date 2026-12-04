@@ -108,7 +108,7 @@ describe('CarbonLedger API (e2e)', () => {
       .get('/api/admin/audit-logs')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200)
-    const rejectionLog = logs.body.find((log: { action: string; targetId: string }) => log.action === 'REGISTER_REJECTED' && log.targetId === String(rejected.id))
+    const rejectionLog = logs.body.items.find((log: { action: string; targetId: string }) => log.action === 'REGISTER_REJECTED' && log.targetId === String(rejected.id))
     expect(rejectionLog).toMatchObject({ targetType: 'USER', result: 'SUCCESS', detail: 'rejected-user' })
   })
 
@@ -833,9 +833,10 @@ describe('CarbonLedger API (e2e)', () => {
       .get('/api/admin/audit-logs')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200)
-    expect(Array.isArray(logs.body)).toBe(true)
-    expect(logs.body.some((log: { action: string }) => log.action === 'REPORT_EXPORTED')).toBe(true)
-    const exportLog = logs.body.find((log: { action: string }) => log.action === 'REPORT_EXPORTED')
+    expect(Array.isArray(logs.body.items)).toBe(true)
+    expect(logs.body.total).toBeGreaterThanOrEqual(logs.body.items.length)
+    expect(logs.body.items.some((log: { action: string }) => log.action === 'REPORT_EXPORTED')).toBe(true)
+    const exportLog = logs.body.items.find((log: { action: string }) => log.action === 'REPORT_EXPORTED')
     expect(exportLog).toMatchObject({ userId: expect.any(Number), targetType: 'PROJECT', targetId: String(projectId), result: 'SUCCESS' })
     expect(Date.parse(exportLog.createdAt)).not.toBeNaN()
     expect(JSON.stringify(logs.body)).not.toMatch(/DujU83QQ5mX16WBwhoJt|Bearer|accessToken|password/i)
@@ -1031,7 +1032,7 @@ describe('CarbonLedger API (e2e)', () => {
       .get('/api/admin/audit-logs')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200)
-    const deletion = logs.body.find((log: { action: string; targetId: string }) => log.action === 'PROJECT_DELETED' && log.targetId === String(projectId))
+    const deletion = logs.body.items.find((log: { action: string; targetId: string }) => log.action === 'PROJECT_DELETED' && log.targetId === String(projectId))
     expect(deletion).toBeTruthy()
     expect(deletion).toMatchObject({
       userId: expect.any(Number),

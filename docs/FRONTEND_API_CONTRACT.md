@@ -6,7 +6,7 @@
 ## 账号与审计
 
 - `PATCH /api/auth/password`：`{ currentPassword, newPassword }`，新密码 8–100 位，当前密码错误返回 400；成功后写入审计 `PASSWORD_CHANGED`。
-- `GET /api/admin/audit-logs?limit=200`：管理员只读，返回最近的操作日志（含 `actor`）。管理端「操作日志」页签使用。
+- `GET /api/admin/audit-logs?limit=200`（支持 `page` / `pageSize`，返回 `{ items, total, page, pageSize, pageCount }`）：管理员只读，返回最近的操作日志（含 `actor`）。管理端「操作日志」页签使用。
 
 ## 项目权限（`PROJECT_ACCESS_MODE`，默认 `shared`）
 

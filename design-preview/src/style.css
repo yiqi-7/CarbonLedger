@@ -1755,3 +1755,27 @@ tbody tr:hover { background: #fafcfe; }
 /* 右栏较窄，表单单列排布，避免长选项被截断 */
 .info-side .info-form { grid-template-columns: 1fr; }
 .info-side .info-form .span-2 { grid-column: auto; }
+
+/* 表格分页条：左侧范围说明，右侧页码与每页条数 */
+.table-pager {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 20px; border-top: 1px solid var(--border);
+  background: #fbfdff; color: #5b6e86; font-size: 13px;
+}
+.pager-range { margin-right: auto; }
+.pager-size { display: inline-flex; align-items: center; gap: 6px; }
+.pager-size select {
+  height: 30px; padding: 0 8px; border: 1px solid #dae3ed; border-radius: 6px;
+  background: #fff; color: #2a415c; font-size: 13px;
+}
+.pager-pages { display: inline-flex; align-items: center; gap: 4px; }
+.pager-btn {
+  min-width: 30px; height: 30px; padding: 0 8px; display: inline-flex;
+  align-items: center; justify-content: center;
+  border: 1px solid #dae3ed; border-radius: 6px; background: #fff;
+  color: #45607d; font-size: 13px; cursor: pointer; transition: border-color .15s, color .15s, background .15s;
+}
+.pager-btn:hover:not(:disabled) { border-color: #9dc4e8; color: #1f735b; }
+.pager-btn.active { border-color: #7cc2ab; background: #eef8f3; color: #1f735b; font-weight: 600; }
+.pager-btn:disabled { opacity: .45; cursor: not-allowed; }
+.pager-gap { padding: 0 2px; color: #9fb3c8; }
