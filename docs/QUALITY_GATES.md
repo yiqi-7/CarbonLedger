@@ -3,24 +3,41 @@
 Run these commands from the repository root before sharing a build:
 
 ```bash
-npm run typecheck
-npm test
-npm run build
-npm run check:bundle
+npm run typecheck   # packages/shared + server
+npm test            # 服务端 29 个测试文件 / 178 个用例
+npm run build       # shared → server
+npm run smoke:ui    # 前端冒烟（需先启动后端与 design-preview）
 ```
 
-`npm run check` runs the same sequence. The web bundle gate measures every file in `web/dist` after a successful build. It enforces a 3,500,000-byte total budget and a 1,000,000-byte budget for each JavaScript or CSS asset. Fonts and other static files count toward the total budget because they are shipped to browsers, while the per-file check focuses on the asset types most likely to block startup or rendering.
+`npm run check` runs typecheck, tests and build in one go.
 
-The budgets can be tightened or temporarily adjusted for a planned change without editing the script:
+## 前端冒烟（`npm run smoke:ui`）
 
-```powershell
-$env:WEB_DIST_MAX_TOTAL_BYTES = '3500000'
-$env:WEB_DIST_MAX_ASSET_BYTES = '1000000'
-npm run check:bundle
-```
+`scripts/smoke-ui.mjs` 不引入任何依赖：它用本机 Chrome 的 CDP 打开 `http://127.0.0.1:4180`（可用 `UI_BASE_URL` 覆盖），
+用 `admin/admin`（可用 `UI_USERNAME` / `UI_PASSWORD` 覆盖）登录后逐页检查：
 
-The gate fails when `web/dist` is missing, the total output exceeds its budget, or a JavaScript/CSS asset exceeds its per-file budget. It prints the five largest output files to make a failure actionable.
+- 九个工作区页面没有未捕获的 JS 异常；
+- 桌面 1440×900 与手机 390×844 两种宽度下都没有横向溢出；
+- 已下线功能确实不存在：「提交核算」「版本管理」按钮、项目卡的「版本」指标、「版本与报告」入口；
+- 关键结构仍在：导出报告页的三个导出按钮、阶段页的「导出清单 / 导入清单」。
 
-Vitest coverage is intentionally not part of the default quality gate yet. The current repository does not install a Vitest coverage provider; adding one would add a new dependency solely for reporting. Existing Vitest test commands remain unchanged, and coverage can be added later when the project chooses and installs a provider compatible with the pinned Vitest version.
+任一断言失败脚本返回非零并打印具体页面与原因。
 
-`npm audit --omit=dev` remains a release gate. The root `package.json` uses exact overrides for the transitive Prisma/ExcelJS paths: `effect@3.22.5`, `deepmerge-ts@8.0.2`, and `uuid@11.1.1`. These versions remove the current advisories while crossing the ranges declared by Prisma 6.19.3 and ExcelJS 4.4.0, so every dependency update must run `npm ci --include=dev`, `npm run prisma:generate`, the ExcelJS workbook export smoke, `npm test`, and `npm run build`. `npm ls` may report these intentional range-invalid overrides; the audit result and runtime checks are the release evidence.
+浏览器路径默认按常见安装位置探测，也可用 `UI_CHROME_PATH` 指定；等待超时由 `UI_TIMEOUT_MS` 控制（默认 30 秒）。
+
+> 本机若开启了系统代理（例如 Clash 占用 `127.0.0.1:7890`），Chrome 可能无法访问 localhost。
+> 脚本启动浏览器时已带 `--no-proxy-server`；手工用浏览器验收时，请把 localhost 加入代理绕过列表。
+
+## 其他门禁
+
+- `git diff --check`：提交前检查空白错误。
+- UI detector（`impeccable detect --changed`）：仅剩既有的装饰性网格背景提示，属已知可接受项。
+- `npm audit --omit=dev`：根 `package.json` 用精确 override 固定 `effect@3.22.5`、`deepmerge-ts@8.0.2`、`uuid@11.1.1`，
+  跨越了 Prisma 6.19.3 / ExcelJS 4.4.0 的声明区间但消除了告警；`npm ls` 会因此报告区间外版本，属预期。
+
+## 已移除的门禁
+
+旧版 `web/` 下线后，`check:bundle`（`web/dist` 体积预算）与其脚本 `scripts/check-web-bundle.mjs` 一并删除。
+若将来重新引入前端体积预算，应针对 `design-preview/dist` 重新实现，而不是恢复旧脚本。
+
+Vitest coverage 仍不在默认门禁内：仓库未安装覆盖提供方，避免为报告单独新增依赖。

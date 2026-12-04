@@ -1,3 +1,6 @@
+> **已归档（历史文档）**：本文描述的 `web/src/customer` 客户版界面已随 `web/` 工作区下线而移除。
+> 当前唯一前端是 `design-preview`，接口清单见 `docs/FRONTEND_API_CONTRACT.md`。以下内容仅保留作迁移历史参考。
+
 # 客户原版界面与修改范围
 
 客户界面直接取自 `Project_T/ProjectCarbonCal/src`，副本位于 `web/src/customer`。原项目未改动。八个业务页面、录入组件及计算数据沿用客户源码；后续依据用户确认重排展示结构，不使用原平台的录入页面重建。

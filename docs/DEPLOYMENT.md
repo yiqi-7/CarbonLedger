@@ -25,7 +25,7 @@ npm install
 npm run build:shared
 npm test
 npm run build -w server
-npm run build -w web
+npm run build -w design-preview
 ```
 
 2. 服务器创建应用目录并上传代码：
@@ -184,7 +184,7 @@ server {
     listen [::]:443 ssl http2;
     server_name arcnum.cn www.arcnum.cn;
 
-    root /opt/carbon-ledger/web/dist;
+    root /opt/carbon-ledger/design-preview/dist;
     index index.html;
     server_tokens off;
 

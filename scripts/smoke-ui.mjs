@@ -156,12 +156,14 @@ async function main() {
     if (catalog.hasVersionPage) fail('项目目录仍出现「版本与报告」入口')
 
     // ---------- 工作区九个页面 ----------
+    // 取第一张有「进入工作区」的项目卡，避免把演示数据写死在脚本里
     const opened = await evaluate(`(() => {
-      const card = [...document.querySelectorAll('article')].find(item => item.textContent.includes('临港科创社区'))
-      const button = card && [...card.querySelectorAll('button')].find(item => item.textContent.includes('进入工作区'))
-      if (!button) return false
-      button.click()
-      return true
+      const cards = [...document.querySelectorAll('article')]
+      for (const card of cards) {
+        const button = [...card.querySelectorAll('button')].find(item => item.textContent.includes('进入工作区'))
+        if (button) { button.click(); return true }
+      }
+      return false
     })()`)
     if (!opened) fail('无法进入项目工作区')
     await waitFor(`document.body.innerText.includes('项目导航')`, '工作区侧栏')

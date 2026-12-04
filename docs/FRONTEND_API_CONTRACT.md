@@ -1,27 +1,24 @@
 # 前后端对接清单（design-preview ↔ CarbonLedger API）
 
-本文记录 `design-preview` 原型界面与后端实际接口的对应关系，以及本地验收方式。
-所有条目均已在本地全栈（前端 `vite preview` + 后端 NestJS + 独立 SQLite）实测通过。
+本文记录 `design-preview` 界面与后端实际接口的对应关系，以及本地验收方式。
+当前仓库只有一个前端 `design-preview`，旧版 `web/` 工作区已于本次重构下线。
 
 ## 本地验收方式
 
 ```bash
-# 1. 独立数据库
-cd Project_T/CarbonLedger-style
-DATABASE_URL='file:.../server/prisma/local-integration.db' npx prisma db push --schema server/prisma/schema.prisma --skip-generate
-
-# 2. 后端（端口 3100，首次启动自动创建 ADMIN_USERNAME/ADMIN_PASSWORD 管理员）
+# 1. 后端（端口 3100，演示库自带 6 个项目）
 cd server
-DATABASE_URL='file:.../server/prisma/local-integration.db' \
-JWT_SECRET='local-integration-carbonledger-2026-7e1af98c9e' \
-ADMIN_USERNAME=admin ADMIN_PASSWORD=admin HOST=127.0.0.1 PORT=3100 node dist/main.js
+DATABASE_URL='file:<repo>/server/prisma/demo.db' \
+JWT_SECRET='<至少 32 字符>' HOST=127.0.0.1 PORT=3100 node dist/main.js
 
-# 3. 前端（端口 4180，/api 代理到 3100）
+# 2. 前端（端口 4180，/api 默认代理到 127.0.0.1:3100）
 cd design-preview
-CARBON_API_TARGET=http://127.0.0.1:3100 npx vite preview --port 4180 --strictPort --bypass-lock
+npm run build
+npx vite preview --port 4180 --host 127.0.0.1
 
-# 4. 契约验收（全部通过输出 LOCAL INTEGRATION PASSED）
-node ../../../../local-contract-check.mjs
+# 3. 契约与界面验收
+npm run check                         # typecheck + 178 个后端用例 + 构建
+npm run smoke:ui                      # 登录后走完九页：无异常、无横向溢出、已下线入口不存在
 ```
 
 `JWT_SECRET` 在非 test/development 环境必须 ≥32 字符，否则启动即失败。
@@ -32,7 +29,7 @@ node ../../../../local-contract-check.mjs
 
 | 前端动作 | 接口 | 说明 |
 | --- | --- | --- |
-| 登录 | `POST /api/auth/login` | 返回 `accessToken` + `user`；仅 `APPROVED` 可登录 |
+| 登录 | `POST /api/auth/login` | 返回 `accessToken` + `user`；仅 `APPROVED` 可登录，连续失败会临时锁定 |
 | 恢复会话 | `GET /api/auth/me` | 携带 Bearer 令牌刷新用户信息 |
 | 注册申请 | `POST /api/auth/register` | 含 `displayName`/`organization`/`applicationReason`，返回 `PENDING` |
 | 管理员待审批 | `GET /api/admin/users/pending` | 展示姓名、单位、申请理由、提交时间 |
@@ -44,12 +41,12 @@ node ../../../../local-contract-check.mjs
 
 | 前端动作 | 接口 | 说明 |
 | --- | --- | --- |
-| 项目目录 | `GET /api/projects` | 含 `accessRole`(OWNER/EDITOR/VIEWER)、`recordCount`、`workflowStatus`、`latestVersion` |
+| 项目目录 | `GET /api/projects` | 含 `accessRole`(OWNER/EDITOR/VIEWER)、`recordCount`、`workflowStatus` |
 | 工作台统计 | `GET /api/projects/dashboard` | 项目数、建筑面积、记录数、状态分布、最近项目 |
 | 新建项目 | `POST /api/projects` | 可带 `outputValueWanYuan`、`workflowStatus` |
 | 打开项目 | `GET /api/projects/:id` | 项目信息页表单回填来源 |
 | 保存基本信息 | `PATCH /api/projects/:id` | 同上字段 |
-| 项目状态 | `PATCH /api/projects/:id/workflow-status` | 仅状态标签，不驱动记录复核 |
+| 项目状态 | `PATCH /api/projects/:id/workflow-status` | 项目信息页下拉直接调用，卡片与标题徽标同步 |
 | 删除项目 | `DELETE /api/projects/:id` | 仅真实 owner |
 | 项目图片 | `POST/DELETE /api/projects/:id/model-image` | multipart，≤10MB，存 data URL |
 | 成员管理 | `GET/POST /api/projects/:id/members`、`PATCH/DELETE .../members/:userId` | 仅 owner；仅 APPROVED 账号；角色 EDITOR/VIEWER |
@@ -61,25 +58,34 @@ node ../../../../local-contract-check.mjs
 | 建材 | `GET /projects/:id/build-materials` | `POST` 同名 | `DELETE /:recordId` | `POST /imports/build-materials`、`GET /exports/build-materials` |
 | 运输 | `GET /projects/:id/transport-records` | 同上 | 同上 | 同上（transport-records） |
 | 施工 | `GET /projects/:id/construction-records` | 同上 | 同上 | 同上（construction-records） |
-| 回收 | `GET /projects/:id/recycling-records` | 同上 | 同上 | 无导入导出（正文提示不提供按钮） |
+| 回收 | `GET /projects/:id/recycling-records` | 同上 | 同上 | 同上（recycling-records） |
 
-记录 DTO 支持 `dataSource`（≤500）与 `reviewStatus`（`DRAFT`/`PENDING_REVIEW`/`VERIFIED`），省略时用数据库默认值。
+记录 DTO 只接受 `dataSource`（≤500）；`reviewStatus` 字段已随「提交核算」下线一并移除。
 
-### 核算、台账与报告
+导入去重规则（重复导入不会产生重复行）：
+
+| 阶段 | 去重键 |
+| --- | --- |
+| 建材 | 材料名称 + 类别 |
+| 运输 | 车辆名称 + 运输货物 |
+| 施工 | 机械名称 |
+| 回收 | 回收材料 + 材料类别 |
+
+### 核算与报告
 
 | 前端动作 | 接口 | 说明 |
 | --- | --- | --- |
 | 工作区整包数据 | `GET /api/projects/:id/analysis/workspace` | `projectInfo`、`factors`、四阶段记录、`summary`（build/transport/construction/recycling/emission/cost） |
-| 台账 | `GET /api/projects/:id/ledger` | 统一 tCO₂e；`statistics.statusCounts` 统计复核状态 |
-| 单条复核 | `PATCH /api/projects/:id/ledger/:stage/:recordId/status` | 跨项目 id 返回 404 |
-| 提交复核 | `POST /api/projects/:id/ledger/submit` | 四表单事务，`DRAFT`→`PENDING_REVIEW`，幂等 |
-| 保存版本 | `POST /api/projects/:id/versions` | 可选 `name`(≤120)、`changeNote`(≤2000)，保存后名称与说明写入不可变快照 |
-| 版本列表 | `GET /api/projects/:id/versions` | `versionNumber`/`name`/`changeNote`/`netEmission`/`totalCost`/`createdAt`/`createdBy` |
-| 版本详情 | `GET /api/projects/:id/versions/:versionId` | 快照字段平铺（`project`/`summary`/四阶段记录） |
-| 重命名 / 删除 | `PATCH`/`DELETE /api/projects/:id/versions/:versionId` | |
-| 当前报告 | `GET /projects/:id/reports/current/{word,excel,pdf}` | 返回文件字节 |
-| 版本报告 | `GET /projects/:id/reports/:versionId/{excel,pdf}` | 无版本 Word |
+| 报告封面元数据 | `GET`/`PATCH /api/projects/:id/reports/metadata` | 报告编号、编制/委托单位、基准期、签发日期、编制/审核/批准人 |
+| 当前报告 | `GET /projects/:id/reports/current/{word,excel,pdf}` | 返回文件字节；每次导出自动留存快照 |
+| 导出留痕 | `GET /projects/:id/reports/snapshots` | 返回最近 50 次导出的 `reportNumber`、`dataFingerprint`、`createdAt` |
 | 标准目录 | `GET /api/standards/transport-factors`、`/construction-machinery` | 公开接口，新增记录表单下拉使用 |
+
+报告可复现口径：
+
+- 每次导出把当时的完整快照写入 `ReportSnapshot` 表，界面上不提供版本管理。
+- 快照指纹为业务数据的 SHA-256 前 12 位（不含导出时间与操作人）：同一批数据重复导出指纹相同，数据改动后指纹改变。
+- Word / PDF 封面与 Excel 封面页都会写出「导出时间」与「数据指纹」，可据此核对两份同编号报告是否来自同一批数据。
 
 ### 通知
 
@@ -95,14 +101,20 @@ node ../../../../local-contract-check.mjs
 ## 单位与口径（前端展示必须遵守）
 
 - 建材、运输排放 = `活动数据 × 因子 / 1000`，因子单位为 `kgCO₂e/单位`。
-- 施工记录 `emissionAmount` 以 **kgCO₂e** 存库，展示需 `/1000` 转为 tCO₂e；台账接口已换算。
+- 施工记录 `emissionAmount` 以 **kgCO₂e** 存库，展示需 `/1000` 转为 tCO₂e；这是唯一以 kg 存储的阶段。
 - 成本字段统一为 **万元**，前端不得再次除以 10000。
 - `unitAreaNetEmission` 为 **kgCO₂e/㎡**；`unitAreaNetCostYuanPerM2` 为 **元/㎡**。
 - `emissionPerOutputValue` 为 **tCO₂e/万元**，产值为空或非正时为 `null`。
 
-## 本地实测结论
+## 已下线的接口（避免再被引用）
 
-`local-contract-check.mjs` 覆盖 60 余项断言：登录/会话、项目 CRUD 与状态、四阶段记录写入与单位换算、
-工作区汇总、台账复核流、版本元数据与快照、8 个报告/导出下载、注册审批与通知、EDITOR/VIEWER 权限矩阵、
-审计日志操作人、标准目录，全部通过。浏览器端另有 `verify-local-browser.mjs` 实测页面交互
-（登录 → 目录 → 工作区各页 → 版本详情 → 新增/删除记录 → 项目信息回填），无 4xx 与 JS 异常。
+| 接口 | 状态 |
+| --- | --- |
+| `GET /api/projects/:id/versions` 及 `POST`/`PATCH`/`DELETE` 同名 | 已删除（版本管理整体下线） |
+| `GET /api/projects/:id/reports/:versionId/{excel,pdf}` | 已删除 |
+| `GET /api/projects/:id/ledger`、`PATCH .../ledger/:stage/:recordId/status`、`POST .../ledger/submit` | 已删除（提交核算下线） |
+
+## 验收结论
+
+- `npm run check`：`shared` 与 `server` 类型检查、29 个测试文件 / 178 个用例、构建全部通过。
+- `npm run smoke:ui`：登录后逐页检查九个页面，桌面与 390px 宽度下无横向溢出、无未捕获异常，且「提交核算」「版本管理」等已下线入口确认不存在。

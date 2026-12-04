@@ -1,0 +1,105 @@
+name: Quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: typecheck / test / build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --schema server/prisma/schema.prisma
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  ui-smoke:
+    name: frontend smoke (design-preview + API)
+    runs-on: ubuntu-latest
+    needs: check
+    env:
+      DATABASE_URL: file:${{ github.workspace }}/server/prisma/ci.db
+      JWT_SECRET: ci-smoke-secret-at-least-32-characters-long
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin
+      HOST: 127.0.0.1
+      PORT: '3100'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --schema server/prisma/schema.prisma
+
+      - name: Prepare empty database
+        run: npx prisma db push --schema server/prisma/schema.prisma --skip-generate
+
+      - name: Build backend and frontend
+        run: |
+          npm run build
+          npm run build -w design-preview
+
+      - name: Start API
+        run: |
+          node server/dist/main.js > api.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3100/api/health > /dev/null; then
+              echo "API ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API did not start"; cat api.log; exit 1
+
+      - name: Seed one project
+        run: |
+          TOKEN=$(curl -fsS -X POST http://127.0.0.1:3100/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"admin","password":"admin"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["accessToken"])')
+          curl -fsS -X POST http://127.0.0.1:3100/api/projects \
+            -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' \
+            -d '{"projectName":"冒烟项目","buildingArea":1000,"province":"上海市","cityDistrict":"浦东新区"}' > /dev/null
+          echo "project seeded"
+
+      - name: Start design-preview
+        working-directory: design-preview
+        run: |
+          npx vite preview --port 4180 --host 127.0.0.1 > ../preview.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4180/ > /dev/null; then
+              echo "preview ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "preview did not start"; cat ../preview.log; exit 1
+
+      - name: Frontend smoke
+        run: npm run smoke:ui
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-logs
+          path: |
+            api.log
+            preview.log
+          if-no-files-found: ignore
+          retention-days: 7

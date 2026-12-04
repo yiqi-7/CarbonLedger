@@ -3,26 +3,28 @@
 ## 1. 总体架构
 
 ```
-┌─────────────┐        HTTP/JSON        ┌──────────────────┐        Prisma        ┌───────────┐
-│  web (Vue3)  │  ───────────────────▶  │  server (NestJS) │  ──────────────────▶ │  Database │
-│  Vite + TS   │   JWT Bearer 认证      │  REST API        │   dev: SQLite        │           │
-└─────────────┘                         │  权威计算/版本/导出 │   prod: PostgreSQL   └───────────┘
-        ▲                               └────────┬─────────┘
-        │                                        │ exceljs / pdfkit
-        └──── 静态托管 dist（部署时由 server 托管或 Nginx）   ▼
-                                             XLSX / PDF 文件（内存生成后流式返回）
+┌──────────────────┐     HTTP/JSON      ┌──────────────────┐   Prisma   ┌──────────┐
+│ design-preview   │ ─────────────────▶ │  server (NestJS) │ ─────────▶ │ Database │
+│ Vue 3 + Vite     │  JWT Bearer 认证    │  REST API        │  SQLite    │          │
+└──────────────────┘                    │  权威计算 / 导出    │  (可换 PG)  └──────────┘
+                                        └────────┬─────────┘
+                                                 │ exceljs / pdfkit / 手写 OOXML
+                                                 ▼
+                                    Word / PDF / Excel 文件（内存生成后流式返回）
 ```
 
-- **所有业务数据、权威核算计算、版本快照与报告生成都在服务器执行**；浏览器仅做展示与交互。
+- **所有业务数据、权威核算计算与报告生成都在服务器执行**；浏览器仅做展示与交互。
 - 前后端共享核算引擎 `@carbonledger/shared`，公式与旧项目完全一致；服务端结果是权威值，前端仅用于即时反馈。
+- 仓库只有一个前端 `design-preview`；旧的 `web/`（Vue Router + Pinia + Element Plus + customer iframe）已于本次重构下线。
 
 ## 2. 目录职责
 
 | 位置 | 职责 |
 |---|---|
-| `packages/shared` | 领域类型、常量（能源类型/因子）、核算引擎（派生字段、汇总、生命周期/成本分析、回收联动同步）、导入导出列定义 |
-| `server` | NestJS 模块：auth（注册申请/审批/登录 JWT）、users、projects、factors、records（建材/运输/施工/回收）、analysis、versions（不可变快照）、reports（PDF+Excel）、import-export、audit、admin |
-| `web` | Vue Router + Pinia + Element Plus；登录/注册/待审批、项目列表、项目工作区（信息/因子/四类数据/分析/版本）、管理员控制台 |
+| `packages/shared` | 领域类型、常量（能源类型/因子、默认运距）、核算引擎（派生字段、汇总、生命周期/成本分析、回收联动同步）、导入导出列定义 |
+| `server` | NestJS 模块：auth（注册申请/审批/登录 JWT）、users、projects、factors、records（建材/运输/施工/回收）、analysis、reports（Word/PDF/Excel + 导出留痕）、import-export、audit、admin |
+| `design-preview` | Vue 3 + Vite 单页应用：登录/注册/待审批、项目目录、项目工作区（概览/信息/四个阶段/排放分析/成本分析/导出报告）、管理端（待审批、用户管理、因子填报） |
+| `scripts` | `smoke-production.mjs`（HTTP + CDP 生产冒烟）、`smoke-ui.mjs`（前端九页冒烟） |
 
 ## 3. 数据模型（Prisma）
 
@@ -33,7 +35,7 @@
 | `BuildFactorConfig` / `TransportFactorConfig` | 项目级因子配置（对应旧“建筑碳排配置/运输碳排配置”，转为项目级） |
 | `BuildMaterial` / `TransportRecord` / `ConstructionRecord` / `RecyclingRecord` | 四类业务记录；派生字段（排放量/总价等）由服务端按共享引擎计算后存储 |
 | `RecyclingRecord.sourceBuildMaterialId` | 与建材记录外键式关联（自动联动）；`isCustomMaterial` 区分自定义记录 |
-| `CalcVersion` | 版本号（项目内自增）+ 快照 JSON（Text）；不可变 |
+| `ReportSnapshot` | 导出报告时自动写入的快照（JSON 字符串）+ `reportNumber` + `dataFingerprint`；界面不提供版本管理 |
 | `AuditLog` | 操作者、动作、目标、时间、结果 |
 
 > 开发/测试期使用 SQLite（`server/prisma/schema.prisma` provider=sqlite）；部署上云时把 provider 切换为 postgresql 并执行 `prisma db push`（见 docs/DEPLOYMENT.md）。快照等 JSON 内容以字符串列存储，两种数据库通用。
@@ -76,11 +78,13 @@
 - 首位管理员由环境变量 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 在启动时初始化。
 - 密码 bcrypt 哈希存储；登录失败提示统一，不暴露账号是否存在。
 
-## 6. 核算版本
+## 6. 报告生成与导出留痕
 
-- 用户显式点击“保存核算版本”→ 服务端将项目信息、因子配置、四类记录（含派生值）与汇总序列化为快照存储，`versionNumber` 项目内自增。
-- 核算 payload 不可变；版本名称存储为独立可变 metadata，后续编辑只影响当前数据与之后的新版本。历史 snapshot 中的名称仅作为兼容回退。
-- 报告（PDF + Excel）从指定版本快照生成，不读取当前编辑态。
+- 报告有 Word / PDF / Excel 三种格式，均由同一份报告数据（`reports/report-data.ts`）驱动：封面 → 声明与签署 → 项目概况 → 2.1–2.4 分项 → 数据汇总与两张分析图。
+- 导出始终使用**当前数据**，界面上不提供版本管理。
+- 每次导出都会把当时的完整快照写入 `ReportSnapshot`，并计算数据指纹（业务数据 SHA-256 前 12 位，不含导出时间与操作人）。
+- 报告封面写出「导出时间」与「数据指纹」：同一批数据重复导出指纹相同，数据改动后指纹变化，可据此核对两份同编号报告是否同源。
+- 导出留痕通过 `GET /api/projects/:id/reports/snapshots` 查询，不提供界面。
 
 ## 7. 导入 / 导出（与旧版格式一致）
 
@@ -123,7 +127,7 @@ Snapshot      versions
 Document      import-export / reports
 ```
 
-选择模块化单体的原因：当前业务数据关系紧密，四类记录、分析、版本快照和报告之间存在强关联；保持单进程和单数据库可以避免分布式事务、跨服务认证和部署复杂度。模块边界稳定后，才评估是否需要独立部署某一能力。
+选择模块化单体的原因：当前业务数据关系紧密，四类记录、分析、导出快照和报告之间存在强关联；保持单进程和单数据库可以避免分布式事务、跨服务认证和部署复杂度。模块边界稳定后，才评估是否需要独立部署某一能力。
 
 ### 9.2 依赖方向
 
@@ -203,45 +207,13 @@ CurrentUser.userId + projectId
 
 内部调用允许在上游已完成授权后省略重复查询，但必须明确标注为内部协调入口，并保证所有查询、更新、删除继续带 `projectId` 作用域。
 
-### 9.5 web customer 演进约束
+### 9.5 前端（design-preview）约束
 
-customer 工作区采用轻量 Feature-Sliced 结构，按以下方向渐进迁移：
-
-```text
-apiProjectFacade
-        ▼
-useProjectPersistence
-        ▼
-useCustomerRuntime / useWorkspaceNavigation
-        ▼
-project-info / factor-config / import-export
-        ▼
-build-materials / transport-records / construction-records / recycling-records
-        ▼
-analysis / versions
-```
-
-迁移期间保留旧 data model 的兼容接口（`append`、`toArray`、`removeById`、`updateById`、`replaceAll`、`findByVehicleName`、`ProjectInfo` 和 `window.ProjectInfo`）。`App.vue` 逐步退化为页面编排层，不再新增 API 路径、保存队列、生命周期保护或四类记录的领域逻辑。
-
-customer 的 API 只通过项目 facade 访问；iframe 通信只通过 `bridge.ts` 的类型和消息守卫登记。新增消息不得散落协议字符串，host 侧必须继续校验 origin、iframe source 和消息结构。
-
-当前阶段已完成：
-
-- customer persistence/runtime 生命周期保护、分析排放与成本 view model、记录筛选、导入导出交互、项目版本/报告 API facade、记录保存/删除队列协调、四类记录字段校验 handler，以及建材因子配置/临时行协调已拆成独立边界；`App.vue` 继续组合旧 data model 与模板 handler。
-- `RecordsService` facade 已将建材、运输、施工、回收 CRUD 分别委托给内部服务；导入写入也通过授权后的 facade 内部入口，回收增量联动仍由 `RecyclingSyncService` 负责。
-- `AnalysisService` 已拆为授权数据 loader 与 shared 公式 calculator；`ReportsService` 已拆为 Excel/PDF renderer；`VersionsService` 已拆为 snapshot factory 与 project-scoped repository。
-- shared/web/server controller 依赖方向已有 AST 架构测试；records 内部 deep import 使用精确 baseline，已有违规不得增加。
-
-持续演进项：
-
-- `ProjectToolsView.vue` 已通过项目 API facade 访问项目、因子、版本和报告；Versions 已将名称更新迁移到独立 metadata，并保留历史 snapshot 名称回退。
-- customer 当前报告导出已归入 `useCustomerReports`，版本列表/查看/重命名/删除/保存与版本报告继续由 `ProjectToolsView` 负责；`App.vue` 不再承载报告导出实现。
-- 版本编号已增加限定 composite unique 冲突的有界重试，并在重试时重建带最终编号的 snapshot。
-- customer 下 11 个 data model 已迁移为 TypeScript，保留旧构造函数、链表、公式、全局对象和导入导出行为；customer utils 与 App 引用已同步更新。
-- UI 控件测试已补齐路由页核心动作：Login/Register/Projects/Admin 共 13 项，ProjectTools 因子与版本操作 8 项，Sidebar/TopHeader 控件契约 2 项；现有 customer interaction、Workspace iframe/session recovery 和 composable tests 继续覆盖工作区内记录、导入导出、分析与离开保护。
-- 当前测试环境没有 Vue Test Utils、Testing Library 或 jsdom，因此新增页面测试执行真实 `<script setup>` handlers，并对 Sidebar/TopHeader 做模板事件/ARIA 契约检查；未宣称浏览器 DOM、CSS、Element Plus 渲染层已覆盖。
-- TopHeader 搜索与组织切换、EmissionForm 取消、RecentRecords 操作、EmissionTrend 周期按钮目前是无业务 handler 的展示控件，已作为待产品确认项保留；通知和 Sidebar 导航/退出/折叠已有事件契约测试。
-- 后续可继续将 customer composables 与 utils 的 JavaScript 类型化，并按运行环境恢复情况执行生产部署验证。
+- 仓库只保留一个前端 `design-preview`：Vue 3 + Vite 单页应用，不含路由库，页面切换靠 `activePage` 状态。
+- 页面与后端接口的对应关系见 `docs/FRONTEND_API_CONTRACT.md`；新增接口必须先更新该清单。
+- 记录录入使用阶段页行内编辑，不引入弹窗表单；导入导出按钮固定在阶段页右上角。
+- 已下线的交互（提交核算、版本管理、版本与报告页）不得重新引入；如需审计能力，扩展 `ReportSnapshot` 而不是恢复版本概念。
+- 数值口径统一由服务端 `summary` 提供，前端只做格式化（`useWorkspace.js` 的 `number()`）。
 
 ### 9.6 API、数据和持久化契约
 
@@ -252,7 +224,7 @@ customer 的 API 只通过项目 facade 访问；iframe 通信只通过 `bridge.
 - 项目权限仍先于子资源查询，其他用户和管理员越权仍返回原有 403；
 - 不存在项目仍返回 404，跨项目记录 ID 仍按原规则返回记录不存在；
 - shared 计算结果、运输总价旧公式和回收增量同步语义不变；
-- `CalcVersion` 的核算 payload 保持不可变；版本名称作为独立 metadata 允许更新，报告仍从当前数据或指定快照生成。
+- 导出留痕 `ReportSnapshot` 只追加不修改；报告始终基于当前数据生成，并写入导出时间与数据指纹。
 
 不得在内部服务拆分时直接引入会裁剪 Prisma 字段的白名单 response mapper。若未来需要版本化响应，使用新的 API contract 或 `/api/v2`，不破坏当前接口。
 
@@ -265,7 +237,7 @@ customer 的 API 只通过项目 facade 访问；iframe 通信只通过 `bridge.
 3. **回收协调**：将数据库回收增量同步抽为 `RecyclingSyncService`，保留 `RecordsService` facade 和导入兼容入口。
 4. **记录服务**：按建材、运输、施工、回收逐步拆分内部 service，先拆实现、后考虑 controller 物理拆分。
 5. **customer 基础设施**：抽离 persistence、runtime 和 navigation composable。
-6. **customer feature**：按项目基础信息、因子配置、导入导出、四类记录、分析和版本逐步迁移。
+6. **前端能力**：按项目基础信息、因子配置、导入导出、四类记录、分析与报告逐步收敛到 `design-preview`。
 7. **文档能力**：统一导入 parser、导出 renderer、报告数据组装与 Excel/PDF renderer。
 8. **类型迁移**：最后将 customer 的 JavaScript data model、工具和 feature state 逐步迁移为 TypeScript。
 
@@ -280,6 +252,7 @@ npm run typecheck
 git diff --check
 npm test
 npm run build
+npm run smoke:ui     # 需先启动 server 与 design-preview
 ```
 
 同时执行 UI detector，并确认架构依赖没有新增反向引用。涉及 server 业务边界时，还必须通过 server E2E 和模块装配验证；涉及 customer 时，必须通过 persistence、runtime、bridge、iframe session recovery 和 API facade 测试。
