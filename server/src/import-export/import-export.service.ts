@@ -22,7 +22,11 @@ import {
   buildTransportWorkbook,
 } from './list-exporters'
 export interface ImportResult {
+  /** 新建记录条数 */
   imported: number
+  /** 命中同键已有记录、按导入值覆盖更新的条数（原“重复即跳过”） */
+  updated: number
+  /** 真正无法导入的行（必填缺失 / 解析失败）；不再表示“重复” */
   skippedRows: number
   sheetName: string
 }
@@ -37,7 +41,7 @@ export class ImportExportService {
 
   // ==================== 导入 ====================
 
-  /** 建材清单导入（旧版规则；导入后自动同步回收记录） */
+  /** 建材清单导入（导入后自动同步回收记录；同键重复行改为覆盖更新） */
   async importBuildMaterials(
     projectId: number,
     userId: number,
@@ -48,11 +52,11 @@ export class ImportExportService {
     const workbook = await loadWorkbook(file)
     const { materials, sheetName } = parseBuildMaterialWorkbook(workbook)
     const input: ImportedBuildMaterialsInput = { materials }
-    const result = await this.records.importBuildMaterials(projectId, input)
+    const result = await this.records.importBuildMaterials(projectId, userId, input)
     return { ...result, sheetName }
   }
 
-  /** 运输清单导入（旧版规则：重复车辆+货物视为已存在，不重复导入） */
+  /** 运输清单导入（同键「车辆+货物」重复行改为覆盖更新） */
   async importTransportRecords(
     projectId: number,
     userId: number,
@@ -62,11 +66,11 @@ export class ImportExportService {
     await this.access.assertOwner(projectId, userId)
     const workbook = await loadWorkbook(file)
     const input: ImportedTransportRecordsInput = parseTransportWorkbook(workbook)
-    const result = await this.records.importTransportRecords(projectId, input)
+    const result = await this.records.importTransportRecords(projectId, userId, input)
     return { ...result, sheetName: '运输碳排放量' }
   }
 
-  /** 施工清单导入（旧版规则） */
+  /** 施工清单导入（同键「机械名称」重复行改为覆盖更新） */
   async importConstructionRecords(
     projectId: number,
     userId: number,
@@ -76,11 +80,11 @@ export class ImportExportService {
     await this.access.assertOwner(projectId, userId)
     const workbook = await loadWorkbook(file)
     const input: ImportedConstructionRecordsInput = parseConstructionWorkbook(workbook)
-    const result = await this.records.importConstructionRecords(projectId, input)
+    const result = await this.records.importConstructionRecords(projectId, userId, input)
     return { ...result, sheetName: '施工碳排放量' }
   }
 
-  /** 回收清单导入（显式回收记录；建材联动记录不在此范围） */
+  /** 回收清单导入（显式回收记录；同键「材料+类别」重复行改为覆盖更新） */
   async importRecyclingRecords(
     projectId: number,
     userId: number,

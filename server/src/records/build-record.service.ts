@@ -2,8 +2,10 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
+import { AuditService } from '../audit/audit.service'
 import { RecordAccessService } from './record-access.service'
 import { requireScoped } from './record-scope'
 import { RecyclingSyncService } from './recycling-sync.service'
@@ -18,9 +20,18 @@ import type {
   UpdateBuildMaterialDto,
 } from './records.dto'
 import type {
+  ImportedBuildMaterialInput,
   ImportedBuildMaterialsInput,
   ImportedRecordsWriteResult,
 } from './import-inputs'
+
+/** 建材去重键（定义保持不变）：materialName + type */
+function buildMaterialKey(materialName: string, type: string): string {
+  return `${materialName}__${type}`
+}
+
+/** 导入行按现有 create 逻辑补齐类型与单位后的结果 */
+type ResolvedBuildMaterial = ImportedBuildMaterialInput
 
 /**
  * 建材记录的数据库与领域操作。
@@ -32,6 +43,7 @@ export class BuildRecordService {
     private readonly prisma: PrismaService,
     private readonly access: RecordAccessService,
     private readonly recyclingSync: RecyclingSyncService,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   async listBuildMaterials(projectId: number, userId: number): Promise<BuildMaterialRecord[]> {
@@ -45,21 +57,28 @@ export class BuildRecordService {
   /**
    * Authorized internal import entry point. The caller has already checked ownership;
    * keep this method free of a second access query while retaining project scoping.
+   *
+   * 重复键不再静默跳过：命中同键已有记录时按导入值覆盖更新并计入 updated，
+   * 只有真正新建的行计入 imported。更新只写导入表里存在的业务字段，
+   * 用户手工维护的 isCustomMaterial / dataSource 保持原值。
    */
   async importBuildMaterials(
     projectId: number,
+    userId: number,
     input: ImportedBuildMaterialsInput,
   ): Promise<ImportedRecordsWriteResult> {
     const existing = await this.prisma.buildMaterial.findMany({ where: { projectId } })
-    const existingKeys = new Set(
-      existing.map(material => `${material.materialName}__${material.type}`),
+    const existingIdByKey = new Map(
+      existing.map(material => [buildMaterialKey(material.materialName, material.type), material.id]),
     )
     const factorConfigs = await this.prisma.buildFactorConfig.findMany({
       where: { projectId },
       orderBy: { id: 'asc' },
     })
     const normalizeCategory = (category: string) => category === '钢材' ? '金属' : category
-    const resolved = input.materials.map(material => {
+    // 同一文件内出现重复键时，后出现的行覆盖前面的行，避免一次导入写出重复记录
+    const resolvedByKey = new Map<string, ResolvedBuildMaterial>()
+    for (const material of input.materials) {
       const exactConfig = factorConfigs.find(config =>
         config.name.trim().toLocaleLowerCase() === material.materialName.trim().toLocaleLowerCase(),
       )
@@ -76,11 +95,16 @@ export class BuildRecordService {
       if (!unit) {
         throw new BadRequestException(`无法根据建材碳排配置唯一确定材料“${material.materialName}”（${type}）的单位，请在表格中补充“单位”列`)
       }
-      return { ...material, type, unit }
-    })
-    const toInsert = resolved.filter(
-      material => !existingKeys.has(`${material.materialName}__${material.type}`),
-    )
+      resolvedByKey.set(buildMaterialKey(material.materialName, type), { ...material, type, unit })
+    }
+    const toInsert: ResolvedBuildMaterial[] = []
+    const toUpdate: Array<{ id: number; material: ResolvedBuildMaterial }> = []
+    for (const [key, material] of resolvedByKey) {
+      const existingId = existingIdByKey.get(key)
+      if (existingId == null) toInsert.push(material)
+      else toUpdate.push({ id: existingId, material })
+    }
+
     if (toInsert.length > 0) {
       const created = await this.prisma.$transaction(toInsert.map(material => this.prisma.buildMaterial.create({
         data: {
@@ -102,7 +126,37 @@ export class BuildRecordService {
       })))
       await this.recyclingSync.syncRecycling(projectId, created.map(material => material.id))
     }
-    return { imported: toInsert.length, skippedRows: input.materials.length - toInsert.length }
+
+    if (toUpdate.length > 0) {
+      for (const { id, material } of toUpdate) {
+        // 只写导入表里存在的业务字段；materialName/type 是键、isCustomMaterial/dataSource 属人工维护
+        await this.prisma.buildMaterial.update({
+          where: { id },
+          data: {
+            quantity: material.quantity,
+            unit: material.unit,
+            emissionFactor: material.emissionFactor,
+            marketPrice: material.marketPrice,
+            unitPrice: material.unitPrice,
+            recyclingFactor: material.recyclingFactor,
+            recyclingCoefficient: material.recyclingCoefficient,
+            emissionAmount: buildEmission(material.quantity, material.emissionFactor),
+            totalPrice: buildTotalPrice(material.quantity, material.unitPrice),
+            isParticipatingInRecyclingCalculation: isRecyclingParticipant(material.recyclingFactor),
+          },
+        })
+        await this.audit?.record(
+          userId,
+          'RECORD_UPDATED',
+          'BUILD_MATERIAL',
+          String(id),
+          `导入覆盖更新：${material.materialName}（${material.type}）`,
+        )
+      }
+      await this.recyclingSync.syncRecycling(projectId, toUpdate.map(({ id }) => id))
+    }
+
+    return { imported: toInsert.length, updated: toUpdate.length, skippedRows: 0 }
   }
 
   async createBuildMaterial(

@@ -145,21 +145,21 @@ describe('RecordsService', () => {
     const buildInput = { materials: [] } as ImportedBuildMaterialsInput
     const transportInput = { records: [], skippedRows: 2 } as ImportedTransportRecordsInput
     const constructionInput = { records: [], skippedRows: 3 } as ImportedConstructionRecordsInput
-    const buildResult = { imported: 1, skippedRows: 4 }
-    const transportResult = { imported: 2, skippedRows: 5 }
-    const constructionResult = { imported: 3, skippedRows: 6 }
+    const buildResult = { imported: 1, updated: 0, skippedRows: 4 }
+    const transportResult = { imported: 2, updated: 1, skippedRows: 5 }
+    const constructionResult = { imported: 3, updated: 2, skippedRows: 6 }
     const buildRecords = { importBuildMaterials: vi.fn().mockResolvedValue(buildResult) }
     const transportRecords = { importTransportRecords: vi.fn().mockResolvedValue(transportResult) }
     const constructionRecords = { importConstructionRecords: vi.fn().mockResolvedValue(constructionResult) }
     const service = createService(buildRecords, transportRecords, constructionRecords)
 
-    await expect(service.importBuildMaterials(42, buildInput)).resolves.toBe(buildResult)
-    await expect(service.importTransportRecords(42, transportInput)).resolves.toBe(transportResult)
-    await expect(service.importConstructionRecords(42, constructionInput)).resolves.toBe(constructionResult)
+    await expect(service.importBuildMaterials(42, 7, buildInput)).resolves.toBe(buildResult)
+    await expect(service.importTransportRecords(42, 7, transportInput)).resolves.toBe(transportResult)
+    await expect(service.importConstructionRecords(42, 7, constructionInput)).resolves.toBe(constructionResult)
 
-    expect(buildRecords.importBuildMaterials).toHaveBeenCalledWith(42, buildInput)
-    expect(transportRecords.importTransportRecords).toHaveBeenCalledWith(42, transportInput)
-    expect(constructionRecords.importConstructionRecords).toHaveBeenCalledWith(42, constructionInput)
+    expect(buildRecords.importBuildMaterials).toHaveBeenCalledWith(42, 7, buildInput)
+    expect(transportRecords.importTransportRecords).toHaveBeenCalledWith(42, 7, transportInput)
+    expect(constructionRecords.importConstructionRecords).toHaveBeenCalledWith(42, 7, constructionInput)
   })
 
   it('delegates syncRecycling to RecyclingSyncService with the original arguments', async () => {

@@ -146,7 +146,12 @@ async function onImport(event) {
   const file = event.target.files?.[0]
   if (file) {
     const result = await importFile(importStage.value, file)
-    if (result) importMessage.value = `已导入 ${result.imported ?? 0} 条，跳过 ${result.skippedRows ?? 0} 条${result.sheetName ? `（${result.sheetName}）` : ''}`
+    if (result) {
+      const parts = [`新增 ${result.imported ?? 0} 条`]
+      if (Number(result.updated ?? 0) > 0) parts.push(`更新 ${result.updated} 条`)
+      if (Number(result.skippedRows ?? 0) > 0) parts.push(`跳过 ${result.skippedRows} 条`)
+      importMessage.value = `${parts.join('，')}${result.sheetName ? `（${result.sheetName}）` : ''}`
+    }
   }
   event.target.value = ''
 }

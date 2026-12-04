@@ -7,6 +7,18 @@ BASE_URL="${BASE_URL:-http://127.0.0.1:3000}"
 SITE_URL="${SITE_URL:-http://127.0.0.1/}"
 ALERT_LOG="${ALERT_LOG:-/var/log/carbon-ledger-alert.log}"
 STATE_DIR="${STATE_DIR:-/var/lib/carbon-ledger-healthcheck}"
+# 可选：配置 ALERT_WEBHOOK_URL 后，失败与恢复都会推送一条 JSON
+ALERT_WEBHOOK_URL="${ALERT_WEBHOOK_URL:-}"
+
+notify_webhook() {
+  local level="$1" message="$2"
+  [[ -n "$ALERT_WEBHOOK_URL" ]] || return 0
+  local payload
+  payload=$(printf '{"source":"carbon-ledger","level":"%s","host":"%s","message":"%s","time":"%s"}' \
+    "$level" "$(hostname)" "$(printf '%s' "$message" | sed 's/"/\\"/g')" "$(date -Is)")
+  curl --silent --show-error --max-time 6 -X POST -H 'Content-Type: application/json' \
+    --data "$payload" "$ALERT_WEBHOOK_URL" > /dev/null 2>&1 || true
+}
 
 mkdir -p "$STATE_DIR" 2>/dev/null || true
 STATE_FILE="$STATE_DIR/consecutive-failures"
@@ -43,6 +55,7 @@ failures="$(read_failures)"
 if [[ "${#problems[@]}" -eq 0 ]]; then
   if [[ "$failures" != "0" ]]; then
     printf '%s 恢复正常（此前连续失败 %s 次）\n' "$(date -Is)" "$failures" >> "$ALERT_LOG"
+    notify_webhook recovery "carbon-ledger 已恢复正常（此前连续失败 ${failures} 次）"
   fi
   write_failures 0
   exit 0
@@ -50,5 +63,7 @@ fi
 
 failures=$(( failures + 1 ))
 write_failures "$failures"
-printf '%s 第 %s 次失败: %s\n' "$(date -Is)" "$failures" "$(IFS='; '; echo "${problems[*]}")" >> "$ALERT_LOG"
+failure_text="$(IFS='; '; echo "${problems[*]}")"
+printf '%s 第 %s 次失败: %s\n' "$(date -Is)" "$failures" "$failure_text" >> "$ALERT_LOG"
+notify_webhook failure "carbon-ledger 第 ${failures} 次检查失败：${failure_text}"
 exit 1

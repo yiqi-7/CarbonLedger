@@ -9,9 +9,10 @@ import { RecyclingSyncService } from './recycling-sync.service'
 import { TransportRecordService } from './transport-record.service'
 import { ProjectsModule } from '../projects/projects.module'
 import { StandardsModule } from '../standards/standards.module'
+import { AuditModule } from '../audit/audit.module'
 
 @Module({
-  imports: [ProjectsModule, StandardsModule],
+  imports: [ProjectsModule, StandardsModule, AuditModule],
   controllers: [RecordsController],
   providers: [
     RecordsService,

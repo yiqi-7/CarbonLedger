@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common'
+import { BadRequestException, Injectable, Optional } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
+import { AuditService } from '../audit/audit.service'
 import {
   CONSTRUCTION_ENERGY_TYPES,
   constructionEmission,
@@ -12,9 +13,25 @@ import { RecordAccessService } from './record-access.service'
 import { requireScoped } from './record-scope'
 import { StandardsService } from '../standards/standards.service'
 import type {
+  ImportedConstructionRecordInput,
   ImportedConstructionRecordsInput,
   ImportedRecordsWriteResult,
 } from './import-inputs'
+
+/**
+ * 导入行派生字段：沿用现有“按能源类型取单位 + 台班数×单位台班能耗”的既有逻辑，
+ * 新建与覆盖更新共用同一套映射（单位、符号约定不变）。
+ */
+function deriveImportedConstructionFields(record: ImportedConstructionRecordInput) {
+  const energy = CONSTRUCTION_ENERGY_TYPES[record.energyType as ConstructionEnergyType]
+  const totalEnergy = constructionTotalEnergy(record.shiftCount, record.energyPerShift)
+  return {
+    energyUnit: energy.unit,
+    totalEnergy,
+    emissionAmount: constructionEmission(totalEnergy, record.emissionFactor),
+    totalPrice: constructionTotalPrice(record.shiftCount, record.shiftUnitPrice),
+  }
+}
 
 /**
  * 施工记录的数据库与领域操作。
@@ -26,6 +43,7 @@ export class ConstructionRecordService {
     private readonly prisma: PrismaService,
     private readonly access: RecordAccessService,
     private readonly standards: StandardsService,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   async listConstructionRecords(projectId: number, userId: number): Promise<ConstructionRecord[]> {
@@ -39,42 +57,72 @@ export class ConstructionRecordService {
   /**
    * Authorized internal import entry point. ImportExportService performs ownership
    * authorization once; all writes remain project scoped here.
+   *
+   * 重复键不再静默跳过：命中同键（machineryName）已有记录时按导入值覆盖更新并计入
+   * updated，只有真正新建的行计入 imported。更新只写导入表里存在的业务字段，
+   * 不覆盖标准机械绑定（standardMachineryNo/standardSpecification）与 isCustomMaterial/dataSource。
    */
   async importConstructionRecords(
     projectId: number,
+    userId: number,
     input: ImportedConstructionRecordsInput,
   ): Promise<ImportedRecordsWriteResult> {
     const existing = await this.prisma.constructionRecord.findMany({ where: { projectId } })
-    const existingKeys = new Set(existing.map(record => record.machineryName))
-    const toInsert = input.records.filter(record => !existingKeys.has(record.machineryName))
+    const existingIdByKey = new Map(existing.map(record => [record.machineryName, record.id]))
+    // 同一文件内出现重复机械名称时，后出现的行覆盖前面的行
+    const pendingByKey = new Map<string, ImportedConstructionRecordInput>()
+    for (const record of input.records) pendingByKey.set(record.machineryName, record)
+    const toInsert: ImportedConstructionRecordInput[] = []
+    const toUpdate: Array<{ id: number; record: ImportedConstructionRecordInput }> = []
+    for (const [key, record] of pendingByKey) {
+      const existingId = existingIdByKey.get(key)
+      if (existingId == null) toInsert.push(record)
+      else toUpdate.push({ id: existingId, record })
+    }
 
     if (toInsert.length > 0) {
       await this.prisma.constructionRecord.createMany({
-        data: toInsert.map(record => {
-          const energy = CONSTRUCTION_ENERGY_TYPES[record.energyType as ConstructionEnergyType]
-          const totalEnergy = constructionTotalEnergy(record.shiftCount, record.energyPerShift)
-          return {
-            projectId,
-            machineryName: record.machineryName,
-            shiftCount: record.shiftCount,
-            energyType: record.energyType,
-            energyPerShift: record.energyPerShift,
-            emissionFactor: record.emissionFactor,
-            shiftUnitPrice: record.shiftUnitPrice,
-            isCustomMaterial: false,
-            standardMachineryNo: null,
-            standardSpecification: '',
-            energyUnit: energy.unit,
-            totalEnergy,
-            emissionAmount: constructionEmission(totalEnergy, record.emissionFactor),
-            totalPrice: constructionTotalPrice(record.shiftCount, record.shiftUnitPrice),
-          }
-        }),
+        data: toInsert.map(record => ({
+          projectId,
+          machineryName: record.machineryName,
+          shiftCount: record.shiftCount,
+          energyType: record.energyType,
+          energyPerShift: record.energyPerShift,
+          emissionFactor: record.emissionFactor,
+          shiftUnitPrice: record.shiftUnitPrice,
+          isCustomMaterial: false,
+          standardMachineryNo: null,
+          standardSpecification: '',
+          ...deriveImportedConstructionFields(record),
+        })),
       })
     }
+
+    for (const { id, record } of toUpdate) {
+      await this.prisma.constructionRecord.update({
+        where: { id },
+        data: {
+          shiftCount: record.shiftCount,
+          energyType: record.energyType,
+          energyPerShift: record.energyPerShift,
+          emissionFactor: record.emissionFactor,
+          shiftUnitPrice: record.shiftUnitPrice,
+          ...deriveImportedConstructionFields(record),
+        },
+      })
+      await this.audit?.record(
+        userId,
+        'RECORD_UPDATED',
+        'CONSTRUCTION_RECORD',
+        String(id),
+        `导入覆盖更新：${record.machineryName}`,
+      )
+    }
+
     return {
       imported: toInsert.length,
-      skippedRows: input.skippedRows + (input.records.length - toInsert.length),
+      updated: toUpdate.length,
+      skippedRows: input.skippedRows,
     }
   }
 

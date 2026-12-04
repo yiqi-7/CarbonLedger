@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
+import { AuditService } from '../audit/audit.service'
 import { RecordAccessService } from './record-access.service'
 import { requireScoped } from './record-scope'
 import { transportEmission, transportTotalPrice } from '@carbonledger/shared'
@@ -8,8 +9,14 @@ import type { CreateTransportRecordDto, UpdateTransportRecordDto } from './recor
 import { StandardsService } from '../standards/standards.service'
 import type {
   ImportedRecordsWriteResult,
+  ImportedTransportRecordInput,
   ImportedTransportRecordsInput,
 } from './import-inputs'
+
+/** 运输去重键（定义保持不变）：vehicleName + transportedMaterial */
+function transportRecordKey(vehicleName: string, transportedMaterial: string): string {
+  return `${vehicleName}__${transportedMaterial}`
+}
 
 /**
  * 运输记录的数据库与领域操作。
@@ -21,6 +28,7 @@ export class TransportRecordService {
     private readonly prisma: PrismaService,
     private readonly access: RecordAccessService,
     private readonly standards: StandardsService,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   async listTransportRecords(projectId: number, userId: number): Promise<TransportRecord[]> {
@@ -34,18 +42,35 @@ export class TransportRecordService {
   /**
    * Authorized internal import entry point. Ownership is checked by ImportExportService;
    * this method keeps every database operation scoped to the authorized project.
+   *
+   * 重复键不再静默跳过：命中同键已有记录时按导入值覆盖更新并计入 updated，
+   * 只有真正新建的行计入 imported。更新只写导入表里存在的业务字段，
+   * 不覆盖标准运输方式绑定（standardNo）、因子单位与 isCustomMaterial/dataSource。
    */
   async importTransportRecords(
     projectId: number,
+    userId: number,
     input: ImportedTransportRecordsInput,
   ): Promise<ImportedRecordsWriteResult> {
     const existing = await this.prisma.transportRecord.findMany({ where: { projectId } })
-    const existingKeys = new Set(
-      existing.map(record => `${record.vehicleName}__${record.transportedMaterial}`),
+    const existingIdByKey = new Map(
+      existing.map(record => [
+        transportRecordKey(record.vehicleName, record.transportedMaterial),
+        record.id,
+      ]),
     )
-    const toInsert = input.records.filter(
-      record => !existingKeys.has(`${record.vehicleName}__${record.transportedMaterial}`),
-    )
+    // 同一文件内出现重复键时，后出现的行覆盖前面的行
+    const pendingByKey = new Map<string, ImportedTransportRecordInput>()
+    for (const record of input.records) {
+      pendingByKey.set(transportRecordKey(record.vehicleName, record.transportedMaterial), record)
+    }
+    const toInsert: ImportedTransportRecordInput[] = []
+    const toUpdate: Array<{ id: number; record: ImportedTransportRecordInput }> = []
+    for (const [key, record] of pendingByKey) {
+      const existingId = existingIdByKey.get(key)
+      if (existingId == null) toInsert.push(record)
+      else toUpdate.push({ id: existingId, record })
+    }
 
     // Preserve legacy factor-config auto-fill before creating imported records.
     for (const record of toInsert) {
@@ -83,9 +108,34 @@ export class TransportRecordService {
         })),
       })
     }
+
+    for (const { id, record } of toUpdate) {
+      // vehicleName/transportedMaterial 是键；standardNo/factorUnit/isCustomMaterial/dataSource 属人工维护
+      await this.prisma.transportRecord.update({
+        where: { id },
+        data: {
+          transportQuantity: record.transportQuantity,
+          transportDistance: record.transportDistance,
+          energyType: record.energyType,
+          emissionFactor: record.emissionFactor,
+          transportUnitPrice: record.transportUnitPrice,
+          emissionAmount: transportEmission(record.transportDistance, record.transportQuantity, record.emissionFactor),
+          transportTotalPrice: transportTotalPrice(record.transportDistance, record.transportUnitPrice),
+        },
+      })
+      await this.audit?.record(
+        userId,
+        'RECORD_UPDATED',
+        'TRANSPORT_RECORD',
+        String(id),
+        `导入覆盖更新：${record.vehicleName} / ${record.transportedMaterial}`,
+      )
+    }
+
     return {
       imported: toInsert.length,
-      skippedRows: input.skippedRows + (input.records.length - toInsert.length),
+      updated: toUpdate.length,
+      skippedRows: input.skippedRows,
     }
   }
 

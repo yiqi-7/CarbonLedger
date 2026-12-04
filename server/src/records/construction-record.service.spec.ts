@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PrismaService } from '../prisma/prisma.service'
+import type { AuditService } from '../audit/audit.service'
 import { ConstructionRecordService } from './construction-record.service'
 import type { RecordAccessService } from './record-access.service'
 import type { CreateConstructionRecordDto, UpdateConstructionRecordDto } from './records.dto'
@@ -27,7 +28,11 @@ describe('ConstructionRecordService', () => {
       skippedRows: 1,
     } as ImportedConstructionRecordsInput
 
-    await expect(service.importConstructionRecords(7, input)).resolves.toEqual({ imported: 1, skippedRows: 1 })
+    await expect(service.importConstructionRecords(7, 9, input)).resolves.toEqual({
+      imported: 1,
+      updated: 0,
+      skippedRows: 1,
+    })
     expect(findMany).toHaveBeenCalledWith({ where: { projectId: 7 } })
     expect(createMany).toHaveBeenCalledWith({ data: [expect.objectContaining({
       isCustomMaterial: false,
@@ -36,6 +41,113 @@ describe('ConstructionRecordService', () => {
       emissionAmount: 36 * 2.632,
       totalPrice: (3 * 80) / 10000,
     })] })
+  })
+
+  it('同键重导覆盖更新：记录数不变、能耗与排放重算、保留标准机械绑定、updated 计数为 1', async () => {
+    const store = [{
+      id: 31,
+      projectId: 7,
+      machineryName: '挖掘机',
+      shiftCount: 1,
+      energyType: '电力',
+      energyPerShift: 5,
+      emissionFactor: 0.581,
+      shiftUnitPrice: 10,
+      standardMachineryNo: 9,
+      standardSpecification: '标准规格',
+      isCustomMaterial: true,
+      dataSource: '手工录入',
+      energyUnit: 'kWh',
+      totalEnergy: 5,
+      emissionAmount: 5 * 0.581,
+      totalPrice: 0.001,
+    }]
+    const createMany = vi.fn()
+    const update = vi.fn(async ({ where, data }: { where: { id: number }; data: Record<string, unknown> }) => {
+      const row = store.find(item => item.id === where.id)!
+      Object.assign(row, data)
+      return row
+    })
+    const auditRecord = vi.fn()
+    const service = new ConstructionRecordService(
+      {
+        constructionRecord: {
+          findMany: vi.fn(async () => store.map(row => ({ ...row }))),
+          createMany,
+          update,
+        },
+      } as unknown as PrismaService,
+      {} as RecordAccessService,
+      new StandardsService(),
+      { record: auditRecord } as unknown as AuditService,
+    )
+    const input = {
+      records: [{
+        machineryName: '挖掘机', shiftCount: 3, energyType: '柴油', energyPerShift: 12,
+        emissionFactor: 2.632, shiftUnitPrice: 80,
+      }],
+      skippedRows: 0,
+    } as ImportedConstructionRecordsInput
+
+    await expect(service.importConstructionRecords(7, 9, input)).resolves.toEqual({
+      imported: 0,
+      updated: 1,
+      skippedRows: 0,
+    })
+
+    expect(createMany).not.toHaveBeenCalled()
+    expect(store).toHaveLength(1)
+    expect(store[0]).toMatchObject({
+      shiftCount: 3,
+      energyType: '柴油',
+      energyPerShift: 12,
+      emissionFactor: 2.632,
+      shiftUnitPrice: 80,
+      energyUnit: 'kg',
+      totalEnergy: 36,
+      emissionAmount: 36 * 2.632,
+      totalPrice: (3 * 80) / 10000,
+    })
+    // 导入表里没有的标准机械绑定与人工维护字段保持原值
+    expect(store[0].standardMachineryNo).toBe(9)
+    expect(store[0].standardSpecification).toBe('标准规格')
+    expect(store[0].isCustomMaterial).toBe(true)
+    expect(store[0].dataSource).toBe('手工录入')
+    expect(auditRecord).toHaveBeenCalledWith(
+      9, 'RECORD_UPDATED', 'CONSTRUCTION_RECORD', '31', expect.stringContaining('挖掘机'),
+    )
+  })
+
+  it('不同机械名称的施工导入行仍然新建记录', async () => {
+    const store: Array<{ id: number; [key: string]: unknown }> = []
+    const update = vi.fn()
+    const createMany = vi.fn(async ({ data }: { data: Array<Record<string, unknown>> }) => {
+      for (const row of data) store.push({ id: store.length + 1, ...row })
+      return { count: data.length }
+    })
+    const service = new ConstructionRecordService(
+      {
+        constructionRecord: { findMany: vi.fn(async () => []), createMany, update },
+      } as unknown as PrismaService,
+      {} as RecordAccessService,
+      new StandardsService(),
+    )
+    const input = {
+      records: [{
+        machineryName: '新机械', shiftCount: 2, energyType: '电力', energyPerShift: 4,
+        emissionFactor: 0.581, shiftUnitPrice: 30,
+      }],
+      skippedRows: 0,
+    } as ImportedConstructionRecordsInput
+
+    await expect(service.importConstructionRecords(7, 9, input)).resolves.toEqual({
+      imported: 1,
+      updated: 0,
+      skippedRows: 0,
+    })
+    expect(update).not.toHaveBeenCalled()
+    expect(store).toHaveLength(1)
+    expect(store[0]).toMatchObject({ machineryName: '新机械', totalEnergy: 8 })
   })
 
   it('keeps owner check, default energy factor/unit, and shared formulas on create', async () => {

@@ -1,11 +1,17 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, Optional } from '@nestjs/common'
 import { recyclingReduction, recyclingResidualValue } from '@carbonledger/shared'
 import type { RecyclingRecord } from '@carbonledger/shared'
 import { PrismaService } from '../prisma/prisma.service'
+import { AuditService } from '../audit/audit.service'
 import { RecordAccessService } from './record-access.service'
 import { requireScoped } from './record-scope'
 import type { CreateRecyclingRecordDto, UpdateRecyclingRecordDto } from './records.dto'
 import type { ImportedRecyclingRecordInput, ImportedRecordsWriteResult } from './import-inputs'
+
+/** 回收去重键（定义保持不变）：materialName + materialType */
+function recyclingRecordKey(materialName: string, materialType: string): string {
+  return `${materialName}__${materialType}`
+}
 
 /**
  * 回收记录的数据库与领域操作。
@@ -18,6 +24,7 @@ export class RecyclingRecordService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: RecordAccessService,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   async listRecyclingRecords(projectId: number, userId: number): Promise<RecyclingRecord[]> {
@@ -58,20 +65,39 @@ export class RecyclingRecordService {
     return created as unknown as RecyclingRecord
   }
 
-  /** 清单导入：一次性写入回收记录，金额与减碳量按服务端公式计算。 */
+  /**
+   * 清单导入：一次性写入回收记录，金额与减碳量按服务端公式计算。
+   *
+   * 重复键不再静默跳过：命中同键（materialName + materialType）已有记录时按导入值
+   * 覆盖更新并计入 updated，只有真正新建的行计入 imported。更新只写导入表里存在的
+   * 业务字段，不覆盖 sourceBuildMaterialId（建材联动绑定）/isCustomMaterial/dataSource。
+   */
   async importRecyclingRecords(
     projectId: number,
     userId: number,
     records: ImportedRecyclingRecordInput[],
   ): Promise<ImportedRecordsWriteResult> {
     await this.access.assertOwner(projectId, userId)
-    // 与建材/运输/施工一致：同材料同类别已存在时跳过，重复导入不会产生重复行
     const existing = await this.prisma.recyclingRecord.findMany({
       where: { projectId },
-      select: { materialName: true, materialType: true },
+      select: { id: true, materialName: true, materialType: true },
     })
-    const existingKeys = new Set(existing.map(row => `${row.materialName}__${row.materialType}`))
-    const toInsert = records.filter(record => !existingKeys.has(`${record.materialName}__${record.materialType}`))
+    const existingIdByKey = new Map(
+      existing.map(row => [recyclingRecordKey(row.materialName, row.materialType), row.id]),
+    )
+    // 同一文件内出现重复键时，后出现的行覆盖前面的行
+    const pendingByKey = new Map<string, ImportedRecyclingRecordInput>()
+    for (const record of records) {
+      pendingByKey.set(recyclingRecordKey(record.materialName, record.materialType), record)
+    }
+    const toInsert: ImportedRecyclingRecordInput[] = []
+    const toUpdate: Array<{ id: number; record: ImportedRecyclingRecordInput }> = []
+    for (const [key, record] of pendingByKey) {
+      const existingId = existingIdByKey.get(key)
+      if (existingId == null) toInsert.push(record)
+      else toUpdate.push({ id: existingId, record })
+    }
+
     let imported = 0
     for (const record of toInsert) {
       await this.prisma.recyclingRecord.create({
@@ -93,7 +119,30 @@ export class RecyclingRecordService {
       })
       imported += 1
     }
-    return { imported, skippedRows: records.length - imported }
+
+    for (const { id, record } of toUpdate) {
+      await this.prisma.recyclingRecord.update({
+        where: { id },
+        data: {
+          recyclingQuantity: record.recyclingQuantity,
+          unit: record.unit,
+          recyclingFactor: record.recyclingFactor,
+          recyclingCoefficient: record.recyclingCoefficient,
+          recyclingUnitPrice: record.recyclingUnitPrice,
+          reductionAmount: recyclingReduction(record.recyclingQuantity, record.recyclingFactor, record.recyclingCoefficient),
+          residualValue: recyclingResidualValue(record.recyclingQuantity, record.recyclingUnitPrice),
+        },
+      })
+      await this.audit?.record(
+        userId,
+        'RECORD_UPDATED',
+        'RECYCLING_RECORD',
+        String(id),
+        `导入覆盖更新：${record.materialName}（${record.materialType}）`,
+      )
+    }
+
+    return { imported, updated: toUpdate.length, skippedRows: 0 }
   }
 
   async updateRecyclingRecord(

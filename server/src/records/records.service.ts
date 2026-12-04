@@ -85,25 +85,28 @@ export class RecordsService {
   /** Internal authorized import caller; child service must not repeat access checks. */
   async importBuildMaterials(
     projectId: number,
+    userId: number,
     input: ImportedBuildMaterialsInput,
   ): Promise<ImportedRecordsWriteResult> {
-    return this.buildRecords.importBuildMaterials(projectId, input)
+    return this.buildRecords.importBuildMaterials(projectId, userId, input)
   }
 
   /** Internal authorized import caller; child service must not repeat access checks. */
   async importTransportRecords(
     projectId: number,
+    userId: number,
     input: ImportedTransportRecordsInput,
   ): Promise<ImportedRecordsWriteResult> {
-    return this.transportRecords.importTransportRecords(projectId, input)
+    return this.transportRecords.importTransportRecords(projectId, userId, input)
   }
 
   /** Internal authorized import caller; child service must not repeat access checks. */
   async importConstructionRecords(
     projectId: number,
+    userId: number,
     input: ImportedConstructionRecordsInput,
   ): Promise<ImportedRecordsWriteResult> {
-    return this.constructionRecords.importConstructionRecords(projectId, input)
+    return this.constructionRecords.importConstructionRecords(projectId, userId, input)
   }
 
   /** 回收清单导入（带用户校验，写入显式回收记录）。 */

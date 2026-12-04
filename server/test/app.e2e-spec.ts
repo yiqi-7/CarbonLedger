@@ -470,7 +470,7 @@ describe('CarbonLedger API (e2e)', () => {
     expect(records.body[2]).toMatchObject({ materialName: '新类别', type: '独立类别', unit: '件', emissionFactor: 0, marketPrice: null })
     const repeated = await server().post(`${base}/imports/build-materials`)
       .set('Authorization', `Bearer ${userToken}`).attach('file', bytes, 'client.xlsx').expect(201)
-    expect(repeated.body).toMatchObject({ imported: 0, skippedRows: 3 })
+    expect(repeated.body).toMatchObject({ imported: 0, updated: 3, skippedRows: 0 })
     sheet.addRow(['无单位配置', '不存在类别', 1, '', 1, '', 1, 0, 0])
     const invalid = await server().post(`${base}/imports/build-materials`)
       .set('Authorization', `Bearer ${userToken}`)
@@ -950,7 +950,7 @@ describe('CarbonLedger API (e2e)', () => {
     await server().delete(base).set('Authorization', `Bearer ${userToken}`).expect(200)
   })
 
-  it('回收清单重复导入不会产生重复记录', async () => {
+  it('回收清单重复导入覆盖更新且不会产生重复记录', async () => {
     const project = await server().post('/api/projects')
       .set('Authorization', `Bearer ${userToken}`)
       .send({ projectName: '回收导入去重', buildingArea: 80 }).expect(201)
@@ -965,7 +965,7 @@ describe('CarbonLedger API (e2e)', () => {
       .attach('file', Buffer.from(bytes), 'recycling.xlsx').expect(201)
     expect((await upload()).body.imported).toBe(1)
     const second = await upload()
-    expect(second.body.imported).toBe(0)
+    expect(second.body).toMatchObject({ imported: 0, updated: 1, skippedRows: 0 })
     const rows = await server().get(`${base}/recycling-records`)
       .set('Authorization', `Bearer ${userToken}`).expect(200)
     expect(rows.body).toHaveLength(1)

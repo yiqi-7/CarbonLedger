@@ -66,6 +66,10 @@ export interface ImportedRecyclingRecordsInput {
 }
 
 export interface ImportedRecordsWriteResult {
+  /** 新建记录条数 */
   imported: number
+  /** 命中同键已有记录、按导入值覆盖更新的条数（原“重复即跳过”行为） */
+  updated: number
+  /** 真正无法导入的行（必填缺失 / 解析失败），不再用于表示“重复” */
   skippedRows: number
 }
