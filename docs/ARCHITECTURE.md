@@ -35,6 +35,7 @@
 | `BuildFactorConfig` / `TransportFactorConfig` | 项目级因子配置（对应旧“建筑碳排配置/运输碳排配置”，转为项目级） |
 | `BuildMaterial` / `TransportRecord` / `ConstructionRecord` / `RecyclingRecord` | 四类业务记录；派生字段（排放量/总价等）由服务端按共享引擎计算后存储 |
 | `RecyclingRecord.sourceBuildMaterialId` | 与建材记录外键式关联（自动联动）；`isCustomMaterial` 区分自定义记录 |
+| `ProjectFactorsService` | 项目因子（建材 / 运输）读写与旧版因子装载；权限委托 `ProjectsService` |
 | `ReportSnapshot` | 导出报告时自动写入的快照（JSON 字符串）+ `reportNumber` + `dataFingerprint`；界面不提供版本管理 |
 | `AuditLog` | 操作者、动作、目标、时间、结果 |
 
@@ -230,6 +231,7 @@ CurrentUser.userId + projectId
 
 - 仓库只保留一个前端 `design-preview`：Vue 3 + Vite 单页应用，不含路由库，页面切换靠 `activePage` 状态。
 - 页面与后端接口的对应关系见 `docs/FRONTEND_API_CONTRACT.md`；新增接口必须先更新该清单。
+- 复用组件：`FlipClock`（项目概览顶部翻页钟）、`PasswordModal`（改密弹窗）、`AuditPanel`（管理端操作日志，自行加载数据）；`App.vue` 只保留页面骨架与跨页状态。
 - 记录录入使用阶段页行内编辑，不引入弹窗表单；导入导出按钮固定在阶段页右上角。
 - 已下线的交互（提交核算、版本管理、版本与报告页）不得重新引入；如需审计能力，扩展 `ReportSnapshot` 而不是恢复版本概念。
 - 数值口径统一由服务端 `summary` 提供，前端只做格式化（`useWorkspace.js` 的 `number()`）。

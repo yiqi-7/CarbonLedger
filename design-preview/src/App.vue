@@ -8,6 +8,8 @@ import AnalysisView from './AnalysisView.vue'
 import FactorsView from './FactorsView.vue'
 import ReportsView from './ReportsView.vue'
 import FlipClock from './FlipClock.vue'
+import PasswordModal from './PasswordModal.vue'
+import AuditPanel from './AuditPanel.vue'
 const stagePages=['建材碳排放','运输碳排放','施工碳排放','回收减碳']
 import { ref, computed, watch } from 'vue'
 import { apiRequest } from './api.js'
@@ -25,7 +27,7 @@ function dropViewState(){try{localStorage.removeItem(VIEW_STATE_KEY)}catch{}}
 const sidebarCollapsed=ref(localStorage.getItem('carbonledger-sidebar-collapsed')==='1')
 function toggleSidebar(){sidebarCollapsed.value=!sidebarCollapsed.value;localStorage.setItem('carbonledger-sidebar-collapsed',sidebarCollapsed.value?'1':'0')}
 const view=ref('login'), adminTab=ref('pending'), showCreate=ref(false), showDelete=ref(false)
-const showPassword=ref(false), passwordForm=ref({ current: '', next: '', confirm: '' }), passwordSaving=ref(false)
+const showPassword=ref(false)
 const authNotice=ref(''), loginError=ref(''), loginUsername=ref(''), loginPassword=ref('')
 const registerForm=ref({username:'',password:'',displayName:'',organization:'',applicationReason:''}), registerConfirm=ref('')
 const {sessionUser,sessionToken,loadSession,login:authenticate,clearSession}=useAuth()
@@ -55,20 +57,7 @@ function mapProject(project){return {...project,initial:(project.projectName||'�
 async function loadProjects(){directoryProjects.value=(await apiRequest('/projects')).map(mapProject);if(selectedProjectId.value&&!directoryProjects.value.some(p=>p.id===selectedProjectId.value))selectedProjectId.value=null}
 async function doLogin(){if(!loginUsername.value||!loginPassword.value){loginError.value='请输入用户名和密码';return}loginError.value='';authNotice.value='';try{await authenticate(loginUsername.value,loginPassword.value);await loadProjects();loginPassword.value='';await restoreSavedView()}catch(error){loginError.value=error.message}}
 async function doRegister(){try{if(registerForm.value.password!==registerConfirm.value)throw new Error('两次输入的密码不一致');await apiRequest('/auth/register',{method:'POST',body:registerForm.value});view.value='login';loginError.value='';authNotice.value='注册申请已提交，请等待管理员审批';registerForm.value={username:'',password:'',displayName:'',organization:'',applicationReason:''}}catch(error){loginError.value=error.message}}
-function openPasswordModal(){passwordForm.value={current:'',next:'',confirm:''};showPassword.value=true}
-async function submitPasswordChange(){
-  const form=passwordForm.value
-  if(!form.current){toast('请输入当前密码');return}
-  if(String(form.next||'').length<8){toast('新密码至少 8 位');return}
-  if(form.next!==form.confirm){toast('两次输入的新密码不一致');return}
-  passwordSaving.value=true
-  try{
-    await apiRequest('/auth/password',{method:'PATCH',body:{currentPassword:form.current,newPassword:form.next}})
-    showPassword.value=false
-    toast('密码已修改')
-  }catch(error){toast(error.message)}
-  finally{passwordSaving.value=false}
-}
+function openPasswordModal(){showPassword.value=true}
 function logout(){dropViewState();clearSession();directoryProjects.value=[];selectedProjectId.value=null;currentProject.value=null;workspace.value=null;view.value='login';loginError.value='';authNotice.value=''}
 async function refreshProjects(){try{await loadProjects()}catch(error){toast(error.message)}}
 async function createProject(){try{if(!projectForm.value.projectName.trim())throw new Error('请输入项目名称');if(!(Number(projectForm.value.buildingArea)>0))throw new Error('建筑面积必须大于 0');const created=await apiRequest('/projects',{method:'POST',body:{...projectForm.value,buildingArea:Number(projectForm.value.buildingArea),aboveGroundArea:projectForm.value.aboveGroundArea?Number(projectForm.value.aboveGroundArea):undefined,belowGroundArea:projectForm.value.belowGroundArea?Number(projectForm.value.belowGroundArea):undefined,gridEmissionFactor:projectForm.value.gridEmissionFactor?Number(projectForm.value.gridEmissionFactor):undefined,gridEmissionFactorYear:projectForm.value.gridEmissionFactorYear?Number(projectForm.value.gridEmissionFactorYear):undefined}});await loadProjects();selectedProjectId.value=created.id;showCreate.value=false;projectForm.value={projectName:'',province:'',cityDistrict:'',address:'',buildingArea:'',aboveGroundArea:'',belowGroundArea:'',floorCount:'',buildingType:'公共建筑',structureType:'',designLife:'',startDate:'',plannedCompletionDate:'',projectManager:'',accountingStandard:'GB/T 51366-2019',accountingPeriod:'',primaryEnergySystems:'',gridEmissionFactor:'',gridEmissionFactorYear:''};toast('项目已创建')}catch(error){toast(error.message)}}
@@ -254,25 +243,6 @@ loadSession().then(async ok=>{
 })
 /* 工作区内的项目或页面变化时立即落盘 */
 watch([selectedProjectId,activePage,view],persistViewState)
-/* 操作日志：管理端只读视图，用于追溯谁改了什么 */
-const auditLogs=ref([]), auditLoading=ref(false)
-const auditActionLabels={LOGIN_SUCCESS:'登录成功',LOGIN_FAILED:'登录失败',LOGIN_BLOCKED:'登录被拦截',PASSWORD_CHANGED:'修改密码',PROJECT_CREATED:'创建项目',PROJECT_UPDATED:'更新项目',PROJECT_DELETED:'删除项目',PROJECT_MEMBER_ADDED:'添加成员',PROJECT_MEMBER_UPDATED:'调整成员',PROJECT_MEMBER_REMOVED:'移除成员',RECORD_CREATED:'新增记录',RECORD_UPDATED:'修改记录',RECORD_DELETED:'删除记录',REPORT_EXPORTED:'导出报告',USER_APPROVED:'通过账号',USER_REJECTED:'拒绝账号'}
-async function loadAuditLogs(){
-  auditLoading.value=true
-  try{ auditLogs.value=await apiRequest('/admin/audit-logs?limit=200') }
-  catch(error){ toast(error.message) }
-  finally{ auditLoading.value=false }
-}
-function openAuditTab(){ adminTab.value='audit'; loadAuditLogs() }
-const auditLogsView=computed(()=>auditLogs.value.map(log=>({
-  id:log.id,
-  time:log.createdAt?new Date(log.createdAt).toLocaleString('zh-CN',{hour12:false}):'—',
-  actor:log.actor?`${log.actor.displayName||log.actor.username}`:(log.userId?`#${log.userId}`:'系统'),
-  action:auditActionLabels[log.action]||log.action,
-  target:log.targetType?`${log.targetType} ${log.targetId||''}`.trim():'—',
-  detail:log.detail||'—',
-})))
-
 const platformRoleLabels={ADMIN:'管理员',USER:'普通用户',EDITOR:'编辑者',VIEWER:'查看者'}
 const platformUsersView=computed(()=>platformUsers.value.map(user=>({...user,name:user.displayName||user.username,role:platformRoleLabels[user.role]||user.role,roleClass:user.role==='ADMIN'?'role-admin':user.role==='VIEWER'?'role-viewer':'role-editor',project:'—',last:user.lastLoginAt?new Date(user.lastLoginAt).toLocaleString('zh-CN'):'未登录'})))
 const pendingAccountsView=computed(()=>pendingAccounts.value.map(user=>({...user,name:user.displayName||user.username,org:user.organization||'—',reason:user.applicationReason||user.remark||'—',time:new Date(user.createdAt).toLocaleString('zh-CN')})))
@@ -470,7 +440,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
         <button type="button" role="tab" :class="{active:adminTab==='pending'}" @click="adminTab='pending'"><Users :size="16"/>待审批账号<span class="tab-count">{{pendingAccounts.length}}</span></button>
         <button type="button" role="tab" :class="{active:adminTab==='users'}" @click="adminTab='users'"><User :size="16"/>用户管理<span class="tab-count">{{platformUsers.length}}</span></button>
         <button type="button" role="tab" :class="{active:adminTab==='factors'}" @click="openFactorTab"><SlidersHorizontal :size="16"/>因子填报</button>
-        <button type="button" role="tab" :class="{active:adminTab==='audit'}" @click="openAuditTab"><History :size="16"/>操作日志<span class="tab-count">{{auditLogs.length}}</span></button>
+        <button type="button" role="tab" :class="{active:adminTab==='audit'}" @click="adminTab='audit'"><History :size="16"/>操作日志</button>
       </div>
       <section v-if="adminTab==='pending'" class="admin-panel">
         <header class="admin-panel-head"><h2>待审批账号</h2></header>
@@ -480,11 +450,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
         <header class="admin-panel-head"><h2>用户管理</h2></header>
         <div class="table-wrap"><table class="admin-table"><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>所属项目</th><th>最近登录</th><th>操作</th></tr></thead><tbody><tr v-for="u in platformUsersView" :key="u.username"><td><b>{{u.username}}</b></td><td>{{u.name}}</td><td><span class="role-badge" :class="u.roleClass">{{u.role}}</span></td><td>{{u.project}}</td><td>{{u.last}}</td><td><span>{{u.status==='APPROVED'?'已通过':u.status==='REJECTED'?'已拒绝':'待审批'}}</span></td></tr></tbody></table></div>
       </section>
-      <section v-else-if="adminTab==='audit'" class="admin-panel">
-        <header class="admin-panel-head"><h2>操作日志</h2><div class="title-actions"><button class="outline-btn" type="button" :disabled="auditLoading" @click="loadAuditLogs">{{ auditLoading ? '读取中…' : '刷新' }}</button></div></header>
-        <p v-if="!auditLogsView.length" class="modal-note">{{ auditLoading ? '正在读取…' : '暂无操作日志' }}</p>
-        <div v-else class="table-wrap"><table class="admin-table"><thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>说明</th></tr></thead><tbody><tr v-for="log in auditLogsView" :key="log.id"><td class="tabular-nums">{{log.time}}</td><td>{{log.actor}}</td><td>{{log.action}}</td><td class="tabular-nums">{{log.target}}</td><td>{{log.detail}}</td></tr></tbody></table></div>
-      </section>
+      <AuditPanel v-else-if="adminTab==='audit'" @notify="toast"/>
       <section v-else-if="adminTab==='factors'" class="admin-panel admin-factor-panel">
         <header class="admin-panel-head">
           <h2>因子填报</h2>
@@ -589,17 +555,6 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
   </div>
 </section>
 </main></div>
-    <div v-if="showPassword" class="modal-backdrop" @click.self="showPassword=false">
-      <div class="modal-card">
-        <header><div><span class="modal-kicker"><Lock :size="14"/>账号安全</span><h2>修改密码</h2></div><button class="modal-close" aria-label="关闭" @click="showPassword=false"><X :size="17"/></button></header>
-        <p class="modal-note">修改后请用新密码重新登录；当前登录状态会在下次登录时生效。</p>
-        <div class="modal-form">
-          <label>当前密码<input v-model="passwordForm.current" type="password" autocomplete="current-password" placeholder="请输入当前密码"/></label>
-          <label>新密码<input v-model="passwordForm.next" type="password" autocomplete="new-password" placeholder="至少 8 位"/></label>
-          <label>确认新密码<input v-model="passwordForm.confirm" type="password" autocomplete="new-password" placeholder="再次输入新密码"/></label>
-        </div>
-        <footer><button class="outline-btn" @click="showPassword=false">取消</button><button class="primary-btn" :disabled="passwordSaving" @click="submitPasswordChange">{{ passwordSaving ? '保存中…' : '保存新密码' }}</button></footer>
-      </div>
-    </div>
-  <Transition name="toast"><div v-if="notice" class="toast-message"><CheckCircle2 :size="19"/>{{notice}}</div></Transition>
+    <PasswordModal :open="showPassword" @close="showPassword=false" @notify="toast"/>
+    <Transition name="toast"><div v-if="notice" class="toast-message"><CheckCircle2 :size="19"/>{{notice}}</div></Transition>
 </template>

@@ -10,9 +10,7 @@ import sharp from 'sharp'
 import { PrismaService } from '../prisma/prisma.service'
 import { AuditService } from '../audit/audit.service'
 import { LegacyConfigService } from './legacy-config.service'
-import { BuildFactorDto, CreateProjectDto, TransportFactorDto, UpdateProjectDto } from './project.dto'
-import type { TransportEnergyType } from '@carbonledger/shared'
-import { StandardsService } from '../standards/standards.service'
+import { CreateProjectDto, UpdateProjectDto } from './project.dto'
 
 /**
  * 项目权限模式：
@@ -27,7 +25,6 @@ function sharedProjectAccess(): boolean {
 @Injectable()
 export class ProjectsService implements OnModuleInit {
   private readonly logger = new Logger(ProjectsService.name)
-  private readonly standards = new StandardsService()
 
   constructor(
     private readonly prisma: PrismaService,
@@ -149,8 +146,6 @@ export class ProjectsService implements OnModuleInit {
         accountingStandard: dto.accountingStandard ?? 'GB/T 51366-2019',
       },
     })
-    // 新建项目时按旧版配置文件初始化项目级因子配置
-    await this.seedFactors(project.id, userId)
     await this.audit.record(userId, 'PROJECT_CREATED', 'PROJECT', String(project.id), project.projectName)
     return this.detail(project.id, userId)
   }
@@ -223,152 +218,4 @@ export class ProjectsService implements OnModuleInit {
 
   // ---------- 因子配置 ----------
 
-  async listBuildFactors(projectId: number, userId: number) {
-    await this.assertCanRead(projectId, userId)
-    return this.prisma.buildFactorConfig.findMany({
-      where: { projectId },
-      orderBy: { id: 'asc' },
-    })
-  }
-
-  async createBuildFactor(projectId: number, userId: number, dto: BuildFactorDto) {
-    await this.assertOwner(projectId, userId)
-    return this.prisma.buildFactorConfig.create({
-      data: {
-        projectId,
-        category: dto.category,
-        name: dto.name,
-        emissionFactor: Number(dto.emissionFactor),
-        materialUnit: dto.materialUnit,
-        recyclingFactor: Number(dto.recyclingFactor ?? 0),
-        recyclingCoefficient: Number(dto.recyclingCoefficient ?? 0),
-      },
-    })
-  }
-
-  async updateBuildFactor(projectId: number, userId: number, factorId: number, dto: BuildFactorDto) {
-    await this.assertOwner(projectId, userId)
-    const existing = await this.prisma.buildFactorConfig.findFirst({
-      where: { id: factorId, projectId },
-    })
-    if (!existing) throw new NotFoundException('建材因子配置不存在')
-    return this.prisma.buildFactorConfig.update({
-      where: { id: factorId },
-      data: {
-        category: dto.category,
-        name: dto.name,
-        emissionFactor: Number(dto.emissionFactor),
-        materialUnit: dto.materialUnit,
-        recyclingFactor: Number(dto.recyclingFactor ?? 0),
-        recyclingCoefficient: Number(dto.recyclingCoefficient ?? 0),
-      },
-    })
-  }
-
-  async removeBuildFactor(projectId: number, userId: number, factorId: number) {
-    await this.assertOwner(projectId, userId)
-    const existing = await this.prisma.buildFactorConfig.findFirst({
-      where: { id: factorId, projectId },
-    })
-    if (!existing) throw new NotFoundException('建材因子配置不存在')
-    await this.prisma.buildFactorConfig.delete({ where: { id: factorId } })
-    return { deleted: true }
-  }
-
-  async listTransportFactors(projectId: number, userId: number) {
-    await this.assertCanRead(projectId, userId)
-    return this.prisma.transportFactorConfig.findMany({
-      where: { projectId },
-      orderBy: { id: 'asc' },
-    })
-  }
-
-  async createTransportFactor(projectId: number, userId: number, dto: TransportFactorDto) {
-    await this.assertOwner(projectId, userId)
-    return this.prisma.transportFactorConfig.create({
-      data: { projectId, ...this.resolveTransportFactor(dto) },
-    })
-  }
-
-  async updateTransportFactor(
-    projectId: number,
-    userId: number,
-    factorId: number,
-    dto: TransportFactorDto,
-  ) {
-    await this.assertOwner(projectId, userId)
-    const existing = await this.prisma.transportFactorConfig.findFirst({
-      where: { id: factorId, projectId },
-    })
-    if (!existing) throw new NotFoundException('运输因子配置不存在')
-    return this.prisma.transportFactorConfig.update({
-      where: { id: factorId },
-      data: this.resolveTransportFactor(dto),
-    })
-  }
-
-  async removeTransportFactor(projectId: number, userId: number, factorId: number) {
-    await this.assertOwner(projectId, userId)
-    const existing = await this.prisma.transportFactorConfig.findFirst({
-      where: { id: factorId, projectId },
-    })
-    if (!existing) throw new NotFoundException('运输因子配置不存在')
-    await this.prisma.transportFactorConfig.delete({ where: { id: factorId } })
-    return { deleted: true }
-  }
-
-  /** 用旧版配置文件初始化项目级因子（新建项目自动调用；也可手动重新装载） */
-  async seedFactors(projectId: number, userId: number, overwrite = false) {
-    await this.assertOwner(projectId, userId)
-    const existingBuild = await this.prisma.buildFactorConfig.count({ where: { projectId } })
-    const existingTransport = await this.prisma.transportFactorConfig.count({ where: { projectId } })
-    if (!overwrite && (existingBuild > 0 || existingTransport > 0)) {
-      return { seeded: false, buildFactors: existingBuild, transportFactors: existingTransport }
-    }
-    if (overwrite) {
-      await this.prisma.buildFactorConfig.deleteMany({ where: { projectId } })
-      await this.prisma.transportFactorConfig.deleteMany({ where: { projectId } })
-    }
-    const buildFactors = this.legacyConfig.getBuildFactors()
-    const transportFactors = this.legacyConfig.getTransportFactors()
-    if (buildFactors.length > 0) {
-      await this.prisma.buildFactorConfig.createMany({
-        data: buildFactors.map(factor => ({ projectId, ...factor })),
-      })
-    }
-    if (transportFactors.length > 0) {
-      await this.prisma.transportFactorConfig.createMany({
-        data: transportFactors.map(factor => ({ projectId, ...factor })),
-      })
-    }
-    this.logger.log(
-      `项目 ${projectId} 已装载旧版因子：建材 ${buildFactors.length} 条、运输 ${transportFactors.length} 条`,
-    )
-    return {
-      seeded: true,
-      buildFactors: buildFactors.length,
-      transportFactors: transportFactors.length,
-    }
-  }
-
-  private resolveTransportFactor(dto: TransportFactorDto) {
-    if (dto.standardNo != null) {
-      const standard = this.standards.getTransportFactor(dto.standardNo)
-      return { vehicleName: standard.name, energyType: standard.energyType,
-        standardNo: standard.standardNo, source: standard.source,
-        emissionFactor: standard.emissionFactorKgPerTonneKm }
-    }
-    if (!dto.vehicleName?.trim() || !dto.energyType || dto.emissionFactor == null || !Number.isFinite(Number(dto.emissionFactor)) || Number(dto.emissionFactor) <= 0) {
-      throw new BadRequestException('自定义运输因子需要车辆名称、能源类型及正数因子')
-    }
-    return { vehicleName: dto.vehicleName.trim(), energyType: this.assertEnergyType(dto.energyType),
-      standardNo: null, source: 'CUSTOM', emissionFactor: Number(dto.emissionFactor) }
-  }
-
-  private assertEnergyType(value: string): TransportEnergyType {
-    if (!['柴油', '汽油', '电力', '内燃', '其他'].includes(value)) {
-      throw new BadRequestException('运输能源类型无效')
-    }
-    return value as TransportEnergyType
-  }
 }

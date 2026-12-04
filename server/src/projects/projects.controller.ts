@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Logger,
   Param,
   ParseIntPipe,
   Patch,
@@ -11,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common'
 import { ProjectsService } from './projects.service'
+import { ProjectFactorsService } from './project-factors.service'
 import { BuildFactorDto, CreateProjectDto, SeedFactorsDto, UpdateProjectDto, TransportFactorDto } from './project.dto'
 import { CurrentUser, type AuthUser } from '../auth/current-user.decorator'
 import { FileInterceptor } from '@nestjs/platform-express'
@@ -18,7 +20,12 @@ import { UploadedFile, UseInterceptors } from '@nestjs/common'
 
 @Controller('projects')
 export class ProjectsController {
-  constructor(private readonly projectsService: ProjectsService) {}
+  private readonly logger = new Logger(ProjectsController.name)
+
+  constructor(
+    private readonly projectsService: ProjectsService,
+    private readonly factors: ProjectFactorsService,
+  ) {}
 
   @Get()
   list(@CurrentUser() user: AuthUser) {
@@ -26,8 +33,13 @@ export class ProjectsController {
   }
 
   @Post()
-  create(@CurrentUser() user: AuthUser, @Body() dto: CreateProjectDto) {
-    return this.projectsService.create(user.userId, dto)
+  async create(@CurrentUser() user: AuthUser, @Body() dto: CreateProjectDto) {
+    const project = await this.projectsService.create(user.userId, dto)
+    // 新建项目时按内置旧版因子初始化：失败只记日志，不阻断建项目
+    await this.factors.seedFactors(project.id, user.userId).catch(error => {
+      this.logger.warn(`项目 ${project.id} 装载内置因子失败：${error instanceof Error ? error.message : error}`)
+    })
+    return project
   }
 
   @Get('dashboard')
@@ -80,7 +92,7 @@ export class ProjectsController {
 
   @Get(':id/build-factors')
   listBuildFactors(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
-    return this.projectsService.listBuildFactors(id, user.userId)
+    return this.factors.listBuildFactors(id, user.userId)
   }
 
   @Post(':id/build-factors')
@@ -89,7 +101,7 @@ export class ProjectsController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: BuildFactorDto,
   ) {
-    return this.projectsService.createBuildFactor(id, user.userId, dto)
+    return this.factors.createBuildFactor(id, user.userId, dto)
   }
 
   @Patch(':id/build-factors/:factorId')
@@ -99,7 +111,7 @@ export class ProjectsController {
     @Param('factorId', ParseIntPipe) factorId: number,
     @Body() dto: BuildFactorDto,
   ) {
-    return this.projectsService.updateBuildFactor(id, user.userId, factorId, dto)
+    return this.factors.updateBuildFactor(id, user.userId, factorId, dto)
   }
 
   @Delete(':id/build-factors/:factorId')
@@ -108,14 +120,14 @@ export class ProjectsController {
     @Param('id', ParseIntPipe) id: number,
     @Param('factorId', ParseIntPipe) factorId: number,
   ) {
-    return this.projectsService.removeBuildFactor(id, user.userId, factorId)
+    return this.factors.removeBuildFactor(id, user.userId, factorId)
   }
 
   // ---------- 运输因子配置 ----------
 
   @Get(':id/transport-factors')
   listTransportFactors(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
-    return this.projectsService.listTransportFactors(id, user.userId)
+    return this.factors.listTransportFactors(id, user.userId)
   }
 
   @Post(':id/transport-factors')
@@ -124,7 +136,7 @@ export class ProjectsController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: TransportFactorDto,
   ) {
-    return this.projectsService.createTransportFactor(id, user.userId, dto)
+    return this.factors.createTransportFactor(id, user.userId, dto)
   }
 
   @Patch(':id/transport-factors/:factorId')
@@ -134,7 +146,7 @@ export class ProjectsController {
     @Param('factorId', ParseIntPipe) factorId: number,
     @Body() dto: TransportFactorDto,
   ) {
-    return this.projectsService.updateTransportFactor(id, user.userId, factorId, dto)
+    return this.factors.updateTransportFactor(id, user.userId, factorId, dto)
   }
 
   @Delete(':id/transport-factors/:factorId')
@@ -143,7 +155,7 @@ export class ProjectsController {
     @Param('id', ParseIntPipe) id: number,
     @Param('factorId', ParseIntPipe) factorId: number,
   ) {
-    return this.projectsService.removeTransportFactor(id, user.userId, factorId)
+    return this.factors.removeTransportFactor(id, user.userId, factorId)
   }
 
   // ---------- 旧版因子装载 ----------
@@ -154,6 +166,6 @@ export class ProjectsController {
     @Param('id', ParseIntPipe) id: number,
     @Query() query: SeedFactorsDto,
   ) {
-    return this.projectsService.seedFactors(id, user.userId, query.overwrite)
+    return this.factors.seedFactors(id, user.userId, query.overwrite)
   }
 }
