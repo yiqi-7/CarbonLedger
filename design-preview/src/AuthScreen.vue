@@ -75,7 +75,7 @@ async function doRegister() {
       <div class="auth-brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div>
       <div class="auth-aside-body">
         <div class="eyebrow auth-eyebrow">CARBONLEDGER · 建筑碳数据平台</div>
-        <h2>让每一栋建筑<br/>的碳账本，算得清、核得可追溯。</h2>
+        <h2>让每一栋建筑的碳账本，<br/>算得清、核得实、可追溯。</h2>
         <p>覆盖建材生产、运输配送、现场施工与回收处置四个生命周期阶段，形成从数据到决策、从决策到证据的管理闭环。</p>
         <div class="auth-points">
           <div><ShieldCheck :size="18"/><span>分阶段核算与台账留痕</span></div>
