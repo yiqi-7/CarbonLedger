@@ -10,6 +10,7 @@ import ReportsView from './ReportsView.vue'
 import PasswordModal from './PasswordModal.vue'
 import AuditPanel from './AuditPanel.vue'
 import AuthScreen from './AuthScreen.vue'
+import FlipClock from './FlipClock.vue'
 import ProjectInfoPage from './ProjectInfoPage.vue'
 const stagePages=['建材碳排放','运输碳排放','施工碳排放','回收减碳']
 import { ref, computed, watch } from 'vue'
@@ -389,7 +390,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     <button class="stage-nav" :class="{active:activePage==='排放分析'}" @click="activePage='排放分析'"><span class="stage-num">07</span><span>排放分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='成本分析'}" @click="activePage='成本分析'"><span class="stage-num">08</span><span>成本分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='导出报告'}" @click="activePage='导出报告'"><span class="stage-num">09</span><span>导出报告</span></button>
-    <div class="side-bottom"><span class="online-dot"></span>{{workspace?'项目数据已加载':'正在加载项目数据'}}</div></aside><main class="main-area">
+    <div class="side-bottom"><span class="online-dot"></span>{{workspace?'项目数据已加载':'正在加载项目数据'}}</div></aside><main class="main-area"><header class="topbar topbar-actions-only"><div class="top-clock"><FlipClock /></div></header>
 <OverviewView v-if="activePage==='项目概览' && currentProject && workspace" :project="currentProject" :workspace="workspace" :project-image="projectImage" :refresh="refreshWorkspace" @navigate="activePage=$event" @pick-image="openImagePicker" @remove-image="removeProjectImage"/>
 <StageView v-else-if="stagePages.includes(activePage) && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 

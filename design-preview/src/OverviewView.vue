@@ -1,5 +1,4 @@
 <script setup>
-import FlipClock from './FlipClock.vue'
 import { computed } from 'vue'
 import { number as n, stageNames } from './useWorkspace.js'
 
@@ -305,7 +304,6 @@ const summaryRows = computed(() => {
         <small class="sc-kpi-unit">tCO₂e</small>
       </div>
     </div>
-    <div class="sc-clock"><FlipClock /></div>
   </div>
 
   <div class="sc-grid">

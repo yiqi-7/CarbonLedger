@@ -1001,7 +1001,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-page { min-height: 100%; padding: 12px 18px 18px; background: radial-gradient(120% 90% at 50% 40%, #0a2043 0%, #08172d 62%, #071427 100%); color: #dbe9f7; }
 .sc-kpis {
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
-  padding: 4px 0 14px;
+  padding: 4px 8px 14px;
 }
 .sc-kpi-list {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
@@ -1021,7 +1021,7 @@ tbody tr:hover { background: #fafcfe; }
 .sc-kpi-unit { font-size: 11.5px; color: #6f8dab; }
 .sc-kpi b { font-size: 28px; font-weight: 700; letter-spacing: -.5px; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .sc-kpi small { font-size: 13px; color: #8fb0cc; }
-.sc-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.36fr) minmax(0,1fr); grid-template-rows: minmax(320px,1.55fr) minmax(300px,1fr); gap: 14px; }
+.sc-grid { display: grid; grid-template-columns: minmax(0,1.14fr) minmax(0,1.1fr) minmax(0,1.14fr); grid-template-rows: minmax(320px,1.55fr) minmax(300px,1fr); gap: 14px; }
 .sc-panel { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 10px 14px 14px; border: 1px solid #28528d; border-radius: 6px; background: #112a50; }
 .sc-head { display: flex; align-items: center; gap: 8px; min-height: 34px; border-bottom: 1px solid #28528d; background: #143a6f; margin: -10px -14px 8px; padding: 8px 14px; border-radius: 5px 5px 0 0; }
 .sc-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: #eaf4ff; }
@@ -1057,7 +1057,9 @@ tbody tr:hover { background: #fafcfe; }
 .sc-donut-lg > div { width: 98px; height: 98px; }
 .sc-donut-lg b { font-size: 24px; }
 .sc-legend-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: #cfe6f8; font-size: 12px; min-width: 104px; }
-.sc-legend-list li { display: flex; align-items: center; gap: 7px; }
+.sc-legend-list li { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.sc-legend-list li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-legend-list li b { flex: 0 0 auto; margin-left: auto; }
 .sc-legend-list i { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
 .sc-legend-list b { margin-left: auto; color: #fff; font-variant-numeric: tabular-nums; }
 .sc-center { padding: 0; overflow: hidden; }
@@ -1118,7 +1120,7 @@ tbody tr:hover { background: #fafcfe; }
 }
 
 /* --- 涓€灞忛€傞厤涓庢€昏闆剁嚎鏌?--- */
-.sc-page { height: 100vh; display: flex; flex-direction: column; box-sizing: border-box; }
+.sc-page { height: calc(100vh - 76px); display: flex; flex-direction: column; box-sizing: border-box; }
 .sc-kpis { flex: 0 0 auto; padding-bottom: 12px; }
 .sc-grid { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0,1.5fr) minmax(0,1fr); }
 .sc-panel { min-height: 0; }
