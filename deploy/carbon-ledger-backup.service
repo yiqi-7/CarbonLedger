@@ -1,0 +1,13 @@
+﻿[Unit]
+Description=CarbonLedger 每日数据库备份
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/carbon-ledger-backup.env
+Environment=BACKUP_DIR=/var/backups/carbon-ledger
+ExecStart=/usr/bin/bash /opt/carbon-ledger/scripts/backup-postgres.sh
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

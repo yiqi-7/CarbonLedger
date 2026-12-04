@@ -164,6 +164,23 @@ TARGET_SHA=<完整 40 位 SHA> ALLOW_DATA_LOSS=1 bash scripts/deploy.sh
 备份位置：`/tmp/db-backup.dump.gz`、`/tmp/local-changes.patch`、`/tmp/dirty-files.tar.gz`。
 Nginx 站点根目录同时由 `web/dist` 切换到 `design-preview/dist`，配置备份在 `/root/arcnum.cn.bak-*`。
 
+## 探活与定时备份（systemd timer）
+
+仓库根目录 `deploy/` 提供了四个 unit 文件，首次部署时安装一次：
+
+```bash
+sudo install -m 644 deploy/carbon-ledger-healthcheck.service /etc/systemd/system/
+sudo install -m 644 deploy/carbon-ledger-healthcheck.timer   /etc/systemd/system/
+sudo install -m 644 deploy/carbon-ledger-backup.service      /etc/systemd/system/
+sudo install -m 644 deploy/carbon-ledger-backup.timer        /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now carbon-ledger-healthcheck.timer carbon-ledger-backup.timer
+```
+
+- **探活**：每 5 分钟调用 `scripts/healthcheck.sh`，检查 `/api/health/ready`、站点首页与 `carbon-ledger` 服务状态；异常写入 `/var/log/carbon-ledger-alert.log`，连续失败次数记录在 `/var/lib/carbon-ledger-healthcheck/consecutive-failures`，恢复时补一条恢复记录。日志没有外部告警通道，需要人工巡检或接入 webhook。
+- **备份**：每天 02:00（±10 分钟随机延迟）执行 `scripts/backup-postgres.sh`，读取 `/etc/carbon-ledger-backup.env` 中的 `DATABASE_URL`、`BACKUP_GPG_RECIPIENT`、`BACKUP_DIR`，写入 GPG 加密的 custom dump，并保留最近 4 份。
+- 手动验证：`sudo systemctl start carbon-ledger-healthcheck.service`、`sudo systemctl start carbon-ledger-backup.service`，然后看 `systemctl status` 与 `/var/backups/carbon-ledger`。
+
 ## 就绪检查
 
 API 提供两个健康接口：`GET /api/health` 是 liveness，只表示进程已启动；`GET /api/health/ready` 是 readiness，会以有界数据库探针确认应用依赖可用。readiness 成功时返回 HTTP 200 和 `{"status":"ok",...}`，失败时返回 HTTP 503。部署脚本检查 systemd 服务处于 active，并检查 readiness 返回的 JSON `status` 为 `ok`；只检查 `systemctl is-active` 不足以证明 API 已经可以接收请求。

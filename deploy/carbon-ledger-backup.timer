@@ -1,0 +1,11 @@
+﻿[Unit]
+Description=每日 02:00 备份 CarbonLedger 数据库
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+RandomizedDelaySec=10min
+Persistent=true
+Unit=carbon-ledger-backup.service
+
+[Install]
+WantedBy=timers.target

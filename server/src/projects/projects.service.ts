@@ -104,7 +104,6 @@ export class ProjectsService implements OnModuleInit {
       cityDistrict: project.cityDistrict,
       buildingArea: project.buildingArea,
       buildingType: project.buildingType,
-      workflowStatus: project.workflowStatus,
       outputValueWanYuan: project.outputValueWanYuan,
       recordCount: Object.values(project._count).reduce((total, count) => total + count, 0),
       updatedAt: project.updatedAt,
@@ -128,7 +127,6 @@ export class ProjectsService implements OnModuleInit {
         aboveGroundArea: dto.aboveGroundArea ?? null,
         belowGroundArea: dto.belowGroundArea ?? null,
         accountingPeriod: dto.accountingPeriod ?? '',
-        workflowStatus: dto.workflowStatus ?? 'ACCOUNTING',
         outputValueWanYuan: dto.outputValueWanYuan ?? null,
         primaryEnergySystems: dto.primaryEnergySystems ?? '',
         gridEmissionFactor: dto.gridEmissionFactor ?? null,
@@ -161,7 +159,13 @@ export class ProjectsService implements OnModuleInit {
     await this.assertCanRead(projectId, userId)
     const project = await this.prisma.project.findUnique({ where: { id: projectId } })
     if (!project) throw new NotFoundException('项目不存在')
-    return project
+    return this.projectView(project)
+  }
+
+  /** 项目状态概念已下线：响应里不再返回 workflowStatus（库中列保留） */
+  private projectView<T extends { workflowStatus?: string }>(project: T): Omit<T, 'workflowStatus'> {
+    const { workflowStatus: _omitted, ...rest } = project
+    return rest
   }
 
   async updateModelImage(projectId: number, userId: number, image: Buffer, filename: string, mimeType: string) {
@@ -186,13 +190,6 @@ export class ProjectsService implements OnModuleInit {
     return this.prisma.project.update({ where: { id: projectId }, data: { modelImage: null, modelImageName: '' } })
   }
 
-  async updateWorkflowStatus(projectId: number, userId: number, status: 'ACCOUNTING' | 'IN_REVIEW' | 'ARCHIVED') {
-    await this.assertOwner(projectId, userId)
-    const project = await this.prisma.project.update({ where: { id: projectId }, data: { workflowStatus: status } })
-    await this.audit.record(userId, 'PROJECT_STATUS_CHANGED', 'PROJECT', String(projectId), status)
-    return project
-  }
-
   async update(projectId: number, userId: number, dto: UpdateProjectDto) {
     await this.assertOwner(projectId, userId)
     const data: Record<string, unknown> = {}
@@ -207,13 +204,12 @@ export class ProjectsService implements OnModuleInit {
     for (const field of ['aboveGroundArea', 'belowGroundArea', 'gridEmissionFactor', 'gridEmissionFactorYear'] as const) {
       if (dto[field] !== undefined) data[field] = dto[field] === null ? null : Number(dto[field])
     }
-    if (dto.workflowStatus !== undefined) data.workflowStatus = dto.workflowStatus
     if (dto.outputValueWanYuan !== undefined) data.outputValueWanYuan = dto.outputValueWanYuan
     if (dto.modelImage !== undefined) data.modelImage = dto.modelImage
     if (dto.modelImageName !== undefined) data.modelImageName = dto.modelImageName
     const project = await this.prisma.project.update({ where: { id: projectId }, data })
     await this.audit.record(userId, 'PROJECT_UPDATED', 'PROJECT', String(projectId), project.projectName)
-    return project
+    return this.projectView(project)
   }
 
   /** 立即永久删除（不设回收站），级联删除核算数据、版本、因子配置 */

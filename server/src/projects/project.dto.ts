@@ -44,7 +44,6 @@ export class CreateProjectDto {
   @IsOptional() @IsString() @MaxLength(200) modelImageName?: string
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) aboveGroundArea?: number
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) belowGroundArea?: number
-  @IsOptional() @IsIn(['ACCOUNTING', 'IN_REVIEW', 'ARCHIVED']) workflowStatus?: string
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) outputValueWanYuan?: number | null
   @IsOptional() @IsString() @MaxLength(100) accountingPeriod?: string
   @IsOptional() @IsString() @MaxLength(200) primaryEnergySystems?: string
@@ -87,7 +86,6 @@ export class UpdateProjectDto {
   modelImageName?: string
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) aboveGroundArea?: number
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) belowGroundArea?: number
-  @IsOptional() @IsIn(['ACCOUNTING', 'IN_REVIEW', 'ARCHIVED']) workflowStatus?: string
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) outputValueWanYuan?: number | null
   @IsOptional() @IsString() @MaxLength(100) accountingPeriod?: string
   @IsOptional() @IsString() @MaxLength(200) primaryEnergySystems?: string

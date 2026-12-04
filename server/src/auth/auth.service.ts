@@ -1,9 +1,9 @@
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common'
+import { BadRequestException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import * as bcrypt from 'bcryptjs'
 import { PrismaService } from '../prisma/prisma.service'
 import { AuditService } from '../audit/audit.service'
-import { LoginDto } from './dto'
+import { ChangePasswordDto, LoginDto } from './dto'
 
 export interface LoginResult {
   accessToken: string
@@ -94,6 +94,20 @@ export class AuthService {
       accessToken,
       user: { id: user.id, username: user.username, role: payload.role },
     }
+  }
+
+  /** 修改自己的密码：校验当前密码，写入新哈希，并记录审计 */
+  async changePassword(userId: number, dto: ChangePasswordDto): Promise<{ changed: true }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } })
+    if (!user) throw new UnauthorizedException('用户不存在')
+    const matches = await bcrypt.compare(dto.currentPassword, user.passwordHash)
+    if (!matches) throw new BadRequestException('当前密码不正确')
+    if (dto.currentPassword === dto.newPassword) throw new BadRequestException('新密码不能与当前密码相同')
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10)
+    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } })
+    this.clearFailures(user.username)
+    await this.audit.record(userId, 'PASSWORD_CHANGED', 'USER', String(userId), '')
+    return { changed: true }
   }
 
   async me(userId: number): Promise<{ id: number; username: string; role: string; status: string }> {

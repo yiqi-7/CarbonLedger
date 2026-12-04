@@ -167,11 +167,10 @@ describe('CarbonLedger API (e2e)', () => {
       .expect(201)
     projectId = created.body.id
     expect(projectId).toBeGreaterThan(0)
-    expect(created.body.workflowStatus).toBe('ACCOUNTING')
+    expect(created.body.workflowStatus).toBeUndefined()
+    // 项目状态概念已下线：接口不再注册
     await server().patch(`/api/projects/${projectId}/workflow-status`)
-      .set('Authorization', `Bearer ${userToken}`).send({ status: 'IN_REVIEW' }).expect(200)
-    await server().patch(`/api/projects/${projectId}/workflow-status`)
-      .set('Authorization', `Bearer ${userToken}`).send({ status: 'INVALID' }).expect(400)
+      .set('Authorization', `Bearer ${userToken}`).send({ status: 'IN_REVIEW' }).expect(404)
     await server().patch(`/api/projects/${projectId}`)
       .set('Authorization', `Bearer ${userToken}`).send({ outputValueWanYuan: 1000 }).expect(200)
     const workspace = await server().get(`/api/projects/${projectId}/analysis/workspace`)
@@ -180,7 +179,7 @@ describe('CarbonLedger API (e2e)', () => {
     expect(workspace.body.summary.emission.emissionPerOutputValue).toBe(0)
     expect(workspace.body.summary.cost.costStages).toHaveLength(4)
     const catalog = await server().get('/api/projects').set('Authorization', `Bearer ${userToken}`).expect(200)
-    expect(catalog.body.find((item: { id: number }) => item.id === projectId)).toMatchObject({ workflowStatus: 'IN_REVIEW', recordCount: 0 })
+    expect(catalog.body.find((item: { id: number }) => item.id === projectId)).toMatchObject({ recordCount: 0 })
 
     const initialModelImage = await sharp({
       create: { width: 3, height: 2, channels: 3, background: '#287a54' },

@@ -1,0 +1,8 @@
+[Unit]
+Description=CarbonLedger API 探活（readiness + 站点首页）
+After=network-online.target carbon-ledger.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /opt/carbon-ledger/scripts/healthcheck.sh
+Group=ubuntu

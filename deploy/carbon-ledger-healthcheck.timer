@@ -1,0 +1,11 @@
+﻿[Unit]
+Description=每 5 分钟执行一次 CarbonLedger 探活
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=carbon-ledger-healthcheck.service
+
+[Install]
+WantedBy=timers.target

@@ -70,7 +70,7 @@ describe('Project membership permissions (e2e)', () => {
 
   it('viewer cannot mutate project, factors, records, reports, image or import', async () => {
     for (const [suffix, body] of [
-      ['', { projectName: '不可写' }], ['/workflow-status', { status: 'IN_REVIEW' }],
+      ['', { projectName: '不可写' }],
       ['/reports/metadata', { compiler: '不可写' }],
     ] as const) await api().patch(path(suffix)).set('Authorization', auth(2)).send(body).expect(403)
     for (const suffix of ['/build-materials/999', '/transport-records/999', '/construction-records/999', '/recycling-records/999', '/build-factors/999', '/transport-factors/999', '/model-image', '']) {

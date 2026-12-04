@@ -57,7 +57,20 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 echo "==> 1/9 获取远端提交 ($DEPLOY_BRANCH)"
-git fetch --all --prune
+# 服务器到 GitHub 的 TLS 经常抖动（GnuTLS / connection reset），固定 HTTP/1.1 并重试
+fetch_ok=0
+for attempt in 1 2 3; do
+  if git -c http.version=HTTP/1.1 fetch --all --prune; then
+    fetch_ok=1
+    break
+  fi
+  echo "    第 $attempt 次拉取失败，8 秒后重试…" >&2
+  sleep 8
+done
+if [[ "$fetch_ok" != "1" ]]; then
+  echo "错误：连续 3 次无法从远端拉取提交，请检查服务器到 GitHub 的网络。" >&2
+  exit 1
+fi
 REMOTE_REF="refs/remotes/origin/$DEPLOY_BRANCH"
 # 显式 SHA 可用于回滚已保留的提交，不要求该提交仍属于当前远端分支；
 # 无参数的日常发布才要求 origin/$DEPLOY_BRANCH 存在并解析为固定 SHA。

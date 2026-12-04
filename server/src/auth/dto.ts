@@ -40,3 +40,15 @@ export class RegisterDto {
   @MaxLength(200, { message: '备注不能超过 200 个字符' })
   remark: string = ''
 }
+
+export class ChangePasswordDto {
+  @IsString()
+  @IsNotEmpty({ message: '请输入当前密码' })
+  @MaxLength(100)
+  currentPassword!: string
+
+  @IsString()
+  @MinLength(8, { message: '新密码至少 8 位' })
+  @MaxLength(100, { message: '新密码不能超过 100 位' })
+  newPassword!: string
+}

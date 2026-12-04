@@ -3,6 +3,11 @@
 本文记录 `design-preview` 界面与后端实际接口的对应关系，以及本地验收方式。
 当前仓库只有一个前端 `design-preview`，旧版 `web/` 工作区已于本次重构下线。
 
+## 账号与审计
+
+- `PATCH /api/auth/password`：`{ currentPassword, newPassword }`，新密码 8–100 位，当前密码错误返回 400；成功后写入审计 `PASSWORD_CHANGED`。
+- `GET /api/admin/audit-logs?limit=200`：管理员只读，返回最近的操作日志（含 `actor`）。管理端「操作日志」页签使用。
+
 ## 项目权限（`PROJECT_ACCESS_MODE`，默认 `shared`）
 
 - 默认 `shared`：任何已审批用户都能看到并读写全部项目；`accessRole` 对非创建者返回 `EDITOR`。

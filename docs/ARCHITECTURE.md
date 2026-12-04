@@ -220,6 +220,12 @@ CurrentUser.userId + projectId
 - 项目列表在 `shared` 模式返回全部项目，非创建者的 `accessRole` 为 `EDITOR`，前端据此隐藏「删除项目」入口。
 - 若将来需要恢复按成员角色的细粒度权限，把环境变量设为 `owner` 即可，无需改代码。
 
+### 9.4.2 账号与审计
+
+- 密码修改走 `PATCH /auth/password`（校验当前密码、新密码 8 位以上），成功后写 `PASSWORD_CHANGED` 审计；界面入口在项目目录、管理端顶栏和项目内头像。
+- 管理端「操作日志」页签只读展示 `AuditLog`（时间 / 操作人 / 动作 / 对象 / 说明），用于权限共享后的事后追溯；接口 `GET /admin/audit-logs` 仅 `ADMIN` 可用。
+- 报告导出留痕由 `ReportSnapshot` 承担，导出报告页顶部显示最近一次导出的时间与数据指纹。
+
 ### 9.5 前端（design-preview）约束
 
 - 仓库只保留一个前端 `design-preview`：Vue 3 + Vite 单页应用，不含路由库，页面切换靠 `activePage` 状态。
