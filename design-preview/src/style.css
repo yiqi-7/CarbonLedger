@@ -87,8 +87,8 @@ i, em { font-style: normal; }
 .top-clock {
   position: absolute; left: 50%; transform: translateX(-50%);
   /* 与概览页顶部指标数字同级，视觉重量对齐 */
-  /* 顶栏只剩翻页钟：轻量字号，避免压过页面标题 */
-  font-size: 26px; font-weight: 600; letter-spacing: .3px; line-height: 1;
+  /* 顶栏只有翻页钟，放大到能撑起整条顶栏的高度 */
+  font-size: 42px; font-weight: 600; letter-spacing: .5px; line-height: 1;
   font-variant-numeric: tabular-nums; color: #5b6e86;
   pointer-events: none; white-space: nowrap;
 }
@@ -100,7 +100,7 @@ i, em { font-style: normal; }
 .period { font-size: 13px; color: #64768d; }
 .avatar { border: 0; border-radius: 50%; width: 34px; height: 34px; color: #286965; background: #def3ec; }
 .project-view .main-area { background: var(--navy); color: #edf4ff; }
-.project-view .topbar { background: #102036; border-color: #26374f; }
+.project-view .topbar { background: #102036; border-color: #26374f; height: 88px; }
 .project-view .crumb, .project-view .period { color: #adbed2; }
 .project-view .slash { color: #667e99; }
 .project-page, .entry-page, .stage-page { padding: 30px 28px 32px; max-width: 1920px; margin: 0 auto; }
@@ -1120,7 +1120,7 @@ tbody tr:hover { background: #fafcfe; }
 }
 
 /* --- 涓€灞忛€傞厤涓庢€昏闆剁嚎鏌?--- */
-.sc-page { height: calc(100vh - 76px); display: flex; flex-direction: column; box-sizing: border-box; }
+.sc-page { height: calc(100vh - 88px); display: flex; flex-direction: column; box-sizing: border-box; }
 .sc-kpis { flex: 0 0 auto; padding-bottom: 12px; }
 .sc-grid { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0,1.5fr) minmax(0,1fr); }
 .sc-panel { min-height: 0; }
