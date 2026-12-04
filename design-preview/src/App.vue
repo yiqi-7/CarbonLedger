@@ -300,7 +300,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     </header>
     <section class="directory-page">
       <div class="page-title dir-heading">
-        <div><div class="eyebrow">工作台 · 全部项目</div><h1>项目目录 <span class="title-tag dir-count">{{directoryProjects.length}} 个项目</span></h1></div>
+        <div><h1>项目目录 <span class="title-tag dir-count">{{directoryProjects.length}} 个项目</span></h1></div>
       </div>
       <div class="dir-toolbar"><label class="search-field"><Search :size="18"/><input v-model="projectSearch" placeholder="搜索项目名称或省市…"/></label></div>
       <p v-if="!directoryProjects.length" class="modal-note">还没有项目，点击“新建项目”开始核算。</p><p v-else-if="!filteredProjects.length" class="modal-note">没有匹配的项目，请修改搜索条件。</p><div class="project-card-grid">
@@ -324,7 +324,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     </div>
     <div v-if="showDelete" class="modal-backdrop" @click.self="showDelete=false">
       <div class="modal-card">
-        <header><div><span class="modal-kicker"><Trash2 :size="14"/>删除确认</span><h2>确认删除该项目？</h2></div><button class="modal-close" aria-label="关闭" @click="showDelete=false"><X :size="17"/></button></header>
+        <header><div><h2>确认删除该项目？</h2></div><button class="modal-close" aria-label="关闭" @click="showDelete=false"><X :size="17"/></button></header>
         <div class="modal-warning"><Ban :size="19"/><div><b>删除后不可恢复</b>该项目及其阶段记录、因子配置将被永久删除。</div></div>
         <footer><button class="outline-btn" @click="showDelete=false">取消</button><button class="pcard-delete modal-delete-confirm" @click="deleteSelectedProject">确认删除</button></footer>
       </div>
