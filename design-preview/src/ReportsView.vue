@@ -77,24 +77,6 @@ async function saveCover() {
   }
 }
 watch(() => props.project?.id, () => { if (props.page === '导出报告') loadCover() }, { immediate: true })
-const lastExport = ref(null)
-async function loadLastExport() {
-  if (!props.project?.id) return
-  try {
-    const rows = await apiRequest(`/projects/${props.project.id}/reports/snapshots`)
-    lastExport.value = Array.isArray(rows) && rows.length ? rows[0] : null
-  } catch {
-    lastExport.value = null
-  }
-}
-watch(() => props.project?.id, () => { if (props.page === '导出报告') loadLastExport() }, { immediate: true })
-const lastExportText = computed(() => {
-  const row = lastExport.value
-  if (!row) return ''
-  const time = row.createdAt ? new Date(row.createdAt).toLocaleString('zh-CN', { hour12: false }) : ''
-  const fingerprint = row.dataFingerprint ? ` · 数据指纹 ${row.dataFingerprint}` : ''
-  return `最近导出 ${time}${fingerprint}`
-})
 const overviewRows = computed(() => [
   ['项目名称', text(info.value.projectName), '项目地址', text(info.value.address)],
   ['建筑类型 / 功能', text(info.value.buildingType), '地上 / 地下建筑面积', areaText.value],
@@ -172,7 +154,7 @@ const stageSummaryRows = computed(() => {
 <section v-if="page==='导出报告'" class="report-page">
   <div v-if="error" class="workspace-error" role="alert"><span>{{error}}</span><button type="button" aria-label="关闭错误" @click="clearError"><X :size="16"/></button></div>
   <div class="page-title">
-    <div><div class="eyebrow">报告中心 · {{projectName}} · {{periodText}}</div><h1>导出报告</h1><p v-if="lastExportText" class="report-last-export">{{lastExportText}}</p>
+    <div><div class="eyebrow">报告中心 · {{projectName}} · {{periodText}}</div><h1>导出报告</h1>
       </div>
     <div class="title-actions"><button class="outline-btn" type="button" :disabled="busy" @click="downloadCurrent('excel')"><Download :size="16"/>Excel 明细</button><button class="outline-btn" type="button" :disabled="busy" @click="downloadCurrent('pdf')"><Download :size="16"/>PDF 报告</button><button class="primary-btn" type="button" :disabled="busy" @click="downloadCurrent('word')"><FileDown :size="16"/>{{busy?'生成中…':'导出报告'}}</button></div>
   </div>
@@ -216,7 +198,6 @@ const stageSummaryRows = computed(() => {
 
 </template>
 <style scoped>
-.report-last-export { margin: 6px 0 0; color: #7b8ea4; font-size: 12.5px; letter-spacing: .1px; }
 .workspace-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 13px 16px; border: 1px solid #ae645e; border-radius: 8px; color: #ffd8cd; background: #3e262c; }
 .workspace-error button { background: none; border: 0; color: inherit; }
 </style>
