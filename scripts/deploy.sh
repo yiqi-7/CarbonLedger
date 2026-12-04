@@ -56,7 +56,7 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-echo "==> 1/7 获取远端提交 ($DEPLOY_BRANCH)"
+echo "==> 1/9 获取远端提交 ($DEPLOY_BRANCH)"
 git fetch --all --prune
 REMOTE_REF="refs/remotes/origin/$DEPLOY_BRANCH"
 # 显式 SHA 可用于回滚已保留的提交，不要求该提交仍属于当前远端分支；
@@ -93,10 +93,10 @@ if [[ "$(git rev-parse HEAD)" != "$TARGET_SHA" ]]; then
   exit 1
 fi
 
-echo "==> 2/8 安装完整构建依赖"
+echo "==> 2/9 安装完整构建依赖"
 NPM_CONFIG_PRODUCTION=false NODE_ENV=development npm ci --include=dev
 
-echo "==> 3/8 准备生产 Prisma schema"
+echo "==> 3/9 准备生产 Prisma schema"
 SCHEMA="server/prisma/schema.production.prisma"
 trap 'rm -f -- "${SCHEMA:-}"' EXIT
 sed 's/provider = "sqlite"/provider = "postgresql"/' server/prisma/schema.prisma > "$SCHEMA"
@@ -105,21 +105,25 @@ if grep -q 'provider = "sqlite"' "$SCHEMA"; then
   exit 1
 fi
 
-echo "==> 4/8 生成 Prisma Client"
+echo "==> 4/9 生成 Prisma Client"
 DATABASE_URL="$DATABASE_URL" npx prisma generate --schema "$SCHEMA"
 
-echo "==> 5/8 同步数据库结构"
+echo "==> 5/9 同步数据库结构"
 DATABASE_URL="$DATABASE_URL" npx prisma db push --schema "$SCHEMA" --skip-generate
 
-echo "==> 6/8 构建"
+echo "==> 6/9 构建 API 与共享包"
 NPM_CONFIG_PRODUCTION=false NODE_ENV=development npm run build
 
-echo "==> 7/8 准备运行时依赖"
+echo "==> 7/9 构建前端（design-preview 独立依赖）"
+(cd design-preview && NPM_CONFIG_PRODUCTION=false NODE_ENV=development npm ci --include=dev --no-audit --no-fund)
+(cd design-preview && NPM_CONFIG_PRODUCTION=false NODE_ENV=development npm run build)
+
+echo "==> 8/9 准备运行时依赖"
 npm prune --omit=dev
 # npm 版本差异可能改写 lockfile 的可选平台元数据；部署不应留下工作树漂移。
 git restore --source=HEAD --staged --worktree -- package-lock.json
 
-echo "==> 8/8 重启 API 服务"
+echo "==> 9/9 重启 API 服务"
 sudo systemctl restart carbon-ledger
 
 echo "==> 就绪检查（最多等待 24 秒）"
