@@ -1,3 +1,9 @@
+## 分支约定
+
+- 只维护两个分支：`main`（默认）与 `feature/design-preview`，两者内容始终一致。
+- 本地已配置 `remote.origin.push`，`git push origin` 会同时更新这两个远端分支；不需要分别推送。
+- 其它分支（`feature/frontend-improvements`、`feature/style-lab`、`feature/ui-style-system` 等）为历史实验分支，不再改动。
+
 # Quality gates（质量门禁）
 
 以下命令在仓库根执行，提交或分享构建前必须全部通过。
