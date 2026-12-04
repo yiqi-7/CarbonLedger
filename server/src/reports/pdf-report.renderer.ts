@@ -23,7 +23,7 @@ export class PdfReportRenderer {
   private pdfFontPath = ''
 
   async render(snapshot: ReportSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
-    const data = buildReportData(snapshot, metadata)
+    const data = this.normalizeGlyphs(buildReportData(snapshot, metadata))
     const document = new PDFDocument({
       size: 'A4',
       margins: { top: 56, bottom: 60, left: 48, right: 48 },
@@ -74,6 +74,23 @@ export class PdfReportRenderer {
     this.decoratePages(document, data.cover.title)
     document.end()
     return completed
+  }
+
+  /**
+   * Noto Sans CJK 不含拉丁下标数字（U+2080–2089），直接输出会变成方框。
+   * PDF 里统一下标降级为普通数字：tCO2e。
+   */
+  private normalizeGlyphs<T>(value: T): T {
+    if (typeof value === 'string') {
+      return value.replace(/[\u2080-\u2089]/g, char => String(char.charCodeAt(0) - 0x2080)) as unknown as T
+    }
+    if (Array.isArray(value)) return value.map(item => this.normalizeGlyphs(item)) as unknown as T
+    if (value && typeof value === 'object') {
+      const result: Record<string, unknown> = {}
+      for (const [key, item] of Object.entries(value as Record<string, unknown>)) result[key] = this.normalizeGlyphs(item)
+      return result as T
+    }
+    return value
   }
 
   private cover(
