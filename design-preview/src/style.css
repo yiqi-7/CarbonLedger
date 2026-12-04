@@ -143,9 +143,6 @@ h1 { font-size: 30px; line-height: 1.4; font-weight: 700; letter-spacing: -.6px;
 .project-image-panel { grid-column: 2; grid-row: 1 / 3; padding-bottom: 316px; }
 .project-image-panel header { flex-wrap: nowrap; }
 .project-image-panel h2 { font-size: 19px; }
-.image-tools { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
-.image-tools button { border: 1px solid #3b5775; border-radius: 6px; background: #213b56; color: #e4f2ff; padding: 7px 9px; min-height: 36px; font-size: 14px; }
-.image-tools button:hover { background: #305476; }
 .image-input { display: none; }
 .project-image-frame { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 0; height: auto; margin: 10px 0; border-radius: 9px; border: 1px solid #2f4a67; background: radial-gradient(ellipse at center,#224365 0%,#152b43 70%); padding: 6px; overflow: hidden; }
 /* Never stretch or crop uploaded images. The frame fills the panel's free height,
@@ -835,9 +832,24 @@ tbody tr:hover { background: #fafcfe; }
 .info-form .radio-pill.checked { border-color: #7cc2ab; background: #eef8f3; color: #1f735b; font-weight: 600; }
 .info-form .radio-pill input { width: 15px; height: 15px; margin: 0; padding: 0; accent-color: #238a70; }
 .info-image-card .wcard-head { align-items: center; }
-.info-image-card .image-tools button { min-height: 36px; padding: 7px 10px; border: 1px solid #dbe5ef; border-radius: 7px; background: #f5f9fd; color: #3f5671; font-size: 13.5px; }
-.info-image-card .image-tools button:hover { background: #eaf2fb; }
 .info-image-frame { flex: none; height: 300px; margin: 0; border-radius: 10px; }
+.info-image-card .project-image-frame { position: relative; }
+.image-actions {
+  position: absolute; top: 10px; right: 10px; display: flex; gap: 6px;
+  padding: 4px; border-radius: 8px;
+  background: rgba(16, 32, 54, 0.62);
+  backdrop-filter: blur(4px);
+  opacity: .92; transition: opacity .15s ease;
+}
+.image-actions:hover { opacity: 1; }
+.image-actions button {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 9px; border: 1px solid rgba(219, 232, 244, 0.28); border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06); color: #e8f3ff; font-size: 12.5px; line-height: 1;
+}
+.image-actions button:hover { background: rgba(255, 255, 255, 0.16); }
+.image-actions button.danger { border-color: rgba(255, 173, 173, 0.45); color: #ffd3d3; }
+.image-actions button.danger:hover { background: rgba(214, 74, 74, 0.32); }
 .info-image-card .model-placeholder > small { font-size: 13.5px; }
 .scope-list { display: grid; gap: 12px; }
 .scope-item { display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border: 1px solid #edf2f8; border-radius: 9px; background: #f8fafc; }

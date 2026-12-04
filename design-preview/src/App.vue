@@ -508,14 +508,15 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
           </div>
         </article>
         <article class="wcard info-image-card">
-        <header class="wcard-head">
-          <div><h2>项目图片</h2></div>
-          <div class="image-tools"><button @click="openInfoImagePicker"><ImagePlus :size="15"/>{{projectImage?'替换':'上传'}}</button><button v-if="projectImage" @click="removeProjectImage" aria-label="删除图片"><Trash2 :size="15"/></button></div>
-          <input ref="infoImageInput" class="image-input" type="file" accept="image/*" @change="loadProjectImage"/>
-        </header>
+        <header class="wcard-head"><h2>项目图片</h2></header>
+        <input ref="infoImageInput" class="image-input" type="file" accept="image/*" @change="loadProjectImage"/>
         <div class="wcard-body">
           <div class="project-image-frame info-image-frame">
             <img v-if="projectImage" :src="projectImage" alt="项目图片"/>
+            <div v-if="projectImage" class="image-actions">
+              <button type="button" @click="openInfoImagePicker"><ImagePlus :size="14"/>替换</button>
+              <button type="button" class="danger" @click="removeProjectImage"><Trash2 :size="14"/>删除</button>
+            </div>
             <div v-else class="model-placeholder"><div class="building-model"><span></span><span></span><span></span><span></span></div><b>项目图片预览</b><small>上传项目照片作为项目封面与报告封面</small><button @click="openInfoImagePicker">选择图片</button></div>
           </div>
         </div>
