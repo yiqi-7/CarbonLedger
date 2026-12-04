@@ -375,7 +375,6 @@ async function saveInline() {
     <div>
       <div class="eyebrow">生命周期阶段 · {{ project.name }}</div>
       <h1>{{ page }}</h1>
-      <p>{{ project.accountingPeriod || '核算周期未填写' }}　·　阶段数据与排放结构</p>
     </div>
     <div class="title-actions">
       <button class="outline-btn" type="button" :disabled="busy || loading" @click="refreshData"><RefreshCw :size="16"/>{{ loading ? '刷新中…' : '刷新数据' }}</button>

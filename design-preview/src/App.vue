@@ -291,8 +291,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     <div class="side-bottom"><span class="online-dot"></span>项目数据 · 实时同步</div>
   </aside>
   <main class="main-area">
-    <header class="topbar">
-      <div><span class="crumb">碳建智算平台</span><span class="slash">/</span><b>项目目录</b></div>
+    <header class="topbar topbar-actions-only">
       <div class="top-actions">
         <button class="primary-btn" @click="showCreate=true"><Plus :size="17"/>新建项目</button>
         <button class="outline-btn" @click="openPasswordModal"><Lock :size="16"/>修改密码</button>
@@ -344,8 +343,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
         <div class="side-bottom"><span class="online-dot"></span>管理员视图 · 实时数据</div>
   </aside>
   <main class="main-area">
-    <header class="topbar">
-      <div><span class="crumb">碳建智算平台</span><span class="slash">/</span><b>管理端</b></div>
+    <header class="topbar topbar-actions-only">
       <div class="top-actions"><button class="outline-btn" @click="openPasswordModal"><Lock :size="16"/>修改密码</button><button class="outline-btn" @click="logout"><LogOut :size="16"/>退出登录</button></div>
     </header>
     <section class="admin-page">
@@ -393,7 +391,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     <button class="stage-nav" :class="{active:activePage==='排放分析'}" @click="activePage='排放分析'"><span class="stage-num">07</span><span>排放分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='成本分析'}" @click="activePage='成本分析'"><span class="stage-num">08</span><span>成本分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='导出报告'}" @click="activePage='导出报告'"><span class="stage-num">09</span><span>导出报告</span></button>
-    <div class="side-bottom"><span class="online-dot"></span>{{workspace?'项目数据已加载':'正在加载项目数据'}}</div></aside><main class="main-area"><header class="topbar"><div><span class="crumb">碳排放管理</span><span class="slash">/</span><b>{{activePage}}</b></div><div v-if="activePage==='项目概览'" class="top-clock"><FlipClock /></div><div class="top-actions"><span class="period">{{currentProject?.accountingPeriod||'核算周期未填写'}}</span><button class="avatar" type="button" :title="`${sessionUser?.username} · 修改密码`" @click="openPasswordModal">{{sessionUser?.username?.slice(0,1)||'用'}}</button></div></header>
+    <div class="side-bottom"><span class="online-dot"></span>{{workspace?'项目数据已加载':'正在加载项目数据'}}</div></aside><main class="main-area"><header class="topbar topbar-actions-only"><div v-if="activePage==='项目概览'" class="top-clock"><FlipClock /></div><div class="top-actions"><span class="period">{{currentProject?.accountingPeriod||'核算周期未填写'}}</span><button class="avatar" type="button" :title="`${sessionUser?.username} · 修改密码`" @click="openPasswordModal">{{sessionUser?.username?.slice(0,1)||'用'}}</button></div></header>
 <OverviewView v-if="activePage==='项目概览' && currentProject && workspace" :project="currentProject" :workspace="workspace" :project-image="projectImage" :refresh="refreshWorkspace" @navigate="activePage=$event" @pick-image="openImagePicker" @remove-image="removeProjectImage"/>
 <StageView v-else-if="stagePages.includes(activePage) && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 

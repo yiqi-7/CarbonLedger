@@ -1747,3 +1747,6 @@ tbody tr:hover { background: #fafcfe; }
 
 /* 项目卡去掉版本后只剩两项统计，双列铺满以便左右留白一致 */
 .pcard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* 顶栏只保留右侧操作区时，整体靠右对齐 */
+.topbar-actions-only { justify-content: flex-end; }
