@@ -179,6 +179,7 @@ sudo systemctl enable --now carbon-ledger-healthcheck.timer carbon-ledger-backup
 
 - **探活**：每 5 分钟调用 `scripts/healthcheck.sh`，检查 `/api/health/ready`、站点首页与 `carbon-ledger` 服务状态；异常写入 `/var/log/carbon-ledger-alert.log`，连续失败次数记录在 `/var/lib/carbon-ledger-healthcheck/consecutive-failures`，恢复时补一条恢复记录。日志没有外部告警通道，需要人工巡检或接入 webhook。
 - **备份**：每天 02:00（±10 分钟随机延迟）执行 `scripts/backup-postgres.sh`，读取 `/etc/carbon-ledger-backup.env` 中的 `DATABASE_URL`、`BACKUP_GPG_RECIPIENT`、`BACKUP_DIR`，写入 GPG 加密的 custom dump，并保留最近 4 份。
+- **内容去重**：脚本先用「每张表的行数 + 最大 id」算出内容指纹，与上次备份的指纹（`$BACKUP_DIR/.last-content-fingerprint`）比较；库内容没变化时跳过，不生成重复备份，输出 `skip=...`。需要无条件备份时用 `FORCE=1`。注意：`pg_dump` 自带时间戳，因此不能用 dump 字节做比较。
 - 手动验证：`sudo systemctl start carbon-ledger-healthcheck.service`、`sudo systemctl start carbon-ledger-backup.service`，然后看 `systemctl status` 与 `/var/backups/carbon-ledger`。
 
 ## 就绪检查
