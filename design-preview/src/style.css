@@ -100,7 +100,7 @@ i, em { font-style: normal; }
 .period { font-size: 13px; color: #64768d; }
 .avatar { border: 0; border-radius: 50%; width: 34px; height: 34px; color: #286965; background: #def3ec; }
 .project-view .main-area { background: var(--navy); color: #edf4ff; }
-.project-view .topbar { background: #102036; border-color: #26374f; height: 88px; }
+.project-view .topbar { background: #102036; border-color: #26374f; border-bottom: 0; height: 88px; }
 .project-view .crumb, .project-view .period { color: #adbed2; }
 .project-view .slash { color: #667e99; }
 .project-page, .entry-page, .stage-page { padding: 30px 28px 32px; max-width: 1920px; margin: 0 auto; }
