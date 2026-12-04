@@ -68,7 +68,7 @@ export class PdfReportRenderer {
     document.moveDown(0.4)
     document.fontSize(8).fillColor(COLOR_MUTED).text(data.summaryNote, { width: this.contentWidth(document) })
 
-    this.chart(document, '碳排放分析图（tCO₂e）', data.chartLabels, data.chartEmission)
+    this.chart(document, '碳排放分析图（tCO2e）', data.chartLabels, data.chartEmission)
     this.chart(document, '成本分析图（万元）', data.chartLabels, data.chartCost)
 
     this.decoratePages(document, data.cover.title)
