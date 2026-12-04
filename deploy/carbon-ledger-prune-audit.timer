@@ -1,0 +1,10 @@
+[Unit]
+Description=CarbonLedger 每日清理过期审计日志（03:30 左右）
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

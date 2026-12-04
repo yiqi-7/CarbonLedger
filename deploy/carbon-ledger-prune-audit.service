@@ -1,0 +1,11 @@
+[Unit]
+Description=CarbonLedger 清理过期审计日志
+
+[Service]
+Type=oneshot
+# 保留天数可通过 /etc/carbon-ledger-prune.env 覆盖（默认 90 天）
+EnvironmentFile=-/etc/carbon-ledger-prune.env
+Environment=AUDIT_RETENTION_DAYS=90
+ExecStart=/usr/bin/bash /opt/carbon-ledger/scripts/prune-audit-logs.sh
+Nice=10
+IOSchedulingClass=idle
