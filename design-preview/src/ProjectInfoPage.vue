@@ -190,7 +190,7 @@ async function removeProjectImage() {
               <label>结构形式<input v-model="form.structure" placeholder="如 框架剪力墙结构"/></label>
               <label>设计使用年限<input v-model="form.life" placeholder="如 50 年"/></label>
               <label>核算期<select v-model="form.period" @change="applyRegionalFactor"><option value="">请选择核算年度</option><option v-for="y in ACCOUNTING_YEARS" :key="y" :value="String(y)">{{y}} 年度</option><option v-if="form.period && !ACCOUNTING_YEARS.includes(Number(form.period))" :value="form.period">{{form.period}}（历史填写）</option></select></label>
-              <label>主要能源系统<input v-model="form.energy" placeholder="电力、柴油、汽油"/></label>
+              <label class="span-2">主要能源系统<input v-model="form.energy" placeholder="电力、柴油、汽油"/></label>
               <label class="span-2">电网排放因子（按省份自动匹配区域电网）
                 <input :value="regionalFactorText" readonly :title="regionalFactorHint" placeholder="选择省份与核算期后自动匹配"/>
               </label>
@@ -211,6 +211,8 @@ async function removeProjectImage() {
             </div>
           </div>
         </article>
+      </div>
+      <div class="info-side">
         <article class="wcard">
           <header class="wcard-head"><h2>项目周期与负责人</h2></header>
           <div class="wcard-body">
@@ -222,8 +224,6 @@ async function removeProjectImage() {
             </div>
           </div>
         </article>
-      </div>
-      <div class="info-side">
         <article class="wcard">
           <header class="wcard-head"><h2>核算范围</h2></header>
           <div class="wcard-body">

@@ -1750,3 +1750,7 @@ tbody tr:hover { background: #fafcfe; }
 
 /* 顶栏只保留右侧操作区时，整体靠右对齐 */
 .topbar-actions-only { justify-content: flex-end; }
+
+/* 右栏较窄，表单单列排布，避免长选项被截断 */
+.info-side .info-form { grid-template-columns: 1fr; }
+.info-side .info-form .span-2 { grid-column: auto; }
