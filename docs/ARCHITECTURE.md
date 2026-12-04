@@ -227,6 +227,13 @@ CurrentUser.userId + projectId
 - 管理端「操作日志」页签只读展示 `AuditLog`（时间 / 操作人 / 动作 / 对象 / 说明），用于权限共享后的事后追溯；接口 `GET /admin/audit-logs` 仅 `ADMIN` 可用。
 - 报告导出留痕由 `ReportSnapshot` 承担，导出报告页顶部显示最近一次导出的时间与数据指纹。
 
+### 9.4.3 代码规范
+
+- `eslint.config.mjs` 使用 flat config，覆盖 `server/src`、`packages/shared/src`、`server/test` 与 `design-preview/src`。
+- 只启用"找问题"的规则（未使用变量、未定义变量、Vue 必备规则），不启用格式类规则；`npm run lint` 要求 0 error。
+- `.vue` 内关闭未使用变量检查：`<script setup>` 的变量由模板引用，JS 系规则无法识别。
+- 中文排版使用的全角空格属于有意格式，`no-irregular-whitespace` 关闭。
+
 ### 9.5 前端（design-preview）约束
 
 - 仓库只保留一个前端 `design-preview`：Vue 3 + Vite 单页应用，不含路由库，页面切换靠 `activePage` 状态。

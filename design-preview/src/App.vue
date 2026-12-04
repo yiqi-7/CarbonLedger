@@ -219,7 +219,6 @@ function stageImport() { return stageImportTables[activePage.value] || stageImpo
 
 const stages=[{name:'建材碳排放',value:'443',share:'75%',detail:'水泥、钢材、玻璃材料排放排行',color:'#64b5ff'},{name:'运输碳排放',value:'5.71',share:'1%',detail:'车辆运输记录排放对比',color:'#66d8c0'},{name:'施工碳排放',value:'39.76',share:'7%',detail:'电力、柴油、汽油能源构成',color:'#ffbf69'},{name:'回收减碳',value:'101.19',share:'17%',detail:'回收类别减排构成',color:'#b49aff'}]
 const materials=[['铸造生铁',225.7],['水泥P52.5',177],['钢绞板',22],['通用陶瓷砖',18],['页岩石',0.3]], energies=[['电力',22.4],['柴油',12.6],['汽油',4.76]], transports=[['轻型汽油货车',1.15],['重型载货汽车',1.24],['中型汽油货车',1.73],['重型柴油货车',1.59]], recycling=[['金属',100]]
-const stageRecords=()=>stageRows[activePage.value]||[]
 const stageData=()=>stages.find(s=>s.name===activePage.value)
 const currentProject=ref(null), workspace=ref(null)
 async function refreshWorkspace(){if(!currentProject.value?.id)return;workspace.value=await apiRequest(`/projects/${currentProject.value.id}/analysis/workspace`)}

@@ -3,7 +3,6 @@ import { ProjectFactorsService } from './project-factors.service'
 import { ProjectsService } from './projects.service'
 import { StandardsService } from '../standards/standards.service'
 import type { PrismaService } from '../prisma/prisma.service'
-import type { AuditService } from '../audit/audit.service'
 import type { LegacyConfigService } from './legacy-config.service'
 
 describe('project transport factor selection', () => {

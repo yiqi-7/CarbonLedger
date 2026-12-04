@@ -22,6 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate --schema server/prisma/schema.prisma
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

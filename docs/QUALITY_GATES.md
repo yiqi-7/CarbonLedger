@@ -1,3 +1,7 @@
+## ESLint 门禁
+
+`npm run lint` 覆盖后端、共享内核与 `design-preview`，要求 **0 error**；warning 不阻断（当前主要是显式 `any` 与 Vue 属性默认值提示）。规则只找问题不做格式化，避免与业务无关的 diff。
+
 # Quality gates
 
 Run these commands from the repository root before sharing a build:

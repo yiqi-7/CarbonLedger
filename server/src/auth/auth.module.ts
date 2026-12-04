@@ -4,7 +4,7 @@ import { JwtModule } from '@nestjs/jwt'
 import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
 import { AuditModule } from '../audit/audit.module'
-import { createJwtOptions, type JwtEnvironment } from './jwt.config'
+import { createJwtOptions } from './jwt.config'
 
 @Module({
   imports: [

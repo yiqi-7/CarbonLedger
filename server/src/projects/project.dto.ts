@@ -5,7 +5,6 @@ import {
   IsOptional,
   IsString,
   IsInt,
-  IsIn,
   MaxLength,
   Min,
 } from 'class-validator'

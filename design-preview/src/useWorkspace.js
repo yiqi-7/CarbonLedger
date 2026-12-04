@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { apiRequest, API_BASE } from './api.js'
 
 export const stageNames = ['建材碳排放', '运输碳排放', '施工碳排放', '回收减碳']

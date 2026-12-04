@@ -16,7 +16,6 @@ describe('Project membership permissions (e2e)', () => {
   const ids: number[] = []
   const tokens: string[] = []
   let projectId: number
-  let versionId: number
   const api = () => request(app.getHttpServer())
   const auth = (index: number) => `Bearer ${tokens[index]}`
   const path = (suffix = '') => `/api/projects/${projectId}${suffix}`
