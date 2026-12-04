@@ -296,7 +296,6 @@ tbody tr:hover { background: #fafcfe; }
 .stage-single small { color: #7b8fa6; font-size: 13px; }
 .stage-single b { color: #1f3a57; font-size: 19px; font-weight: 700; }
 .stage-single b i { font-size: 13px; font-weight: 500; color: #7d90a7; }
-.stage-single-note { margin: 12px 0 0; color: #8fa3b8; font-size: 13px; line-height: 1.6; }
 @media (max-width: 700px) { .stage-single { grid-template-columns: 1fr; gap: 12px; } }
 .stage-detail-grid { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.35fr); gap: 22px; align-items: stretch; }
 .stage-card { min-width: 0; min-height: 460px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 26px; }

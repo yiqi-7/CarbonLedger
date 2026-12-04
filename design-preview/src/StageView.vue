@@ -441,7 +441,6 @@ async function saveInline() {
             <div><small>排放量</small><b>{{ n(energyRows[0].value) }} <i>tCO₂e</i></b></div>
             <div><small>占本阶段</small><b>100%</b></div>
           </div>
-          <p class="stage-single-note">当前阶段仅一种能源；出现两种及以上时自动生成能源构成图。</p>
         </template>
         <template v-else>
           <div class="energy-stack"><i v-for="(row, index) in energyRows" :key="row.name" :style="{ width: barWidth(row.value, energyMax) }" :class="'energy-' + (index % 3)"></i></div>
@@ -457,7 +456,6 @@ async function saveInline() {
           <div><small>减碳量</small><b>{{ n(recycleRows[0].value) }} <i>tCO₂e</i></b></div>
           <div><small>类别占比</small><b>100%</b></div>
         </div>
-        <p class="stage-single-note">当前仅一个回收类别；出现两个类别及以上时自动生成构成环图。</p>
       </template>
       <div v-else-if="recycleRows.length" class="recycle-chart">
         <div class="recycle-donut" :style="{ background: recycleDonut }"><div><b>100%</b><small>类别占比</small></div></div>
