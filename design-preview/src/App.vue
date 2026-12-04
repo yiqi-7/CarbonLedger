@@ -14,6 +14,13 @@ import { apiRequest } from './api.js'
 import { useAuth } from './useAuth.js'
 import { Boxes, ClipboardList, Truck, Factory, Recycle, PackageCheck, ChevronRight, ChevronsLeft, ChevronsRight, Plus, Download, Search, CheckCircle2, ImagePlus, Trash2, ArrowLeft, LogIn, LogOut, User, Lock, UserPlus, ShieldCheck, LayoutGrid, Building2, X, Check, Ban, Users, FileText, Clock, MapPin, Info, ChartPie, ChartColumn, Calculator, SlidersHorizontal, History, FileSpreadsheet, FileDown, Upload, Save, Send, TrendingUp, CircleGauge, Coins, Wallet, PenLine, CalendarDays, Ruler, Layers, Tags } from 'lucide-vue-next'
 const activePage=ref('项目概览'), notice=ref(''), search=ref(''), projectImage=ref(''), imageInput=ref(null)
+
+/* 视图状态持久化：刷新后回到原来的项目与页面，而不是退回项目目录 */
+const VIEW_STATE_KEY='carbonledger-view-state'
+const WORKSPACE_PAGES=['项目概览','项目信息','建材碳排放','运输碳排放','施工碳排放','回收减碳','排放分析','成本分析','导出报告']
+function readViewState(){try{const raw=localStorage.getItem(VIEW_STATE_KEY);return raw?JSON.parse(raw):null}catch{return null}}
+function persistViewState(){try{if(view.value!=='workspace')return;localStorage.setItem(VIEW_STATE_KEY,JSON.stringify({projectId:selectedProjectId.value,page:activePage.value}))}catch{}}
+function dropViewState(){try{localStorage.removeItem(VIEW_STATE_KEY)}catch{}}
 /* 左侧栏收起/展开：状态持久化，收起后主区域自动占满宽度（参考旧版前端的边缘按钮交互）。 */
 const sidebarCollapsed=ref(localStorage.getItem('carbonledger-sidebar-collapsed')==='1')
 function toggleSidebar(){sidebarCollapsed.value=!sidebarCollapsed.value;localStorage.setItem('carbonledger-sidebar-collapsed',sidebarCollapsed.value?'1':'0')}
@@ -45,9 +52,9 @@ const filteredProjects=computed(()=>directoryProjects.value.filter(p=>`${p.proje
 function toast(msg){notice.value=msg;setTimeout(()=>notice.value='',2200)}
 function mapProject(project){return {...project,initial:(project.projectName||'项').slice(0,1),name:project.projectName,location:[project.province,project.cityDistrict].filter(Boolean).join(' · ')||'未填写地区',area:Number(project.buildingArea||0).toLocaleString('zh-CN'),records:String(project.recordCount||0),updated:project.updatedAt?new Date(project.updatedAt).toLocaleDateString('zh-CN'):'—'}}
 async function loadProjects(){directoryProjects.value=(await apiRequest('/projects')).map(mapProject);if(selectedProjectId.value&&!directoryProjects.value.some(p=>p.id===selectedProjectId.value))selectedProjectId.value=null}
-async function doLogin(){if(!loginUsername.value||!loginPassword.value){loginError.value='请输入用户名和密码';return}loginError.value='';authNotice.value='';try{await authenticate(loginUsername.value,loginPassword.value);await loadProjects();view.value='projects';loginPassword.value=''}catch(error){loginError.value=error.message}}
+async function doLogin(){if(!loginUsername.value||!loginPassword.value){loginError.value='请输入用户名和密码';return}loginError.value='';authNotice.value='';try{await authenticate(loginUsername.value,loginPassword.value);await loadProjects();loginPassword.value='';await restoreSavedView()}catch(error){loginError.value=error.message}}
 async function doRegister(){try{if(registerForm.value.password!==registerConfirm.value)throw new Error('两次输入的密码不一致');await apiRequest('/auth/register',{method:'POST',body:registerForm.value});view.value='login';loginError.value='';authNotice.value='注册申请已提交，请等待管理员审批';registerForm.value={username:'',password:'',displayName:'',organization:'',applicationReason:''}}catch(error){loginError.value=error.message}}
-function logout(){clearSession();directoryProjects.value=[];selectedProjectId.value=null;currentProject.value=null;workspace.value=null;view.value='login';loginError.value='';authNotice.value=''}
+function logout(){dropViewState();clearSession();directoryProjects.value=[];selectedProjectId.value=null;currentProject.value=null;workspace.value=null;view.value='login';loginError.value='';authNotice.value=''}
 async function refreshProjects(){try{await loadProjects()}catch(error){toast(error.message)}}
 async function createProject(){try{if(!projectForm.value.projectName.trim())throw new Error('请输入项目名称');if(!(Number(projectForm.value.buildingArea)>0))throw new Error('建筑面积必须大于 0');const created=await apiRequest('/projects',{method:'POST',body:{...projectForm.value,buildingArea:Number(projectForm.value.buildingArea),aboveGroundArea:projectForm.value.aboveGroundArea?Number(projectForm.value.aboveGroundArea):undefined,belowGroundArea:projectForm.value.belowGroundArea?Number(projectForm.value.belowGroundArea):undefined,gridEmissionFactor:projectForm.value.gridEmissionFactor?Number(projectForm.value.gridEmissionFactor):undefined,gridEmissionFactorYear:projectForm.value.gridEmissionFactorYear?Number(projectForm.value.gridEmissionFactorYear):undefined}});await loadProjects();selectedProjectId.value=created.id;showCreate.value=false;projectForm.value={projectName:'',province:'',cityDistrict:'',address:'',buildingArea:'',aboveGroundArea:'',belowGroundArea:'',floorCount:'',buildingType:'公共建筑',structureType:'',designLife:'',startDate:'',plannedCompletionDate:'',projectManager:'',accountingStandard:'GB/T 51366-2019',accountingPeriod:'',primaryEnergySystems:'',gridEmissionFactor:'',gridEmissionFactorYear:''};toast('项目已创建')}catch(error){toast(error.message)}}
 async function deleteSelectedProject(){if(!selectedProjectId.value)return;try{await apiRequest(`/projects/${selectedProjectId.value}`,{method:'DELETE'});directoryProjects.value=directoryProjects.value.filter(p=>p.id!==selectedProjectId.value);selectedProjectId.value=null;showDelete.value=false;toast('项目已删除')}catch(error){toast(error.message)}}
@@ -214,7 +221,24 @@ const currentProject=ref(null), workspace=ref(null)
 async function refreshWorkspace(){if(!currentProject.value?.id)return;workspace.value=await apiRequest(`/projects/${currentProject.value.id}/analysis/workspace`)}
 async function openProject(projectOrId){const id=typeof projectOrId==='object'?projectOrId.id:projectOrId;if(!id){toast('请先选择项目');return}try{const p=await apiRequest(`/projects/${id}`);currentProject.value=p;selectedProjectId.value=id;projectImage.value=p.modelImage||'';projectInfo.value={name:p.projectName||'',province:p.province||'',city:p.cityDistrict||'',area:String(p.buildingArea??''),floors:p.floorCount||'',buildingType:p.buildingType||'公共建筑',structure:p.structureType||'',life:p.designLife||'',start:p.startDate||'',end:p.plannedCompletionDate||'',manager:p.projectManager||'',standard:p.accountingStandard||'GB/T 51366-2019',period:(ACCOUNTING_YEARS.includes(Number((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]))?String((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]):(p.accountingPeriod||'')),energy:p.primaryEnergySystems||'',gridFactor:p.gridEmissionFactor==null?'':String(p.gridEmissionFactor),gridYear:p.gridEmissionFactorYear==null?'':String(p.gridEmissionFactorYear)};regionOfProvince(projectInfo.value.province);await refreshWorkspace();activePage.value='项目概览';view.value='workspace'}catch(error){toast(error.message)}}
 async function saveProjectInfo(){if(!currentProject.value?.id)return;projectSaving.value=true;try{const f=projectInfo.value;const area=Number(String(f.area).replaceAll(',',''));if(!(area>0))throw new Error('建筑面积必须大于 0');const data={projectName:f.name.trim(),province:f.province,cityDistrict:f.city,address:[f.province,f.city].filter(Boolean).join(' '),buildingType:f.buildingType,buildingArea:area,floorCount:f.floors,structureType:f.structure,designLife:f.life,startDate:f.start,plannedCompletionDate:f.end,projectManager:f.manager,accountingStandard:f.standard,accountingPeriod:f.period,primaryEnergySystems:f.energy,gridEmissionFactor:f.gridFactor===''?null:Number(f.gridFactor),gridEmissionFactorYear:f.gridYear===''?null:Number(f.gridYear)};currentProject.value=await apiRequest(`/projects/${currentProject.value.id}`,{method:'PATCH',body:data});await refreshWorkspace();await loadProjects();toast('项目信息已保存')}catch(error){toast(error.message)}finally{projectSaving.value=false}}
-loadSession().then(ok=>{if(ok){view.value='projects';refreshProjects()}})
+/* 回到项目目录：清空持久化的工作区状态，保证刷新后仍停在目录 */
+function goDirectory(){dropViewState();view.value='projects'}
+/* 还原上次停留的项目与页面；没有可还原的状态就停在项目目录 */
+async function restoreSavedView(){
+  const saved=readViewState()
+  const target=saved&&saved.projectId&&directoryProjects.value.find(p=>p.id===saved.projectId)
+  if(!target){dropViewState();view.value='projects';return}
+  await openProject(target.id)
+  if(view.value==='workspace'&&saved.page&&WORKSPACE_PAGES.includes(saved.page))activePage.value=saved.page
+}
+/* 启动：恢复会话后接着还原工作区位置 */
+loadSession().then(async ok=>{
+  if(!ok)return
+  await refreshProjects()
+  await restoreSavedView()
+})
+/* 工作区内的项目或页面变化时立即落盘 */
+watch([selectedProjectId,activePage,view],persistViewState)
 const platformRoleLabels={ADMIN:'管理员',USER:'普通用户',EDITOR:'编辑者',VIEWER:'查看者'}
 const platformUsersView=computed(()=>platformUsers.value.map(user=>({...user,name:user.displayName||user.username,role:platformRoleLabels[user.role]||user.role,roleClass:user.role==='ADMIN'?'role-admin':user.role==='VIEWER'?'role-viewer':'role-editor',project:'—',last:user.lastLoginAt?new Date(user.lastLoginAt).toLocaleString('zh-CN'):'未登录'})))
 const pendingAccountsView=computed(()=>pendingAccounts.value.map(user=>({...user,name:user.displayName||user.username,org:user.organization||'—',reason:user.applicationReason||user.remark||'—',time:new Date(user.createdAt).toLocaleString('zh-CN')})))
@@ -393,7 +417,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     <div class="brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div>
     <div class="project-chip platform-user"><span class="project-avatar">{{(sessionUser?.username||'用').slice(0,1)}}</span><span><b>{{sessionUser?.username}}</b><small>{{sessionUser?.role==='ADMIN'?'管理员':'用户'}}</small></span></div>
     <div class="nav-label">平台导航</div>
-    <button class="nav-item" @click="view='projects'"><LayoutGrid :size="19"/>项目目录</button>
+    <button class="nav-item" @click="goDirectory"><LayoutGrid :size="19"/>项目目录</button>
     <button class="nav-item active"><ShieldCheck :size="19"/>管理端</button>
         <div class="side-bottom"><span class="online-dot"></span>管理员视图 · 实时数据</div>
   </aside>
@@ -405,7 +429,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     <section class="admin-page">
       <div class="page-title">
         <div><h1>管理端 <span class="title-tag admin-tag">admin</span></h1></div>
-        <div class="title-actions"><button class="outline-btn" @click="view='projects'"><ArrowLeft :size="16"/>返回项目目录</button></div>
+        <div class="title-actions"><button class="outline-btn" @click="goDirectory"><ArrowLeft :size="16"/>返回项目目录</button></div>
       </div>
       <div class="admin-tabs" role="tablist">
         <button type="button" role="tab" :class="{active:adminTab==='pending'}" @click="adminTab='pending'"><Users :size="16"/>待审批账号<span class="tab-count">{{pendingAccounts.length}}</span></button>
@@ -435,7 +459,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     </section>
   </main>
 </div>
-<div v-else class="app-shell" :class="{'project-view':activePage==='项目概览','sidebar-collapsed':sidebarCollapsed}"><input ref="imageInput" class="image-input" type="file" accept="image/*" @change="loadProjectImage"/><aside class="sidebar workspace-sidebar" :class="{'sidebar-collapsed':sidebarCollapsed}"><button type="button" class="sidebar-toggle" :class="{'sidebar-toggle-collapsed':sidebarCollapsed}" :aria-label="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" :title="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" @click="toggleSidebar"><ChevronsLeft v-if="!sidebarCollapsed" :size="14"/><ChevronsRight v-else :size="14"/></button><div class="brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div><div class="project-chip"><span class="project-avatar">CL</span><span><b>{{currentProject?.projectName}}</b><small>{{currentProject?.accountingPeriod||'建造碳数据'}}</small></span></div><button class="sidebar-back" @click="view='projects'"><ArrowLeft :size="16"/>返回项目目录</button><div class="nav-label">项目导航</div>
+<div v-else class="app-shell" :class="{'project-view':activePage==='项目概览','sidebar-collapsed':sidebarCollapsed}"><input ref="imageInput" class="image-input" type="file" accept="image/*" @change="loadProjectImage"/><aside class="sidebar workspace-sidebar" :class="{'sidebar-collapsed':sidebarCollapsed}"><button type="button" class="sidebar-toggle" :class="{'sidebar-toggle-collapsed':sidebarCollapsed}" :aria-label="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" :title="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" @click="toggleSidebar"><ChevronsLeft v-if="!sidebarCollapsed" :size="14"/><ChevronsRight v-else :size="14"/></button><div class="brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div><div class="project-chip"><span class="project-avatar">CL</span><span><b>{{currentProject?.projectName}}</b><small>{{currentProject?.accountingPeriod||'建造碳数据'}}</small></span></div><button class="sidebar-back" @click="goDirectory"><ArrowLeft :size="16"/>返回项目目录</button><div class="nav-label">项目导航</div>
     <button class="stage-nav" :class="{active:activePage==='项目概览'}" @click="activePage='项目概览'"><span class="stage-num">01</span><span>项目概览</span></button>
     <button class="stage-nav" :class="{active:activePage==='项目信息'}" @click="activePage='项目信息'"><span class="stage-num">02</span><span>项目信息</span></button>
     <button class="stage-nav" :class="{active:activePage==='建材碳排放'}" @click="activePage='建材碳排放'"><span class="stage-num">03</span><span>建材碳排放</span></button>
