@@ -207,6 +207,19 @@ CurrentUser.userId + projectId
 
 内部调用允许在上游已完成授权后省略重复查询，但必须明确标注为内部协调入口，并保证所有查询、更新、删除继续带 `projectId` 作用域。
 
+### 9.4.1 项目权限模式
+
+`PROJECT_ACCESS_MODE` 控制项目级权限，默认 `shared`：
+
+| 模式 | 读取 | 写入（记录、因子、项目信息、导入） | 删除项目 / 成员管理 |
+|---|---|---|---|
+| `shared`（默认） | 全部已审批用户 | 全部已审批用户 | 仅项目创建者与管理员 |
+| `owner` | 项目成员 | OWNER、EDITOR | 仅 OWNER |
+
+- 判定集中在 `ProjectsService.assertAccess`；`shared` 模式下仍要求账号 `APPROVED`。
+- 项目列表在 `shared` 模式返回全部项目，非创建者的 `accessRole` 为 `EDITOR`，前端据此隐藏「删除项目」入口。
+- 若将来需要恢复按成员角色的细粒度权限，把环境变量设为 `owner` 即可，无需改代码。
+
 ### 9.5 前端（design-preview）约束
 
 - 仓库只保留一个前端 `design-preview`：Vue 3 + Vite 单页应用，不含路由库，页面切换靠 `activePage` 状态。

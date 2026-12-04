@@ -3,6 +3,12 @@
 本文记录 `design-preview` 界面与后端实际接口的对应关系，以及本地验收方式。
 当前仓库只有一个前端 `design-preview`，旧版 `web/` 工作区已于本次重构下线。
 
+## 项目权限（`PROJECT_ACCESS_MODE`，默认 `shared`）
+
+- 默认 `shared`：任何已审批用户都能看到并读写全部项目；`accessRole` 对非创建者返回 `EDITOR`。
+- 删除项目（`DELETE /projects/:id`）与成员管理（`/projects/:id/members`）始终只对创建者或管理员开放，其他用户返回 403。
+- 切到 `owner` 模式可恢复 OWNER / EDITOR / VIEWER 的按成员隔离。
+
 ## 本地验收方式
 
 ```bash

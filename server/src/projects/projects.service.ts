@@ -14,6 +14,16 @@ import { BuildFactorDto, CreateProjectDto, TransportFactorDto, UpdateProjectDto 
 import type { TransportEnergyType } from '@carbonledger/shared'
 import { StandardsService } from '../standards/standards.service'
 
+/**
+ * 项目权限模式：
+ * - shared（默认）：任何已审批用户都能读写全部项目；删除项目、管理成员仍限创建者或管理员。
+ * - owner：回到按项目成员角色判定（OWNER / EDITOR / VIEWER）。
+ * 通过环境变量 PROJECT_ACCESS_MODE 切换，便于以后恢复细粒度权限。
+ */
+function sharedProjectAccess(): boolean {
+  return (process.env.PROJECT_ACCESS_MODE ?? 'shared').toLowerCase() !== 'owner'
+}
+
 @Injectable()
 export class ProjectsService implements OnModuleInit {
   private readonly logger = new Logger(ProjectsService.name)
@@ -50,6 +60,16 @@ export class ProjectsService implements OnModuleInit {
     })
     if (!project) throw new NotFoundException('项目不存在')
     if (project.ownerId === userId) return
+    if (sharedProjectAccess()) {
+      const actor = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { status: true, role: true },
+      })
+      if (actor?.status !== 'APPROVED') throw new ForbiddenException('账号未通过审批')
+      // 共享模式下普通读写对全部已审批用户开放；删除项目与成员管理仍限创建者或管理员
+      if (access !== 'owner' || actor.role === 'ADMIN') return
+      throw new ForbiddenException('只有项目创建者或管理员可以执行该操作')
+    }
     if (access !== 'owner') {
       const member = await this.prisma.projectMember.findUnique({
         where: { projectId_userId: { projectId, userId } },
@@ -62,8 +82,9 @@ export class ProjectsService implements OnModuleInit {
   }
 
   async list(userId: number) {
+    const shared = sharedProjectAccess()
     const projects = await this.prisma.project.findMany({
-      where: { OR: [
+      where: shared ? {} : { OR: [
         { ownerId: userId },
         { members: { some: { userId, role: { in: ['EDITOR', 'VIEWER'] }, user: { status: 'APPROVED' } } } },
       ] },
@@ -76,7 +97,8 @@ export class ProjectsService implements OnModuleInit {
     })
     return projects.map(project => ({
       id: project.id,
-      accessRole: project.ownerId === userId ? 'OWNER' : project.members[0]?.role,
+      // 共享模式下非创建者拥有编辑权限，返回 EDITOR 以便前端隐藏“删除项目”
+      accessRole: project.ownerId === userId ? 'OWNER' : (shared ? 'EDITOR' : project.members[0]?.role),
       projectName: project.projectName,
       province: project.province,
       cityDistrict: project.cityDistrict,

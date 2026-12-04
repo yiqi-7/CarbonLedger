@@ -1,3 +1,6 @@
+/** 这些用例验证 PROJECT_ACCESS_MODE=owner 下的成员角色隔离，需要显式固定模式。 */
+process.env.PROJECT_ACCESS_MODE = 'owner'
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Test } from '@nestjs/testing'
 import { ValidationPipe, type INestApplication } from '@nestjs/common'
