@@ -68,6 +68,8 @@ export default [
       'vue/first-attribute-linebreak': 'off',
       'vue/multiline-html-element-content-newline': 'off',
       'vue/no-v-html': 'warn',
+      // 项目统一写紧凑插值（{{x}}），这条纯风格规则不开
+      'vue/mustache-interpolation-spacing': 'off',
     },
   },
 

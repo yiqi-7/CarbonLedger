@@ -706,7 +706,7 @@ describe('CarbonLedger API (e2e)', () => {
       .get(`/api/projects/${projectId}/construction-records`)
       .set('Authorization', `Bearer ${userToken}`)
       .expect(200)
-    const importedRecord = constructionList.body.find((item: any) => item.machineryName === '进口塔吊')
+    const importedRecord = (constructionList.body as Array<{ id: number; machineryName: string }>).find(item => item.machineryName === '进口塔吊')
     const patchedImported = await server()
       .patch(`/api/projects/${projectId}/construction-records/${importedRecord.id}`)
       .set('Authorization', `Bearer ${userToken}`)

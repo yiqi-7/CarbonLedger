@@ -8,7 +8,12 @@ import { defaultTransportDistance } from './transportDefaults.js'
 /* 生命周期阶段页：结构照 proto-App.vue 的 stage-page，数据全部取自服务端 workspace。
    单位约定：阶段值 = 建材 build.totalEmission / 运输 transport.totalEmission /
    施工 construction.totalEmission ÷ 1000 / 回收 recycling.totalReduction。 */
-const props = defineProps({ page: String, project: Object, workspace: Object, refresh: Function })
+const props = defineProps({
+  page: { type: String, default: '' },
+  project: { type: Object, default: null },
+  workspace: { type: Object, default: null },
+  refresh: { type: Function, default: () => {} },
+})
 const project = computed(() => ({ ...props.project, name: props.project?.projectName || props.project?.name || '未命名项目' }))
 const { error, busy, summary, records, stages, deleteRecord, importFile, download, paths } = useWorkspace(props)
 

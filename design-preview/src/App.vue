@@ -10,6 +10,7 @@ import ReportsView from './ReportsView.vue'
 import FlipClock from './FlipClock.vue'
 import PasswordModal from './PasswordModal.vue'
 import AuditPanel from './AuditPanel.vue'
+import AuthScreen from './AuthScreen.vue'
 const stagePages=['建材碳排放','运输碳排放','施工碳排放','回收减碳']
 import { ref, computed, watch } from 'vue'
 import { apiRequest } from './api.js'
@@ -28,9 +29,8 @@ const sidebarCollapsed=ref(localStorage.getItem('carbonledger-sidebar-collapsed'
 function toggleSidebar(){sidebarCollapsed.value=!sidebarCollapsed.value;localStorage.setItem('carbonledger-sidebar-collapsed',sidebarCollapsed.value?'1':'0')}
 const view=ref('login'), adminTab=ref('pending'), showCreate=ref(false), showDelete=ref(false)
 const showPassword=ref(false)
-const authNotice=ref(''), loginError=ref(''), loginUsername=ref(''), loginPassword=ref('')
-const registerForm=ref({username:'',password:'',displayName:'',organization:'',applicationReason:''}), registerConfirm=ref('')
-const {sessionUser,sessionToken,loadSession,login:authenticate,clearSession}=useAuth()
+const authNotice=ref(''), loginError=ref('')
+const {sessionUser,sessionToken,loadSession,clearSession}=useAuth()
 const directoryProjects=ref([]), selectedProjectId=ref(null), projectSearch=ref('')
 /* 管理端「因子填报」：管理员选择项目后为该项目的因子库填报 */
 const factorProjectId=ref(null)
@@ -55,10 +55,15 @@ const filteredProjects=computed(()=>directoryProjects.value.filter(p=>`${p.proje
 function toast(msg){notice.value=msg;setTimeout(()=>notice.value='',2200)}
 function mapProject(project){return {...project,initial:(project.projectName||'项').slice(0,1),name:project.projectName,location:[project.province,project.cityDistrict].filter(Boolean).join(' · ')||'未填写地区',area:Number(project.buildingArea||0).toLocaleString('zh-CN'),records:String(project.recordCount||0),updated:project.updatedAt?new Date(project.updatedAt).toLocaleDateString('zh-CN'):'—'}}
 async function loadProjects(){directoryProjects.value=(await apiRequest('/projects')).map(mapProject);if(selectedProjectId.value&&!directoryProjects.value.some(p=>p.id===selectedProjectId.value))selectedProjectId.value=null}
-async function doLogin(){if(!loginUsername.value||!loginPassword.value){loginError.value='请输入用户名和密码';return}loginError.value='';authNotice.value='';try{await authenticate(loginUsername.value,loginPassword.value);await loadProjects();loginPassword.value='';await restoreSavedView()}catch(error){loginError.value=error.message}}
-async function doRegister(){try{if(registerForm.value.password!==registerConfirm.value)throw new Error('两次输入的密码不一致');await apiRequest('/auth/register',{method:'POST',body:registerForm.value});view.value='login';loginError.value='';authNotice.value='注册申请已提交，请等待管理员审批';registerForm.value={username:'',password:'',displayName:'',organization:'',applicationReason:''}}catch(error){loginError.value=error.message}}
+/* 认证页登录成功后：加载项目并尽量还原上次位置 */
+async function onAuthenticated(){
+  authNotice.value=''
+  loginError.value=''
+  await refreshProjects()
+  await restoreSavedView()
+}
 function openPasswordModal(){showPassword.value=true}
-function logout(){dropViewState();clearSession();directoryProjects.value=[];selectedProjectId.value=null;currentProject.value=null;workspace.value=null;view.value='login';loginError.value='';authNotice.value=''}
+function logout(){dropViewState();clearSession();directoryProjects.value=[];selectedProjectId.value=null;currentProject.value=null;workspace.value=null;view.value='login';loginError.value='';authNotice.value='';authNotice.value=''}
 async function refreshProjects(){try{await loadProjects()}catch(error){toast(error.message)}}
 async function createProject(){try{if(!projectForm.value.projectName.trim())throw new Error('请输入项目名称');if(!(Number(projectForm.value.buildingArea)>0))throw new Error('建筑面积必须大于 0');const created=await apiRequest('/projects',{method:'POST',body:{...projectForm.value,buildingArea:Number(projectForm.value.buildingArea),aboveGroundArea:projectForm.value.aboveGroundArea?Number(projectForm.value.aboveGroundArea):undefined,belowGroundArea:projectForm.value.belowGroundArea?Number(projectForm.value.belowGroundArea):undefined,gridEmissionFactor:projectForm.value.gridEmissionFactor?Number(projectForm.value.gridEmissionFactor):undefined,gridEmissionFactorYear:projectForm.value.gridEmissionFactorYear?Number(projectForm.value.gridEmissionFactorYear):undefined}});await loadProjects();selectedProjectId.value=created.id;showCreate.value=false;projectForm.value={projectName:'',province:'',cityDistrict:'',address:'',buildingArea:'',aboveGroundArea:'',belowGroundArea:'',floorCount:'',buildingType:'公共建筑',structureType:'',designLife:'',startDate:'',plannedCompletionDate:'',projectManager:'',accountingStandard:'GB/T 51366-2019',accountingPeriod:'',primaryEnergySystems:'',gridEmissionFactor:'',gridEmissionFactorYear:''};toast('项目已创建')}catch(error){toast(error.message)}}
 async function deleteSelectedProject(){if(!selectedProjectId.value)return;try{await apiRequest(`/projects/${selectedProjectId.value}`,{method:'DELETE'});directoryProjects.value=directoryProjects.value.filter(p=>p.id!==selectedProjectId.value);selectedProjectId.value=null;showDelete.value=false;toast('项目已删除')}catch(error){toast(error.message)}}
@@ -292,73 +297,7 @@ const materialFactors=[{material:'P·O 42.5 水泥',category:'胶凝材料',unit
 const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'公路运输',unit:'t·km',factor:'0.00272'},{vehicle:'中型柴油货车（载重 10t）',category:'公路运输',unit:'t·km',factor:'0.00410'},{vehicle:'轻型汽油货车（载重 2t）',category:'公路运输',unit:'t·km',factor:'0.01120'},{vehicle:'电动货车（载重 20t）',category:'公路运输',unit:'t·km',factor:'0.00103'}]
 </script>
 <template>
-<div v-if="view==='login'" class="auth-screen">
-  <aside class="auth-aside">
-    <div class="auth-brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div>
-    <div class="auth-aside-body">
-      <div class="eyebrow auth-eyebrow">CARBONLEDGER · 建筑碳数据平台</div>
-      <h2>让每一栋建筑<br/>的碳账本，算得清、核得可追溯。</h2>
-      <p>覆盖建材生产、运输配送、现场施工与回收处置四个生命周期阶段，形成从数据到决策、从决策到证据的管理闭环。</p>
-      <div class="auth-points">
-        <div><ShieldCheck :size="18"/><span>分阶段核算与台账留痕</span></div>
-        <div><LayoutGrid :size="18"/><span>多项目目录统一管理</span></div>
-        <div><Calculator :size="18"/><span>成本分析与核算</span></div>
-      </div>
-    </div>
-  </aside>
-  <main class="auth-main">
-    <div class="auth-card">
-      <div class="auth-card-head">
-        <span class="auth-badge"><LogIn :size="16"/>账号登录</span>
-        <h1>欢迎回到碳建智算平台</h1>
-        <p class="auth-sub">使用平台账号登录，进入项目目录继续核算工作。</p>
-      </div>
-      <div v-if="authNotice" class="auth-banner"><CheckCircle2 :size="17"/>{{authNotice}}</div>
-      <form class="auth-form" @submit.prevent="doLogin">
-        <label class="auth-field"><span>用户名</span><span class="auth-input"><User :size="17"/><input v-model="loginUsername" placeholder="请输入用户名" autocomplete="username"/></span></label>
-        <label class="auth-field"><span>密码</span><span class="auth-input"><Lock :size="17"/><input v-model="loginPassword" type="password" placeholder="请输入密码" autocomplete="current-password"/></span></label>
-        <p v-if="loginError" class="auth-error"><X :size="15"/>{{loginError}}</p>
-        <button type="submit" class="primary-btn auth-submit"><LogIn :size="18"/>登录</button>
-      </form>
-      <div class="auth-links"><span>还没有账号？</span><button type="button" @click="view='register'">注册账号<ChevronRight :size="15"/></button></div>
-      <div class="auth-demo"><b>账号使用说明</b><span>使用已通过审批的账号登录；首次使用请提交注册申请。</span></div>
-    </div>
-  </main>
-</div>
-<div v-else-if="view==='register'" class="auth-screen">
-  <aside class="auth-aside">
-    <div class="auth-brand"><span class="brand-mark"><Recycle :size="22"/></span><span>碳建智算平台</span></div>
-    <div class="auth-aside-body">
-      <div class="eyebrow auth-eyebrow">ACCOUNT · 账号注册</div>
-      <h2>加入团队<br/>共建可信碳数据平台。</h2>
-      <p>注册后由管理员分配项目权限，按角色参与数据填报、核算复核与项目审阅。</p>
-      <div class="auth-points">
-        <div><Check :size="18"/><span>提交申请后等待管理员审批</span></div>
-        <div><ShieldCheck :size="18"/><span>按角色控制项目访问范围</span></div>
-        <div><Clock :size="18"/><span>审批结果通过站内消息通知</span></div>
-      </div>
-    </div>
-  </aside>
-  <main class="auth-main">
-    <div class="auth-card">
-      <div class="auth-card-head">
-        <span class="auth-badge"><UserPlus :size="16"/>注册账号</span>
-        <h1>创建平台账号</h1>
-        <p class="auth-sub">填写账号信息并提交申请，管理员审批通过后即可登录。</p>
-      </div>
-      <form class="auth-form" @submit.prevent="doRegister">
-        <label class="auth-field"><span>用户名</span><span class="auth-input"><User :size="17"/><input v-model="registerForm.username" required minlength="3" maxlength="50" placeholder="请输入用户名（3-50 个字符）" autocomplete="username"/></span></label>
-        <label class="auth-field"><span>密码</span><span class="auth-input"><Lock :size="17"/><input v-model="registerForm.password" required minlength="6" type="password" placeholder="请输入密码（至少 6 位）" autocomplete="new-password"/></span></label>
-        <label class="auth-field"><span>确认密码</span><span class="auth-input"><Lock :size="17"/><input v-model="registerConfirm" required type="password" placeholder="请再次输入密码" autocomplete="new-password"/></span></label>
-        <label class="auth-field"><span>申请理由</span><span class="auth-input"><FileText :size="17"/><input v-model="registerForm.applicationReason" placeholder="请说明项目使用需求（选填）" maxlength="200"/></span></label>
-        <p v-if="loginError" class="auth-error"><X :size="15"/>{{loginError}}</p>
-        <button type="submit" class="primary-btn auth-submit"><UserPlus :size="18"/>提交申请</button>
-      </form>
-      <div class="auth-links"><span>已有账号？</span><button type="button" @click="view='login'"><ArrowLeft :size="15"/>返回登录</button></div>
-      <div class="auth-demo"><b>注册说明</b><span>提交后返回登录页并提示“已提交，等待管理员审批”。</span></div>
-    </div>
-  </main>
-</div>
+    <AuthScreen v-if="view==='login'" :notice="authNotice" :error="loginError" @authed="onAuthenticated"/>
 <div v-else-if="view==='projects'" class="app-shell" :class="{'sidebar-collapsed':sidebarCollapsed}">
   <aside class="sidebar" :class="{'sidebar-collapsed':sidebarCollapsed}">
     <button type="button" class="sidebar-toggle" :class="{'sidebar-toggle-collapsed':sidebarCollapsed}" :aria-label="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" :title="sidebarCollapsed?'展开导航栏':'隐藏导航栏'" @click="toggleSidebar"><ChevronsLeft v-if="!sidebarCollapsed" :size="14"/><ChevronsRight v-else :size="14"/></button>

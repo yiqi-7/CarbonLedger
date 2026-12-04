@@ -1,9 +1,11 @@
 import { ref } from 'vue'
 import { apiRequest, TOKEN_KEY } from './api.js'
 
+/* 会话状态放在模块级，保证任何组件调用 useAuth() 看到的都是同一份 */
+const sessionUser = ref(null)
+const sessionToken = ref(localStorage.getItem(TOKEN_KEY) || '')
+
 export function useAuth() {
-  const sessionUser = ref(null)
-  const sessionToken = ref(localStorage.getItem(TOKEN_KEY) || '')
   async function loadSession() {
     const token = localStorage.getItem(TOKEN_KEY)
     if (!token) {

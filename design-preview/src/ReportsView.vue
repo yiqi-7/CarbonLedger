@@ -5,7 +5,12 @@ import { useWorkspace, number as n } from './useWorkspace.js'
 import { apiRequest } from './api.js'
 import { regionOfProvince } from './data/regionGridFactors.js'
 /* 导出报告页：封面信息写入项目，正文由服务端渲染器生成。 */
-const props = defineProps({ page: String, project: Object, workspace: Object, refresh: Function })
+const props = defineProps({
+  page: { type: String, default: '' },
+  project: { type: Object, default: null },
+  workspace: { type: Object, default: null },
+  refresh: { type: Function, default: () => {} },
+})
 const emit = defineEmits(['navigate'])
 const { error, busy, summary, records, download } = useWorkspace(props)
 

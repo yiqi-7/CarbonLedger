@@ -7,7 +7,13 @@ import { REGIONS, REGION_FACTORS, LATEST_FACTOR_YEAR } from './data/regionGridFa
 
 /* 因子配置页：只保留「新增碳排放因子」填报能力，并附只读的区域电网因子表。
    新增后的因子会进入分析工作区的 factors，新增建材记录时可直接选择。 */
-const props = defineProps({ page: String, project: Object, workspace: Object, refresh: Function, embedded: Boolean })
+const props = defineProps({
+  page: { type: String, default: '' },
+  project: { type: Object, default: null },
+  workspace: { type: Object, default: null },
+  refresh: { type: Function, default: () => {} },
+  embedded: { type: Boolean, default: false },
+})
 const projectId = computed(() => props.project?.id || null)
 const projectName = computed(() => props.project?.projectName || props.project?.name || '未命名项目')
 

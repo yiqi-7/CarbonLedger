@@ -238,7 +238,8 @@ CurrentUser.userId + projectId
 
 - 仓库只保留一个前端 `design-preview`：Vue 3 + Vite 单页应用，不含路由库，页面切换靠 `activePage` 状态。
 - 页面与后端接口的对应关系见 `docs/FRONTEND_API_CONTRACT.md`；新增接口必须先更新该清单。
-- 复用组件：`FlipClock`（项目概览顶部翻页钟）、`PasswordModal`（改密弹窗）、`AuditPanel`（管理端操作日志，自行加载数据）；`App.vue` 只保留页面骨架与跨页状态。
+- 复用组件：`FlipClock`（项目概览顶部翻页钟）、`PasswordModal`（改密弹窗）、`AuditPanel`（管理端操作日志，自行加载数据）；`AuthScreen`（登录 / 注册，自身管理表单状态，成功后抛出 `authed`）；`App.vue` 只保留页面骨架与跨页状态。
+- 会话状态在 `useAuth.js` 里是模块级单例，任何组件调用 `useAuth()` 拿到的都是同一份用户与 token。
 - 记录录入使用阶段页行内编辑，不引入弹窗表单；导入导出按钮固定在阶段页右上角。
 - 已下线的交互（提交核算、版本管理、版本与报告页）不得重新引入；如需审计能力，扩展 `ReportSnapshot` 而不是恢复版本概念。
 - 数值口径统一由服务端 `summary` 提供，前端只做格式化（`useWorkspace.js` 的 `number()`）。

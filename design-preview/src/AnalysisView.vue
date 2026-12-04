@@ -3,7 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { ChartPie, CircleGauge, Download, FileDown, Info, Wallet, Coins, Building2, TrendingUp, CheckCircle2 } from 'lucide-vue-next'
 import { useWorkspace, number as n } from './useWorkspace.js'
 
-const props = defineProps({ page: String, project: Object, workspace: Object, refresh: Function, mode: String })
+const props = defineProps({
+  page: { type: String, default: '' },
+  project: { type: Object, default: null },
+  workspace: { type: Object, default: null },
+  refresh: { type: Function, default: () => {} },
+  mode: { type: String, default: 'emission' },
+})
 const emit = defineEmits(['navigate'])
 const { error, busy, summary, count, download } = useWorkspace(props)
 
