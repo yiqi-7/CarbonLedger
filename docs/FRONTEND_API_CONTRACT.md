@@ -11,7 +11,7 @@
 ## 项目权限（`PROJECT_ACCESS_MODE`，默认 `shared`）
 
 - 默认 `shared`：任何已审批用户都能看到并读写全部项目；`accessRole` 对非创建者返回 `EDITOR`。
-- 删除项目（`DELETE /projects/:id`）与成员管理（`/projects/:id/members`）始终只对创建者或管理员开放，其他用户返回 403。
+- 删除项目（`DELETE /projects/:id`）与成员管理（`/projects/:id/members`）只对项目创建者开放；`shared` 模式下管理员同样可执行，其他用户返回 403。
 - 切到 `owner` 模式可恢复 OWNER / EDITOR / VIEWER 的按成员隔离。
 
 ## 本地验收方式
@@ -28,7 +28,7 @@ npm run build
 npx vite preview --port 4180 --host 127.0.0.1
 
 # 3. 契约与界面验收
-npm run check                         # typecheck + 178 个后端用例 + 构建
+npm run check                         # lint + typecheck + 测试 + 构建
 npm run smoke:ui                      # 登录后走完九页：无异常、无横向溢出、已下线入口不存在
 ```
 
@@ -52,15 +52,16 @@ npm run smoke:ui                      # 登录后走完九页：无异常、无�
 
 | 前端动作 | 接口 | 说明 |
 | --- | --- | --- |
-| 项目目录 | `GET /api/projects` | 含 `accessRole`(OWNER/EDITOR/VIEWER)、`recordCount`、`workflowStatus` |
-| 工作台统计 | `GET /api/projects/dashboard` | 项目数、建筑面积、记录数、状态分布、最近项目 |
-| 新建项目 | `POST /api/projects` | 可带 `outputValueWanYuan`、`workflowStatus` |
+| 项目目录 | `GET /api/projects` | 含 `accessRole`(OWNER/EDITOR/VIEWER)、`recordCount`；不返回 `workflowStatus` |
+| 工作台统计 | `GET /api/projects/dashboard` | 项目数、建筑面积、记录数、最近项目（前 6 个） |
+| 新建项目 | `POST /api/projects` | 可带 `outputValueWanYuan`；创建后服务端自动装载内置旧版因子（失败只记 warn，不阻断建项目） |
 | 打开项目 | `GET /api/projects/:id` | 项目信息页表单回填来源 |
 | 保存基本信息 | `PATCH /api/projects/:id` | 同上字段 |
-| 项目状态 | `PATCH /api/projects/:id/workflow-status` | 项目信息页下拉直接调用，卡片与标题徽标同步 |
-| 删除项目 | `DELETE /api/projects/:id` | 仅真实 owner |
+| 删除项目 | `DELETE /api/projects/:id` | 仅创建者（`shared` 模式下管理员亦可）；非创建者 `accessRole=EDITOR`，界面隐藏入口 |
 | 项目图片 | `POST/DELETE /api/projects/:id/model-image` | multipart，≤10MB，存 data URL |
-| 成员管理 | `GET/POST /api/projects/:id/members`、`PATCH/DELETE .../members/:userId` | 仅 owner；仅 APPROVED 账号；角色 EDITOR/VIEWER |
+| 成员管理 | `GET/POST /api/projects/:id/members`、`PATCH/DELETE .../members/:userId` | 仅创建者（`shared` 模式下管理员亦可）；仅 APPROVED 账号；角色 EDITOR/VIEWER |
+| 因子配置 | `GET/POST /api/projects/:id/{build,transport}-factors`、`PATCH/DELETE .../:factorId` | 项目级因子读写，权限委托 `ProjectsService` |
+| 因子初始化 | `POST /api/projects/:id/factors/seed?overwrite=1` | 手动用内置旧版因子重装项目因子（不带 `overwrite` 时已有因子则跳过） |
 
 ### 四阶段记录
 
@@ -71,7 +72,7 @@ npm run smoke:ui                      # 登录后走完九页：无异常、无�
 | 施工 | `GET /projects/:id/construction-records` | 同上 | 同上 | 同上（construction-records） |
 | 回收 | `GET /projects/:id/recycling-records` | 同上 | 同上 | 同上（recycling-records） |
 
-记录 DTO 只接受 `dataSource`（≤500）；`reviewStatus` 字段已随「提交核算」下线一并移除。
+四类记录共用元数据字段 `dataSource`（≤500）；`reviewStatus` 已随「提交核算」下线移除。服务端另有 `PATCH /projects/:id/<资源>/:recordId` 更新接口，界面当前只使用新增与删除。
 
 导入去重规则（重复导入不会产生重复行）：
 
@@ -109,6 +110,21 @@ npm run smoke:ui                      # 登录后走完九页：无异常、无�
 
 他人通知与不存在的通知统一返回 404。
 
+### 前端组件与接口
+
+| 组件 | 使用的接口 |
+| --- | --- |
+| `AuthScreen.vue` | `POST /api/auth/login`（经 `useAuth().login`）、`POST /api/auth/register`；成功后 `emit('authed')` |
+| `App.vue` | `/projects` 列表 / 详情 / 新建 / 删除 / `PATCH`、`/model-image`、`/analysis/workspace`、`/admin/users*` |
+| `FlipClock.vue` | 不调接口（纯前端时间显示，只到分钟） |
+| `PasswordModal.vue` | `PATCH /api/auth/password` |
+| `AuditPanel.vue` | `GET /api/admin/audit-logs?limit=200` |
+| `StageView.vue` | 四类记录的新增 / 删除、`/imports/*`、`/exports/*`、`/standards/*` |
+| `ReportsView.vue` | `GET`/`PATCH /reports/metadata`、`/reports/snapshots`、`/reports/current/{word,excel,pdf}` |
+| `FactorsView.vue` | `POST /projects/:id/{build,transport}-factors`，已保存因子来自 workspace 的 `factors` |
+
+`useAuth.js` 的会话状态是模块级单例（`sessionUser` / `sessionToken`），恢复会话走 `GET /api/auth/me`。
+
 ## 单位与口径（前端展示必须遵守）
 
 - 建材、运输排放 = `活动数据 × 因子 / 1000`，因子单位为 `kgCO₂e/单位`。
@@ -124,8 +140,9 @@ npm run smoke:ui                      # 登录后走完九页：无异常、无�
 | `GET /api/projects/:id/versions` 及 `POST`/`PATCH`/`DELETE` 同名 | 已删除（版本管理整体下线） |
 | `GET /api/projects/:id/reports/:versionId/{excel,pdf}` | 已删除 |
 | `GET /api/projects/:id/ledger`、`PATCH .../ledger/:stage/:recordId/status`、`POST .../ledger/submit` | 已删除（提交核算下线） |
+| `PATCH /api/projects/:id/workflow-status` | 已下线（返回 404）；项目响应不再返回 `workflowStatus`，库中列保留 |
 
 ## 验收结论
 
-- `npm run check`：`shared` 与 `server` 类型检查、29 个测试文件 / 178 个用例、构建全部通过。
+- `npm run check`：`lint`、`shared` 与 `server` 类型检查、全部测试（server 含 `src/**/*.spec.ts` 与 `test/**/*.e2e-spec.ts`）、构建全部通过；ESLint 当前 0 error / 0 warning。
 - `npm run smoke:ui`：登录后逐页检查九个页面，桌面与 390px 宽度下无横向溢出、无未捕获异常，且「提交核算」「版本管理」等已下线入口确认不存在。

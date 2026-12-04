@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
 import { RecordAccessService } from './record-access.service'
+import { requireScoped } from './record-scope'
 import { RecyclingSyncService } from './recycling-sync.service'
 import {
   buildEmission,
@@ -170,10 +171,10 @@ export class BuildRecordService {
     dto: UpdateBuildMaterialDto,
   ): Promise<BuildMaterialRecord> {
     await this.access.assertOwner(projectId, userId)
-    const existing = await this.prisma.buildMaterial.findFirst({
-      where: { id: materialId, projectId },
-    })
-    if (!existing) throw new NotFoundException('建材记录不存在')
+    const existing = await requireScoped(
+      () => this.prisma.buildMaterial.findFirst({ where: { id: materialId, projectId } }),
+      '建材记录不存在',
+    )
 
     const changeConfig = existing.isCustomMaterial && dto.factorConfigId != null
     const config = changeConfig
@@ -222,10 +223,10 @@ export class BuildRecordService {
     materialId: number,
   ): Promise<{ deleted: true }> {
     await this.access.assertOwner(projectId, userId)
-    const existing = await this.prisma.buildMaterial.findFirst({
-      where: { id: materialId, projectId },
-    })
-    if (!existing) throw new NotFoundException('建材记录不存在')
+    const existing = await requireScoped(
+      () => this.prisma.buildMaterial.findFirst({ where: { id: materialId, projectId } }),
+      '建材记录不存在',
+    )
 
     // 旧版删除建材时：移除关联回收记录，并移除同名无来源的非自定义回收记录
     await this.prisma.recyclingRecord.deleteMany({

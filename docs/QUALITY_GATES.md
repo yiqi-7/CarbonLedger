@@ -1,29 +1,41 @@
+# Quality gates（质量门禁）
+
+以下命令在仓库根执行，提交或分享构建前必须全部通过。
+
+| 命令 | 内容 | 当前状态 |
+|---|---|---|
+| `npm run lint` | ESLint flat config（`eslint.config.mjs`） | 0 error / 0 warning |
+| `npm run typecheck` | `packages/shared` + `server` 类型检查 | 通过 |
+| `npm test` | `shared` 单测 + `server` 单测与 E2E（`src/**/*.spec.ts`、`test/**/*.e2e-spec.ts`） | 通过 |
+| `npm run build` | `shared` → `server` | 通过 |
+| `npm run smoke:ui` | 前端九页冒烟（需先启动后端与 `design-preview`） | 按需 |
+
+门禁串联：
+
+| 入口 | 执行顺序 |
+|---|---|
+| `npm run check` | `lint → typecheck → test → build` |
+| CI `.github/workflows/quality.yml` | `check` job：`prisma generate` → `npm run lint` → typecheck → test → build；`ui-smoke` job 在其后启动 API 与前端并跑 `npm run smoke:ui` |
+
 ## ESLint 门禁
 
-`npm run lint` 覆盖后端、共享内核与 `design-preview`，要求 **0 error**；warning 不阻断（当前主要是显式 `any` 与 Vue 属性默认值提示）。规则只找问题不做格式化，避免与业务无关的 diff。
-
-# Quality gates
-
-Run these commands from the repository root before sharing a build:
-
-```bash
-npm run typecheck   # packages/shared + server
-npm test            # 服务端 29 个测试文件 / 178 个用例
-npm run build       # shared → server
-npm run smoke:ui    # 前端冒烟（需先启动后端与 design-preview）
-```
-
-`npm run check` runs typecheck, tests and build in one go.
+- 配置文件：仓库根 `eslint.config.mjs`（flat config），命令为 `eslint .`。
+- 覆盖范围：`server/src`、`server/test`、`packages/shared/src`、`design-preview/src`；`scripts/`、构建产物与根级 `.mjs` 配置不纳入。
+- 规则取向：只启用"找问题"的规则（`no-undef`、`no-unused-vars`、Vue 必备规则），不启用格式规则，避免与业务无关的 diff。error 必须修掉，warning 不阻断。
+- `.vue` 内关闭未使用变量检查：`<script setup>` 的变量由模板引用，JS 系规则识别不到。
+- 中文排版使用的全角空格属于有意格式，`no-irregular-whitespace` 关闭。
 
 ## 前端冒烟（`npm run smoke:ui`）
 
 `scripts/smoke-ui.mjs` 不引入任何依赖：它用本机 Chrome 的 CDP 打开 `http://127.0.0.1:4180`（可用 `UI_BASE_URL` 覆盖），
 用 `admin/admin`（可用 `UI_USERNAME` / `UI_PASSWORD` 覆盖）登录后逐页检查：
 
-- 九个工作区页面没有未捕获的 JS 异常；
-- 桌面 1440×900 与手机 390×844 两种宽度下都没有横向溢出；
-- 已下线功能确实不存在：「提交核算」「版本管理」按钮、项目卡的「版本」指标、「版本与报告」入口；
-- 关键结构仍在：导出报告页的三个导出按钮、阶段页的「导出清单 / 导入清单」。
+| 检查项 | 断言 |
+|---|---|
+| 页面 | 项目目录 + 九个工作区页面均无未捕获 JS 异常 |
+| 布局 | 桌面 1440×900 与手机 390×844 两种宽度下均无横向溢出 |
+| 已下线功能 | 不存在「提交核算」「版本管理」按钮、项目卡「版本」指标、「版本与报告」入口 |
+| 关键结构 | 导出报告页三个导出按钮、阶段页「导出清单 / 导入清单」 |
 
 任一断言失败脚本返回非零并打印具体页面与原因。
 

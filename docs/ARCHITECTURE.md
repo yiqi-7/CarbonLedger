@@ -14,7 +14,7 @@
 ```
 
 - **所有业务数据、权威核算计算与报告生成都在服务器执行**；浏览器仅做展示与交互。
-- 前后端共享核算引擎 `@carbonledger/shared`，公式与旧项目完全一致；服务端结果是权威值，前端仅用于即时反馈。
+- 核算引擎 `@carbonledger/shared` 只被 `server` 与测试引用，公式与旧项目完全一致；服务端结果是权威值，前端录入行里的预估仅用于即时反馈。
 - 仓库只有一个前端 `design-preview`；旧的 `web/`（Vue Router + Pinia + Element Plus + customer iframe）已于本次重构下线。
 
 ## 2. 目录职责
@@ -22,24 +22,24 @@
 | 位置 | 职责 |
 |---|---|
 | `packages/shared` | 领域类型、常量（能源类型/因子、默认运距）、核算引擎（派生字段、汇总、生命周期/成本分析、回收联动同步）、导入导出列定义 |
-| `server` | NestJS 模块：auth（注册申请/审批/登录 JWT）、users、projects、factors、records（建材/运输/施工/回收）、analysis、reports（Word/PDF/Excel + 导出留痕）、import-export、audit、admin |
-| `design-preview` | Vue 3 + Vite 单页应用：登录/注册/待审批、项目目录、项目工作区（概览/信息/四个阶段/排放分析/成本分析/导出报告）、管理端（待审批、用户管理、因子填报） |
-| `scripts` | `smoke-production.mjs`（HTTP + CDP 生产冒烟）、`smoke-ui.mjs`（前端九页冒烟） |
+| `server` | NestJS 模块：auth（注册申请/审批/登录 JWT）、users（含管理端账号）、projects（项目 CRUD + 因子配置）、records（建材/运输/施工/回收）、analysis、reports（Word/PDF/Excel + 导出留痕）、import-export、notifications、audit（操作日志）、standards（标准因子目录）、health（liveness/readiness） |
+| `design-preview` | Vue 3 + Vite 单页应用：登录/注册/待审批、项目目录、项目工作区（概览/信息/四个阶段/排放分析/成本分析/导出报告）、管理端（待审批账号、用户管理、因子填报、操作日志） |
+| `scripts` | `smoke-production.mjs`（HTTP + CDP 生产冒烟）、`smoke-ui.mjs`（前端九页冒烟）、`deploy.sh`（固定 SHA 发布）、`backup-postgres.sh`（数据库备份）、`healthcheck.sh`（探活） |
+| `deploy` | `carbon-ledger-healthcheck.{service,timer}`、`carbon-ledger-backup.{service,timer}` 四个 systemd unit（见 docs/DEPLOYMENT.md） |
 
 ## 3. 数据模型（Prisma）
 
 | 表 | 说明 |
 |---|---|
 | `User` | username(唯一)、passwordHash(bcrypt)、remark、role(ADMIN/USER)、status(PENDING/APPROVED/REJECTED) |
-| `Project` | 归属 ownerId；项目信息字段与旧版一致（名称、省/市区、地址、建筑面积、楼层、类型、结构、设计年限、起止日期、负责人、核算标准、模型图片 dataURL） |
-| `BuildFactorConfig` / `TransportFactorConfig` | 项目级因子配置（对应旧“建筑碳排配置/运输碳排配置”，转为项目级） |
+| `Project` | 归属 ownerId；项目信息字段与旧版一致（名称、省/市区、地址、建筑面积、楼层、类型、结构、设计年限、起止日期、负责人、核算标准、模型图片 dataURL）；`workflowStatus` 列保留在库中，但响应不再返回该字段 |
+| `BuildFactorConfig` / `TransportFactorConfig` | 项目级因子配置（对应旧“建筑碳排配置/运输碳排配置”，转为项目级）；读写与旧版因子装载在 `projects/project-factors.service.ts`，权限委托 `ProjectsService` |
 | `BuildMaterial` / `TransportRecord` / `ConstructionRecord` / `RecyclingRecord` | 四类业务记录；派生字段（排放量/总价等）由服务端按共享引擎计算后存储 |
 | `RecyclingRecord.sourceBuildMaterialId` | 与建材记录外键式关联（自动联动）；`isCustomMaterial` 区分自定义记录 |
-| `ProjectFactorsService` | 项目因子（建材 / 运输）读写与旧版因子装载；权限委托 `ProjectsService` |
 | `ReportSnapshot` | 导出报告时自动写入的快照（JSON 字符串）+ `reportNumber` + `dataFingerprint`；界面不提供版本管理 |
 | `AuditLog` | 操作者、动作、目标、时间、结果 |
 
-> 开发/测试期使用 SQLite（`server/prisma/schema.prisma` provider=sqlite）；部署上云时把 provider 切换为 postgresql 并执行 `prisma db push`（见 docs/DEPLOYMENT.md）。快照等 JSON 内容以字符串列存储，两种数据库通用。
+> 开发/测试期使用 SQLite（`server/prisma/schema.prisma` provider=sqlite）；部署时由 `scripts/deploy.sh` 生成临时的 postgresql schema 并执行 `prisma db push`（见 docs/DEPLOYMENT.md）。快照等 JSON 内容以字符串列存储，两种数据库通用。
 
 ## 4. 核算公式（与旧版 ProjectCarbonCal 完全一致）
 
@@ -72,10 +72,11 @@
 
 ## 5. 认证与权限
 
-- 注册申请：用户名 + 密码（≥6 位）+ 备注（≤200 字）→ `PENDING`；同名不可重复。
+- 注册申请：用户名（3–50 字符）+ 密码（6–100 位）+ 姓名（≤50）、单位 / 申请理由 / 备注（各 ≤200 字）→ `PENDING`；同名不可重复。
 - 管理员审批 → `APPROVED` 后方可登录；`PENDING/REJECTED` 拒绝登录。
 - JWT Bearer（默认 12h）；除注册/登录外全部接口需认证。
-- 项目与全部子资源以 `ownerId` 隔离，服务端强制校验；管理员仅负责审批，不隐含项目数据访问权。
+- 项目权限由 `PROJECT_ACCESS_MODE` 决定（默认 `shared`）：已审批用户可读写全部项目；设为 `owner` 后按成员角色（OWNER / EDITOR / VIEWER）隔离，详见 §9.4.1。
+- 删除项目与成员管理限项目创建者；`shared` 模式下管理员同样可执行，`owner` 模式下仅 OWNER。权限判定集中在 `ProjectsService.assertAccess`，服务端强制校验，不依赖前端隐藏入口。
 - 首位管理员由环境变量 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 在启动时初始化。
 - 密码 bcrypt 哈希存储；登录失败提示统一，不暴露账号是否存在。
 
@@ -105,10 +106,13 @@
 |---|---|---|
 | `DATABASE_URL` | Prisma 连接串（dev: `file:./dev.db`） | — |
 | `JWT_SECRET` | JWT 签名密钥 | dev 提供默认值，生产必须设置 |
+| `JWT_EXPIRES_IN` | 令牌有效期，支持 `12h` 这类时长或秒数 | `12h` |
+| `JWT_ISSUER` / `JWT_AUDIENCE` | 可选的签发者 / 受众声明，未设置则不写入 | 未启用 |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | 首位管理员初始化 | 启动时若不存在则创建 |
 | `PORT` | 服务端口 | 3000 |
 | `HOST` | 监听地址 | `0.0.0.0` |
 | `CORS_ORIGINS` | 可信前端来源，逗号分隔 | 空（同源） |
+| `PROJECT_ACCESS_MODE` | 项目权限模式：`shared`（已审批用户可读写全部项目）/ `owner`（按成员角色隔离） | `shared` |
 | `TRUST_PROXY` | 反向代理信任配置，仅按实际拓扑设置 | 未启用 |
 | `AUTH_LOGIN_RATE_LIMIT` / `AUTH_REGISTER_RATE_LIMIT` | 登录/注册的 IP 固定窗口请求数 | 30 / 20 |
 | `AUTH_RATE_WINDOW_MS` / `AUTH_REGISTER_RATE_WINDOW_MS` | 上述限流窗口毫秒数 | 900000 / 3600000 |
@@ -135,20 +139,20 @@ Document      import-export / reports
 依赖方向必须保持单向：
 
 ```text
-web ─────▶ @carbonledger/shared
 server ──▶ @carbonledger/shared
 server ──▶ Prisma / 文件 / Excel / PDF 等基础设施
+design-preview ──▶ HTTP API（不引用 server 源码与核算内核）
 ```
 
 禁止以下依赖：
 
 - `shared` 依赖 NestJS、Prisma、Vue、Axios、Express、DOM 或数据库驱动；
-- `web` 依赖 server 源码、Prisma 或数据库；
-- `server` 依赖 web 源码；
+- `design-preview` 依赖 server 源码、Prisma、数据库或 `@carbonledger/shared`；
+- `server` 依赖 design-preview 源码；
 - controller 直接访问 Prisma；
-- customer feature 直接拼接项目 API URL或跨 feature 引用内部文件。
+- design-preview 跨页面直接拼接项目 API URL 或引用其他页面的内部实现。
 
-`packages/shared` 是纯计算内核，只提供领域类型、常量、纯公式、汇总分析和纯回收规则。服务器结果是权威值，浏览器本地计算只用于编辑态即时反馈，不能覆盖服务端派生值。
+`packages/shared` 是纯计算内核，只提供领域类型、常量、纯公式、汇总分析和纯回收规则。服务器结果是权威值，浏览器本地计算只用于录入行的即时预估，不能覆盖服务端派生值。
 
 ### 9.3 server 记录边界
 
@@ -229,20 +233,43 @@ CurrentUser.userId + projectId
 
 ### 9.4.3 代码规范
 
-- `eslint.config.mjs` 使用 flat config，覆盖 `server/src`、`packages/shared/src`、`server/test` 与 `design-preview/src`。
-- 只启用"找问题"的规则（未使用变量、未定义变量、Vue 必备规则），不启用格式类规则；`npm run lint` 要求 0 error。
+- `eslint.config.mjs` 使用 flat config，覆盖 `server/src`、`server/test`、`packages/shared/src` 与 `design-preview/src`；`scripts/`、构建产物与根级 `.mjs` 配置不纳入。
+- 只启用"找问题"的规则（`no-undef`、`no-unused-vars`、Vue 必备规则），不启用格式类规则；`npm run lint` 要求 0 error，当前 0 error / 0 warning。
 - `.vue` 内关闭未使用变量检查：`<script setup>` 的变量由模板引用，JS 系规则无法识别。
 - 中文排版使用的全角空格属于有意格式，`no-irregular-whitespace` 关闭。
+- `npm run check` 依次执行 `lint → typecheck → test → build`；CI 工作流 `.github/workflows/quality.yml` 的 `check` job 同样先执行 `npm run lint`。
+
+### 9.4.4 项目模块拆分
+
+`server/src/projects` 按职责拆成两个 service，controller 只做编排：
+
+| 文件 | 职责 |
+|---|---|
+| `projects/projects.service.ts` | 项目 CRUD、列表 / 详情、权限判定（`assertAccess` / `assertOwner` / `assertCanRead` / `assertProjectOwner`）、模型图片 |
+| `projects/project-factors.service.ts` | 建材 / 运输因子读写、旧版因子装载（`seedFactors`）；权限一律委托 `ProjectsService`，不另写一套规则 |
+
+- `ProjectsController` 同时注入两个 service：`/projects/:id/{build,transport}-factors`、`POST /projects/:id/factors/seed` 走 `ProjectFactorsService`，其余走 `ProjectsService`。
+- 新建项目时 `ProjectsController` 在 `create` 成功后调用 `seedFactors` 装载内置旧版因子；失败只记 `warn` 日志，不阻断建项目。
+- 拆分不得改变 URL、HTTP 方法、DTO、错误消息与响应字段。
 
 ### 9.5 前端（design-preview）约束
 
 - 仓库只保留一个前端 `design-preview`：Vue 3 + Vite 单页应用，不含路由库，页面切换靠 `activePage` 状态。
 - 页面与后端接口的对应关系见 `docs/FRONTEND_API_CONTRACT.md`；新增接口必须先更新该清单。
-- 复用组件：`FlipClock`（项目概览顶部翻页钟）、`PasswordModal`（改密弹窗）、`AuditPanel`（管理端操作日志，自行加载数据）；`AuthScreen`（登录 / 注册，自身管理表单状态，成功后抛出 `authed`）；`App.vue` 只保留页面骨架与跨页状态。
-- 会话状态在 `useAuth.js` 里是模块级单例，任何组件调用 `useAuth()` 拿到的都是同一份用户与 token。
+- 会话状态在 `useAuth.js` 里是模块级单例，任何组件调用 `useAuth()` 拿到的都是同一份 `sessionUser` / `sessionToken`。
 - 记录录入使用阶段页行内编辑，不引入弹窗表单；导入导出按钮固定在阶段页右上角。
-- 已下线的交互（提交核算、版本管理、版本与报告页）不得重新引入；如需审计能力，扩展 `ReportSnapshot` 而不是恢复版本概念。
+- 已下线的交互（提交核算、版本管理、版本与报告页、项目状态切换）不得重新引入；如需审计能力，扩展 `ReportSnapshot` 而不是恢复版本概念。
 - 数值口径统一由服务端 `summary` 提供，前端只做格式化（`useWorkspace.js` 的 `number()`）。
+
+组件职责：
+
+| 组件 | 职责 |
+|---|---|
+| `App.vue` | 页面骨架与跨页状态（目录 / 工作区 / 管理端、当前项目、`activePage`），不承载具体业务页面的核算逻辑 |
+| `AuthScreen.vue` | 登录 / 注册，自己管理表单状态，登录成功后 `emit('authed')` |
+| `FlipClock.vue` | 项目概览顶部翻页钟：只显示到分钟，每秒比对一次但秒变化不翻页；`prefers-reduced-motion` 下关闭翻滚动画 |
+| `PasswordModal.vue` | 改密弹窗：自校验（新密码 ≥8 位、两次一致）→ `PATCH /auth/password` → `notify` 事件 |
+| `AuditPanel.vue` | 管理端操作日志：自行加载 `GET /admin/audit-logs`、动作名映射、刷新按钮 |
 
 ### 9.6 API、数据和持久化契约
 
@@ -261,22 +288,24 @@ CurrentUser.userId + projectId
 
 采用小步、可回滚、每阶段独立验证的迁移策略：
 
-1. **架构基线**：锁定 API 路由、响应字段、权限矩阵、计算结果、iframe bridge 和模块依赖规则。
+1. **架构基线**：锁定 API 路由、响应字段、权限矩阵、计算结果和模块依赖规则。
 2. **权限边界**：完成并验证 `RecordAccessService`；新增记录入口必须统一经过项目授权。
 3. **回收协调**：将数据库回收增量同步抽为 `RecyclingSyncService`，保留 `RecordsService` facade 和导入兼容入口。
 4. **记录服务**：按建材、运输、施工、回收逐步拆分内部 service，先拆实现、后考虑 controller 物理拆分。
-5. **customer 基础设施**：抽离 persistence、runtime 和 navigation composable。
-6. **前端能力**：按项目基础信息、因子配置、导入导出、四类记录、分析与报告逐步收敛到 `design-preview`。
-7. **文档能力**：统一导入 parser、导出 renderer、报告数据组装与 Excel/PDF renderer。
-8. **类型迁移**：最后将 customer 的 JavaScript data model、工具和 feature state 逐步迁移为 TypeScript。
+5. **前端能力**：按项目基础信息、因子配置、导入导出、四类记录、分析与报告逐步收敛到 `design-preview`。
+6. **文档能力**：统一导入 parser、导出 renderer、报告数据组装与 Excel/PDF renderer。
+7. **项目模块**：因子配置独立为 `ProjectFactorsService`，权限仍委托 `ProjectsService`（§9.4.4）。
 
 任何阶段不得同时改变数据库 schema、API 响应结构和业务计算结果；如需破坏性变化，必须另立版本化迁移。
+
+> 原「customer 基础设施抽离」与「customer JS → TS 迁移」两步随旧 `web/` 工作区下线一并作废，不再作为待办。
 
 ## 11. 验收门禁
 
 每个阶段合并前必须通过：
 
 ```text
+npm run lint         # eslint.config.mjs，0 error
 npm run typecheck
 git diff --check
 npm test
@@ -284,7 +313,9 @@ npm run build
 npm run smoke:ui     # 需先启动 server 与 design-preview
 ```
 
-同时执行 UI detector，并确认架构依赖没有新增反向引用。涉及 server 业务边界时，还必须通过 server E2E 和模块装配验证；涉及 customer 时，必须通过 persistence、runtime、bridge、iframe session recovery 和 API facade 测试。
+`npm run check` 串联 `lint → typecheck → test → build`；CI 工作流 `.github/workflows/quality.yml` 执行同一组命令，并追加 `ui-smoke` job。
+
+同时执行 UI detector，并确认架构依赖没有新增反向引用。涉及 server 业务边界时，还必须通过 server E2E 和模块装配验证；涉及前端时，必须通过 `design-preview` 构建与 `npm run smoke:ui`。
 
 发布前必须确认：
 

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, Injectable } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
 import {
   CONSTRUCTION_ENERGY_TYPES,
@@ -9,6 +9,7 @@ import {
 import type { ConstructionEnergyType, ConstructionRecord } from '@carbonledger/shared'
 import type { CreateConstructionRecordDto, UpdateConstructionRecordDto } from './records.dto'
 import { RecordAccessService } from './record-access.service'
+import { requireScoped } from './record-scope'
 import { StandardsService } from '../standards/standards.service'
 import type {
   ImportedConstructionRecordsInput,
@@ -129,10 +130,10 @@ export class ConstructionRecordService {
     dto: UpdateConstructionRecordDto,
   ): Promise<ConstructionRecord> {
     await this.access.assertOwner(projectId, userId)
-    const existing = await this.prisma.constructionRecord.findFirst({
-      where: { id: recordId, projectId },
-    })
-    if (!existing) throw new NotFoundException('施工记录不存在')
+    const existing = await requireScoped(
+      () => this.prisma.constructionRecord.findFirst({ where: { id: recordId, projectId } }),
+      '施工记录不存在',
+    )
 
     // 旧版：导入行仅台班数与单价可编辑；自定义行可编辑机械名/台班数/能源/能耗/单价
     const selectedNo = dto.standardMachineryNo ?? (dto.energyType != null ? existing.standardMachineryNo : null)
@@ -189,10 +190,10 @@ export class ConstructionRecordService {
     recordId: number,
   ): Promise<{ deleted: true }> {
     await this.access.assertOwner(projectId, userId)
-    const existing = await this.prisma.constructionRecord.findFirst({
-      where: { id: recordId, projectId },
-    })
-    if (!existing) throw new NotFoundException('施工记录不存在')
+    await requireScoped(
+      () => this.prisma.constructionRecord.findFirst({ where: { id: recordId, projectId } }),
+      '施工记录不存在',
+    )
     await this.prisma.constructionRecord.delete({ where: { id: recordId } })
     return { deleted: true }
   }

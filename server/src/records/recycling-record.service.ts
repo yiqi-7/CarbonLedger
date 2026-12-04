@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
+import { Injectable } from '@nestjs/common'
 import { recyclingReduction, recyclingResidualValue } from '@carbonledger/shared'
 import type { RecyclingRecord } from '@carbonledger/shared'
 import { PrismaService } from '../prisma/prisma.service'
 import { RecordAccessService } from './record-access.service'
+import { requireScoped } from './record-scope'
 import type { CreateRecyclingRecordDto, UpdateRecyclingRecordDto } from './records.dto'
 import type { ImportedRecyclingRecordInput, ImportedRecordsWriteResult } from './import-inputs'
 
@@ -102,10 +103,10 @@ export class RecyclingRecordService {
     dto: UpdateRecyclingRecordDto,
   ): Promise<RecyclingRecord> {
     await this.access.assertOwner(projectId, userId)
-    const existing = await this.prisma.recyclingRecord.findFirst({
-      where: { id: recordId, projectId },
-    })
-    if (!existing) throw new NotFoundException('回收记录不存在')
+    const existing = await requireScoped(
+      () => this.prisma.recyclingRecord.findFirst({ where: { id: recordId, projectId } }),
+      '回收记录不存在',
+    )
 
     // 自动联动记录：仅回收量与单价可改，回收量上限为来源建材用量（旧版截断行为）
     const isAuto = !existing.isCustomMaterial && existing.sourceBuildMaterialId != null
@@ -153,10 +154,10 @@ export class RecyclingRecordService {
     recordId: number,
   ): Promise<{ deleted: true }> {
     await this.access.assertOwner(projectId, userId)
-    const existing = await this.prisma.recyclingRecord.findFirst({
-      where: { id: recordId, projectId },
-    })
-    if (!existing) throw new NotFoundException('回收记录不存在')
+    await requireScoped(
+      () => this.prisma.recyclingRecord.findFirst({ where: { id: recordId, projectId } }),
+      '回收记录不存在',
+    )
     await this.prisma.recyclingRecord.delete({ where: { id: recordId } })
     return { deleted: true }
   }

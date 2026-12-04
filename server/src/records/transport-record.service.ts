@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
 import { RecordAccessService } from './record-access.service'
+import { requireScoped } from './record-scope'
 import { transportEmission, transportTotalPrice } from '@carbonledger/shared'
 import type { TransportRecord } from '@carbonledger/shared'
 import type { CreateTransportRecordDto, UpdateTransportRecordDto } from './records.dto'
@@ -143,10 +144,10 @@ export class TransportRecordService {
     dto: UpdateTransportRecordDto,
   ): Promise<TransportRecord> {
     await this.access.assertOwner(projectId, userId)
-    const existing = await this.prisma.transportRecord.findFirst({
-      where: { id: recordId, projectId },
-    })
-    if (!existing) throw new NotFoundException('运输记录不存在')
+    const existing = await requireScoped(
+      () => this.prisma.transportRecord.findFirst({ where: { id: recordId, projectId } }),
+      '运输记录不存在',
+    )
 
     let vehicleName = existing.vehicleName
     let energyType = existing.energyType
@@ -204,10 +205,10 @@ export class TransportRecordService {
     recordId: number,
   ): Promise<{ deleted: true }> {
     await this.access.assertOwner(projectId, userId)
-    const existing = await this.prisma.transportRecord.findFirst({
-      where: { id: recordId, projectId },
-    })
-    if (!existing) throw new NotFoundException('运输记录不存在')
+    await requireScoped(
+      () => this.prisma.transportRecord.findFirst({ where: { id: recordId, projectId } }),
+      '运输记录不存在',
+    )
     await this.prisma.transportRecord.delete({ where: { id: recordId } })
     return { deleted: true }
   }

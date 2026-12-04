@@ -18,13 +18,11 @@ sudo apt-get install -y fonts-noto-cjk
 
 ## 发布前准备
 
-1. 在本地完成测试和构建：
+1. 在本地完成质量门禁与构建（`npm run check` = `lint → typecheck → test → build`）：
 
 ```bash
 npm install
-npm run build:shared
-npm test
-npm run build -w server
+npm run check                 # lint / typecheck / 测试 / 构建（shared + server）
 npm run build -w design-preview
 ```
 
@@ -47,6 +45,8 @@ JWT_SECRET=随机长密钥
 CORS_ORIGINS=
 # 仅在反向代理确实可信时设置；可填 1、true 或 false
 TRUST_PROXY=1
+# 项目权限模式：shared（默认，全部已审批用户可读写全部项目）/ owner（按成员角色隔离）
+PROJECT_ACCESS_MODE=shared
 # 认证接口限流和请求超时，可按代理/业务流量调整
 AUTH_LOGIN_RATE_LIMIT=30
 AUTH_REGISTER_RATE_LIMIT=20
@@ -95,9 +95,9 @@ git rev-parse origin/main
 
 ## 发布前备份（手动且必须验证）
 
-数据库备份不是部署脚本的隐含步骤。生产发布前先完成一次加密逻辑备份，确认文件存在且非空，再继续部署。仓库已有的 `scripts/backup-postgres.sh` 会创建 GPG 加密的 PostgreSQL custom dump，并保留最近 4 份；它不会验证你是否能恢复成功，因此仍需定期演练恢复。
+数据库备份不是部署脚本的隐含步骤。生产发布前先完成一次逻辑备份，确认文件存在且非空，再继续部署。仓库的 `scripts/backup-postgres.sh` 会创建 PostgreSQL custom dump 并保留最近 4 份；默认**不加密**，产出可直接 `pg_restore` 的 `carbonledger-<时间>.dump.gz`。脚本只保证 dump 生成成功，不验证能否恢复，因此仍需定期演练。
 
-首次配置备份目录、配置文件和备份专用 GPG 公钥：
+首次配置备份目录与配置文件：
 
 ```bash
 sudo install -d -m 700 /var/backups/carbon-ledger
@@ -105,6 +105,14 @@ sudo install -m 600 /dev/null /etc/carbon-ledger-backup.env
 sudoedit /etc/carbon-ledger-backup.env
 # 至少填写：
 # DATABASE_URL=...
+# 可选：BACKUP_DIR（默认 /var/backups/carbon-ledger）、KEEP_COUNT（默认 4）、
+#       BACKUP_OWNER / BACKUP_GROUP（默认 ubuntu）
+```
+
+需要静态加密时再开启（默认关闭）：
+
+```bash
+# BACKUP_ENCRYPT=1
 # BACKUP_GPG_RECIPIENT=备份专用 GPG 指纹或邮箱
 # GPG_PUBLIC_KEY_FILE=/etc/carbonledger-backup-pub.asc  # 可选的 ASCII armor 公钥
 ```
@@ -113,19 +121,23 @@ sudoedit /etc/carbon-ledger-backup.env
 
 ```bash
 sudo bash -lc 'set -a; source /etc/carbon-ledger-backup.env; set +a; BACKUP_DIR=/var/backups/carbon-ledger bash /opt/carbon-ledger/scripts/backup-postgres.sh'
-sudo find /var/backups/carbon-ledger -maxdepth 1 -type f -name 'carbonledger-*.dump.gz.gpg' -printf '%TY-%Tm-%Td %TH:%TM %p %s bytes\n' | sort
+sudo find /var/backups/carbon-ledger -maxdepth 1 -type f -name 'carbonledger-*.dump.gz*' -printf '%TY-%Tm-%Td %TH:%TM %p %s bytes\n' | sort
 ```
 
-备份脚本成功只表示 dump 已生成并加密。恢复演练必须在临时数据库中进行，不能覆盖线上库：
+脚本先按「每张表行数 + 最大 id」计算内容指纹，与 `$BACKUP_DIR/.last-content-fingerprint` 比较；内容未变时输出 `skip=` 并退出，不生成重复备份。需要无条件备份时加 `FORCE=1`。
+
+恢复演练必须在临时数据库中进行，不能覆盖线上库：
 
 ```bash
-gpg --decrypt carbonledger-YYYYmmddTHHMMSSZ.dump.gz.gpg | gzip -d > /tmp/carbonledger.dump
+gunzip -c /var/backups/carbon-ledger/carbonledger-YYYYmmddTHHMMSSZ.dump.gz > /tmp/carbonledger.dump
 createdb carbonledger_restore
 pg_restore --exit-on-error --dbname=carbonledger_restore /tmp/carbonledger.dump
 pg_restore --list /tmp/carbonledger.dump | head
 ```
 
-备份命令失败、文件为空、GPG 公钥不匹配或最近一次恢复演练未通过时，停止发布并先修复备份链路。部署脚本不会替你判断这些条件。
+加密备份（`BACKUP_ENCRYPT=1`）先解密再解压：`gpg --decrypt carbonledger-YYYYmmddTHHMMSSZ.dump.gz.gpg | gunzip -c > /tmp/carbonledger.dump`；私钥不在服务器上时，只能在持有私钥的机器上恢复。
+
+备份命令失败、文件为空或最近一次恢复演练未通过时，停止发布并先修复备份链路；输出 `skip=` 表示库内容与上次备份一致，属正常情况。部署脚本不会替你判断这些条件。
 
 ## 执行发布
 
@@ -161,6 +173,8 @@ TARGET_SHA=<完整 40 位 SHA> ALLOW_DATA_LOSS=1 bash scripts/deploy.sh
 - 删除四张记录表的 `reviewStatus` 列
 - 新增 `ReportSnapshot` 表（导出留痕）
 
+项目状态同步从接口下线：`PATCH /projects/:id/workflow-status` 返回 404、项目响应不再返回 `workflowStatus`，但 `Project.workflowStatus` 列**保留在库中未删除**，因此本次不涉及删列。
+
 备份位置：`/tmp/db-backup.dump.gz`、`/tmp/local-changes.patch`、`/tmp/dirty-files.tar.gz`。
 Nginx 站点根目录同时由 `web/dist` 切换到 `design-preview/dist`，配置备份在 `/root/arcnum.cn.bak-*`。
 
@@ -177,7 +191,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now carbon-ledger-healthcheck.timer carbon-ledger-backup.timer
 ```
 
-- **探活**：每 5 分钟调用 `scripts/healthcheck.sh`，检查 `/api/health/ready`、站点首页与 `carbon-ledger` 服务状态；异常写入 `/var/log/carbon-ledger-alert.log`，连续失败次数记录在 `/var/lib/carbon-ledger-healthcheck/consecutive-failures`，恢复时补一条恢复记录。日志没有外部告警通道，需要人工巡检或接入 webhook。
+- **探活**：开机 2 分钟后首次执行，之后每 5 分钟调用 `scripts/healthcheck.sh`（`AccuracySec=30s`），检查 `/api/health/ready`、站点首页与 `carbon-ledger` 服务状态；异常写入 `/var/log/carbon-ledger-alert.log`，连续失败次数记录在 `/var/lib/carbon-ledger-healthcheck/consecutive-failures`，恢复时补一条恢复记录。日志没有外部告警通道，需要人工巡检或接入 webhook。
 - **备份**：每天 02:00（±10 分钟随机延迟）执行 `scripts/backup-postgres.sh`，读取 `/etc/carbon-ledger-backup.env` 中的 `DATABASE_URL`、`BACKUP_DIR`，产出可直接 `pg_restore` 的 `carbonledger-<时间>.dump.gz`，保留最近 4 份（加密与非加密一起计数）。
 - **加密可选**：默认**不加密**，方便随时恢复。需要静态加密时在服务里加 `Environment=BACKUP_ENCRYPT=1`，并提供 `BACKUP_GPG_RECIPIENT`（必要时加 `GPG_PUBLIC_KEY_FILE`）。私钥不在服务器上时，加密备份只能在持有私钥的机器上恢复。
 - **恢复**：`gunzip -c /var/backups/carbon-ledger/carbonledger-<时间>.dump.gz > /tmp/restore.dump && createdb carbonledger_restore && pg_restore --exit-on-error --dbname=carbonledger_restore /tmp/restore.dump`；加密备份则先 `gpg --decrypt` 再解压。
@@ -358,7 +372,7 @@ TARGET_SHA=<已验证的旧版本完整 SHA> bash scripts/deploy.sh
 
 - [ ] 发布目标是已审核的完整 40 位 SHA，或脚本已把 `origin/main` 解析并校验为固定 SHA
 - [ ] 工作树没有未提交改动，生产 `.env` 权限为 `0600`
-- [ ] 发布前加密 PostgreSQL 备份已成功生成、非空且位置已记录
+- [ ] 发布前 PostgreSQL 备份已成功生成、非空且位置已记录（默认不加密；输出 `skip=` 表示内容未变化）
 - [ ] 最近一次恢复演练仍然有效，或本次发布已在临时数据库验证
 - [ ] PostgreSQL 使用最小权限账号，JWT 密钥和管理员密码不是示例值
 - [ ] `prisma db push` 的结构变化已审核
@@ -367,5 +381,5 @@ TARGET_SHA=<已验证的旧版本完整 SHA> bash scripts/deploy.sh
 - [ ] HTTP 自动跳转 HTTPS，证书续期 dry-run 通过
 - [ ] HTTPS 响应包含 HSTS、`X-Content-Type-Options`、`X-Frame-Options` 等安全头
 - [ ] `https://arcnum.cn/api/health` 返回 HTTP 200 和 `status: ok`
-- [ ] 登录、注册审批、项目创建、记录核算、版本报告完成线上冒烟测试
+- [ ] 登录、注册审批、项目创建、记录录入、导出报告完成线上冒烟测试
 - [ ] 已记录当前版本 SHA、备份文件名和部署时间
