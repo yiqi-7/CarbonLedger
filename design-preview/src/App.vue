@@ -51,9 +51,7 @@ function applyCreateRegionalFactor(){
 const projectSaving=ref(false)
 const filteredProjects=computed(()=>directoryProjects.value.filter(p=>`${p.projectName}${p.province}${p.cityDistrict}`.toLowerCase().includes(projectSearch.value.trim().toLowerCase())))
 function toast(msg){notice.value=msg;setTimeout(()=>notice.value='',2200)}
-function projectState(status){return status==='ARCHIVED'?'已归档':status==='IN_REVIEW'?'复核中':'核算中'}
-function projectTone(status){return status==='ARCHIVED'?'purple':status==='IN_REVIEW'?'green':'blue'}
-function mapProject(project){return {...project,initial:(project.projectName||'项').slice(0,1),name:project.projectName,location:[project.province,project.cityDistrict].filter(Boolean).join(' · ')||'未填写地区',area:Number(project.buildingArea||0).toLocaleString('zh-CN'),records:String(project.recordCount||0),updated:project.updatedAt?new Date(project.updatedAt).toLocaleDateString('zh-CN'):'—',state:projectState(project.workflowStatus),tone:projectTone(project.workflowStatus)}}
+function mapProject(project){return {...project,initial:(project.projectName||'项').slice(0,1),name:project.projectName,location:[project.province,project.cityDistrict].filter(Boolean).join(' · ')||'未填写地区',area:Number(project.buildingArea||0).toLocaleString('zh-CN'),records:String(project.recordCount||0),updated:project.updatedAt?new Date(project.updatedAt).toLocaleDateString('zh-CN'):'—'}}
 async function loadProjects(){directoryProjects.value=(await apiRequest('/projects')).map(mapProject);if(selectedProjectId.value&&!directoryProjects.value.some(p=>p.id===selectedProjectId.value))selectedProjectId.value=null}
 async function doLogin(){if(!loginUsername.value||!loginPassword.value){loginError.value='请输入用户名和密码';return}loginError.value='';authNotice.value='';try{await authenticate(loginUsername.value,loginPassword.value);await loadProjects();view.value='projects';loginPassword.value=''}catch(error){loginError.value=error.message}}
 async function doRegister(){try{if(registerForm.value.password!==registerConfirm.value)throw new Error('两次输入的密码不一致');await apiRequest('/auth/register',{method:'POST',body:registerForm.value});view.value='login';loginError.value='';authNotice.value='注册申请已提交，请等待管理员审批';registerForm.value={username:'',password:'',displayName:'',organization:'',applicationReason:''}}catch(error){loginError.value=error.message}}
@@ -222,7 +220,7 @@ const stageRecords=()=>stageRows[activePage.value]||[]
 const stageData=()=>stages.find(s=>s.name===activePage.value)
 const currentProject=ref(null), workspace=ref(null)
 async function refreshWorkspace(){if(!currentProject.value?.id)return;workspace.value=await apiRequest(`/projects/${currentProject.value.id}/analysis/workspace`)}
-async function openProject(projectOrId){const id=typeof projectOrId==='object'?projectOrId.id:projectOrId;if(!id){toast('请先选择项目');return}try{const p=await apiRequest(`/projects/${id}`);currentProject.value=p;selectedProjectId.value=id;projectImage.value=p.modelImage||'';projectInfo.value={name:p.projectName||'',province:p.province||'',city:p.cityDistrict||'',area:String(p.buildingArea??''),floors:p.floorCount||'',buildingType:p.buildingType||'公共建筑',structure:p.structureType||'',life:p.designLife||'',start:p.startDate||'',end:p.plannedCompletionDate||'',manager:p.projectManager||'',standard:p.accountingStandard||'GB/T 51366-2019',period:(ACCOUNTING_YEARS.includes(Number((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]))?String((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]):(p.accountingPeriod||'')),energy:p.primaryEnergySystems||'',gridFactor:p.gridEmissionFactor==null?'':String(p.gridEmissionFactor),gridYear:p.gridEmissionFactorYear==null?'':String(p.gridEmissionFactorYear),status:p.workflowStatus||'ACCOUNTING'};regionOfProvince(projectInfo.value.province);await refreshWorkspace();activePage.value='项目概览';view.value='workspace'}catch(error){toast(error.message)}}
+async function openProject(projectOrId){const id=typeof projectOrId==='object'?projectOrId.id:projectOrId;if(!id){toast('请先选择项目');return}try{const p=await apiRequest(`/projects/${id}`);currentProject.value=p;selectedProjectId.value=id;projectImage.value=p.modelImage||'';projectInfo.value={name:p.projectName||'',province:p.province||'',city:p.cityDistrict||'',area:String(p.buildingArea??''),floors:p.floorCount||'',buildingType:p.buildingType||'公共建筑',structure:p.structureType||'',life:p.designLife||'',start:p.startDate||'',end:p.plannedCompletionDate||'',manager:p.projectManager||'',standard:p.accountingStandard||'GB/T 51366-2019',period:(ACCOUNTING_YEARS.includes(Number((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]))?String((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]):(p.accountingPeriod||'')),energy:p.primaryEnergySystems||'',gridFactor:p.gridEmissionFactor==null?'':String(p.gridEmissionFactor),gridYear:p.gridEmissionFactorYear==null?'':String(p.gridEmissionFactorYear)};regionOfProvince(projectInfo.value.province);await refreshWorkspace();activePage.value='项目概览';view.value='workspace'}catch(error){toast(error.message)}}
 async function saveProjectInfo(){if(!currentProject.value?.id)return;projectSaving.value=true;try{const f=projectInfo.value;const area=Number(String(f.area).replaceAll(',',''));if(!(area>0))throw new Error('建筑面积必须大于 0');const data={projectName:f.name.trim(),province:f.province,cityDistrict:f.city,address:[f.province,f.city].filter(Boolean).join(' '),buildingType:f.buildingType,buildingArea:area,floorCount:f.floors,structureType:f.structure,designLife:f.life,startDate:f.start,plannedCompletionDate:f.end,projectManager:f.manager,accountingStandard:f.standard,accountingPeriod:f.period,primaryEnergySystems:f.energy,gridEmissionFactor:f.gridFactor===''?null:Number(f.gridFactor),gridEmissionFactorYear:f.gridYear===''?null:Number(f.gridYear)};currentProject.value=await apiRequest(`/projects/${currentProject.value.id}`,{method:'PATCH',body:data});await refreshWorkspace();await loadProjects();toast('项目信息已保存')}catch(error){toast(error.message)}finally{projectSaving.value=false}}
 loadSession().then(ok=>{if(ok){view.value='projects';refreshProjects()}})
 const platformRoleLabels={ADMIN:'管理员',USER:'普通用户',EDITOR:'编辑者',VIEWER:'查看者'}
@@ -233,16 +231,7 @@ function enterWorkspace(projectId=selectedProjectId.value){return openProject(ty
 const infoImageInput=ref(null)
 function openInfoImagePicker(){infoImageInput.value?.click()}
 const buildingTypes=['公共建筑','居住建筑','工业建筑','其他']
-async function updateWorkflowStatus(status){
-  if(!currentProject.value?.id) return
-  try{
-    await apiRequest(`/projects/${currentProject.value.id}/workflow-status`,{method:'PATCH',body:{status}})
-    currentProject.value={...currentProject.value,workflowStatus:status}
-    await loadProjects()
-    toast('项目状态已更新')
-  }catch(error){toast(error.message)}
-}
-const projectInfo=ref({name:'',province:'',city:'',area:'',floors:'',buildingType:'公共建筑',structure:'',life:'',start:'',end:'',manager:'',standard:'GB/T 51366-2019',period:'',energy:'',gridFactor:'',gridYear:'',status:'ACCOUNTING'})
+const projectInfo=ref({name:'',province:'',city:'',area:'',floors:'',buildingType:'公共建筑',structure:'',life:'',start:'',end:'',manager:'',standard:'GB/T 51366-2019',period:'',energy:'',gridFactor:'',gridYear:''})
 /* 区域电网因子：仅按省份 + 核算期自动匹配，不提供手动覆盖。 */
 const regionalFactorText=computed(()=>{
   const matched=regionalFactor(projectInfo.value.province,projectInfo.value.period)
@@ -378,8 +367,8 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
       </div>
       <div class="dir-toolbar"><label class="search-field"><Search :size="18"/><input v-model="projectSearch" placeholder="搜索项目名称或省市…"/></label></div>
       <p v-if="!directoryProjects.length" class="modal-note">还没有项目，点击“新建项目”开始核算。</p><p v-else-if="!filteredProjects.length" class="modal-note">没有匹配的项目，请修改搜索条件。</p><div class="project-card-grid">
-        <article v-for="p in filteredProjects" :key="p.id" class="project-card" @click="enterWorkspace(p.id)">
-          <header><div class="pcard-identity"><span class="pcard-avatar" :class="'tone-'+p.tone">{{p.initial}}</span><div><h2>{{p.name}}</h2><p><MapPin :size="13"/>{{p.location}}</p></div></div><span class="pcard-state" :class="'state-'+p.tone">{{p.state}}</span></header>
+        <article v-for="(p, pi) in filteredProjects" :key="p.id" class="project-card" @click="enterWorkspace(p.id)">
+          <header><div class="pcard-identity"><span class="pcard-avatar" :class="'tone-'+['blue','green','purple'][pi % 3]">{{p.initial}}</span><div><h2>{{p.name}}</h2><p><MapPin :size="13"/>{{p.location}}</p></div></div></header>
           <div class="pcard-stats"><div><small>建筑面积</small><b>{{p.area}} <i>㎡</i></b></div><div><small>记录数</small><b>{{p.records}} <i>条</i></b></div></div>
           <footer><span>更新于 {{p.updated}}</span><div class="pcard-actions"><button class="pcard-enter" @click.stop="enterWorkspace(p.id)">进入工作区<ChevronRight :size="15"/></button><button class="pcard-delete" aria-label="删除项目" v-if="p.accessRole==='OWNER'" @click.stop="selectedProjectId=p.id;showDelete=true"><Trash2 :size="15"/></button></div></footer>
         </article>
@@ -473,7 +462,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
 <AnalysisView v-else-if="activePage==='成本分析' && currentProject && workspace" :page="activePage" mode="cost" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
   <section v-else-if="activePage==='项目信息'" class="info-page">
     <div class="page-title">
-      <div><div class="eyebrow">项目资料 · {{currentProject?.projectName}}</div><h1>项目信息 <span class="title-tag">{{projectState(currentProject?.workflowStatus)}}</span></h1>
+      <div><div class="eyebrow">项目资料 · {{currentProject?.projectName}}</div><h1>项目信息</h1>
         </div>
       <div class="title-actions">
         <button class="outline-btn" @click="activePage='项目概览'"><ArrowLeft :size="16"/>返回项目概览</button>
@@ -522,7 +511,6 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
             <label>开工日期<input v-model="projectInfo.start" type="date"/></label>
             <label>竣工日期<input v-model="projectInfo.end" type="date"/></label>
             <label>项目负责人<input v-model="projectInfo.manager" placeholder="请输入负责人"/></label>
-            <label>项目状态<select v-model="projectInfo.status" @change="updateWorkflowStatus(projectInfo.status)"><option value="ACCOUNTING">核算中</option><option value="IN_REVIEW">复核中</option><option value="ARCHIVED">已归档</option></select></label>
             <label>核算标准<select v-model="projectInfo.standard"><option value="GB/T 51366-2019">《建筑碳排放计算标准》 GB/T 51366-2019</option><option value="GB 55015-2021">《建筑节能与可再生能源利用通用规范》 GB 55015-2021</option><option>省级建筑碳排放核算导则</option><option v-if="projectInfo.standard&&!['GB/T 51366-2019','GB 55015-2021','省级建筑碳排放核算导则'].includes(projectInfo.standard)">{{projectInfo.standard}}</option></select></label>
           </div>
         </div>
@@ -533,7 +521,6 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
         <header class="wcard-head"><h2>核算范围</h2></header>
         <div class="wcard-body">
           <div class="scope-list"><div v-for="(s,i) in scopeItems" :key="s.title" class="scope-item"><span class="scope-index">0{{i+1}}</span><div><b>{{s.title}}</b><small>{{s.desc}}</small></div></div></div>
-          <div class="info-note"><Info :size="17"/><span>核算边界按“建材—运输—施工—回收”全生命周期口径统计，保存后的资料将用于项目报告。</span></div>
         </div>
       </article>
       <article class="wcard">

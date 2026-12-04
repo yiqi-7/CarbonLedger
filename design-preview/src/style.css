@@ -648,10 +648,6 @@ tbody tr:hover { background: #fafcfe; }
 .pcard-avatar.tone-orange { background: #fff3e1; color: #b97720; }
 .pcard-identity h2 { overflow: hidden; color: #1f3a57; font-size: 17px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .pcard-identity p { display: flex; align-items: center; gap: 4px; margin-top: 7px; color: #8496aa; font-size: 12.5px; }
-.pcard-state { flex: 0 0 auto; padding: 5px 9px; border-radius: 5px; font-size: 12px; font-weight: 600; }
-.state-blue { color: #2f6fbe; background: #e8f2ff; }
-.state-green { color: #24836a; background: #e6f6ef; }
-.state-purple { color: #6a4fb6; background: #f1ecff; }
 .state-orange { color: #b97720; background: #fff3e1; }
 .pcard-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 15px 16px; border: 1px solid #edf2f8; border-radius: 9px; background: #f7fafd; }
 .pcard-stats small { display: block; color: #8496aa; font-size: 12px; }
