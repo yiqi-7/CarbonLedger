@@ -239,6 +239,14 @@ CurrentUser.userId + projectId
 - 中文排版使用的全角空格属于有意格式，`no-irregular-whitespace` 关闭。
 - `npm run check` 依次执行 `lint → typecheck → test → build`；CI 工作流 `.github/workflows/quality.yml` 的 `check` job 同样先执行 `npm run lint`。
 
+### 9.4.5 导入语义
+
+- Excel 导入按去重键（建材：材料名称+类别；运输：车辆名称+运输货物；施工：机械名称；回收：回收材料+材料类别）判定重复。
+- 命中同键时**覆盖更新**已有记录，而不是跳过：用户改了用量或单价后重新导入即可生效。
+- 只覆盖表格里出现的业务字段；人工维护的字段（自定义因子绑定、数据来源、标准机械编号、来源建材 id 等）保持不变。
+- 返回 `{ imported, updated, skippedRows, sheetName }`；`skippedRows` 只统计真正无法导入的行。
+- 每次覆盖更新写一条 `RECORD_UPDATED` 审计（按被更新记录逐条记录），新建行不额外写审计。
+
 ### 9.4.4 项目模块拆分
 
 `server/src/projects` 按职责拆成两个 service，controller 只做编排：
