@@ -171,7 +171,8 @@ export class WordReportRenderer {
 
   private chartBlock(index: number, label: string): string {
     /* 图表标题由章节标题给出，图本身不再重复图题。 */
-    return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="240"/></w:pPr><w:r><w:drawing>`
+    /* keepLines：图表段落不允许跨页拆分，否则落在页尾时 Word 会把内联图形整段丢掉 */
+    return `<w:p><w:pPr><w:keepLines/><w:jc w:val="center"/><w:spacing w:before="60" w:after="240"/></w:pPr><w:r><w:drawing>`
       + '<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="5486400" cy="2743200"/>'
       + `<wp:docPr id="${100 + index}" name="${this.xml(label)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">`
       + `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="chart${index}"/></a:graphicData>`

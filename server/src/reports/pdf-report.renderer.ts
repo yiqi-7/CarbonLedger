@@ -20,6 +20,7 @@ const COLOR_BAR_NEGATIVE = '#2F9B80'
  */
 export class PdfReportRenderer {
   private readonly logger = new Logger(PdfReportRenderer.name)
+  private pdfFontPath = ''
 
   async render(snapshot: ReportSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
     const data = buildReportData(snapshot, metadata)
@@ -31,7 +32,9 @@ export class PdfReportRenderer {
     })
     /* 手动排版：关闭 PDFKit 的自动分页，分页完全由页高判断控制。 */
     this.manualLayout(document)
-    if (!this.applyCjkFont(document)) {
+    if (this.applyCjkFont(document)) {
+      this.logger.log(`PDF 中文字体：${this.pdfFontPath}`)
+    } else {
       this.logger.warn('未找到可用的中文字体，PDF 中的中文可能无法正确显示')
     }
 
@@ -306,21 +309,28 @@ export class PdfReportRenderer {
   }
 
   private applyCjkFont(document: PDFKit.PDFDocument): boolean {
-    const candidates: Array<{ path: string; family?: string }> = [
+    /* PDFKit 的第二个参数是字体在字体集合里的 PostScript 名，不是显示用的家族名。
+       之前传 "Noto Sans CJK SC" 这类家族名，fontkit 查不到就直接回退 Helvetica，中文全部丢失。 */
+    const candidates: Array<{ path: string; postscript?: string }> = [
       { path: join(process.cwd(), 'assets', 'fonts', 'NotoSansSC-Regular.otf') },
-      { path: join(process.cwd(), 'assets', 'fonts', 'simsun.ttc'), family: 'SimSun' },
-      { path: '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', family: 'Noto Sans CJK SC' },
-      { path: '/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc', family: 'Noto Sans CJK SC' },
-      { path: '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc', family: 'WenQuanYi Zen Hei' },
-      { path: '/usr/share/fonts/truetype/arphic/uming.ttc', family: 'AR PL UMing CN' },
-      { path: 'C:\\Windows\\Fonts\\simsun.ttc', family: 'SimSun' },
-      { path: 'C:\\Windows\\Fonts\\msyh.ttc', family: 'Microsoft YaHei' },
+      { path: '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', postscript: 'NotoSansCJKsc-Regular' },
+      { path: '/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc', postscript: 'NotoSansCJKsc-Regular' },
+      { path: '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc', postscript: 'WenQuanYiZenHei' },
+      { path: '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc', postscript: 'WenQuanYiMicroHei' },
+      { path: '/usr/share/fonts/truetype/arphic/uming.ttc', postscript: 'ARPLUMingCN' },
+      { path: 'C:\\Windows\\Fonts\\msyh.ttc', postscript: 'MicrosoftYaHei' },
+      { path: 'C:\\Windows\\Fonts\\simhei.ttf' },
+      { path: 'C:\\Windows\\Fonts\\simsun.ttc', postscript: 'SimSun' },
     ]
+    const override = process.env.PDF_CJK_FONT
+    if (override) candidates.unshift({ path: override, postscript: process.env.PDF_CJK_FONT_NAME || undefined })
+
     for (const candidate of candidates) {
       if (!existsSync(candidate.path)) continue
       try {
-        if (candidate.family) document.font(candidate.path, candidate.family)
+        if (candidate.postscript) document.font(candidate.path, candidate.postscript)
         else document.font(candidate.path)
+        this.pdfFontPath = candidate.path
         return true
       } catch {
         // 尝试下一个候选字体
