@@ -1816,3 +1816,6 @@ tbody tr:hover { background: #fafcfe; }
 }
 .pwd-toggle:hover { color: #1f735b; background: #eef8f3; }
 .pwd-toggle:focus-visible { outline: 2px solid #7cc2ab; outline-offset: 1px; }
+
+/* 阶段记录表下方的分页条：与表格边框衔接 */
+.table-wrap + .table-pager { border: 1px solid #e2eaf3; border-top: 0; border-radius: 0 0 8px 8px; }

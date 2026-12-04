@@ -178,6 +178,48 @@ watch(() => props.page, () => {
 /* ---------------- 行内录入（替代弹窗） ----------------
    直接在记录表末尾插入一行可编辑记录，保存时按阶段 POST 到对应记录接口；
    不经过 useWorkspace 的 editorStage/createRecord，避免遗留弹窗状态。 */
+/* 记录表分页：默认每页 20 行，可切 50/100 */
+const tablePage = ref(1)
+const tablePageSize = ref(20)
+const TABLE_PAGE_SIZES = [20, 50, 100]
+const tablePageCount = computed(() => Math.max(1, Math.ceil(stageRows.value.length / tablePageSize.value)))
+const pagedRows = computed(() => {
+  const start = (tablePage.value - 1) * tablePageSize.value
+  return stageRows.value.slice(start, start + tablePageSize.value)
+})
+const tableRangeText = computed(() => {
+  const total = stageRows.value.length
+  if (!total) return ''
+  const start = (tablePage.value - 1) * tablePageSize.value + 1
+  const end = Math.min(tablePage.value * tablePageSize.value, total)
+  return `第 ${start}–${end} 条 / 共 ${total} 条`
+})
+const tablePageButtons = computed(() => {
+  const last = tablePageCount.value
+  const current = tablePage.value
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1)
+  const numbers = new Set([1, last, current, current - 1, current + 1])
+  const list = [...numbers].filter(n => n >= 1 && n <= last).sort((a, b) => a - b)
+  const result = []
+  list.forEach((n, i) => {
+    if (i > 0 && n - list[i - 1] > 1) result.push(`gap-${n}`)
+    result.push(n)
+  })
+  return result
+})
+function goTablePage(target) {
+  tablePage.value = Math.min(Math.max(1, target), tablePageCount.value)
+}
+function changeTablePageSize(event) {
+  tablePageSize.value = Number(event.target.value)
+  tablePage.value = 1
+}
+/* 切换阶段或记录数变化后，页码越界时回到最后一页 */
+watch([stageIndex, () => stageRows.value.length], () => {
+  if (tablePage.value > tablePageCount.value) tablePage.value = tablePageCount.value
+  if (stageRows.value.length <= tablePageSize.value) tablePage.value = 1
+})
+
 const inlineOpen = ref(false)
 const inlineSaving = ref(false)
 const inlineError = ref('')
@@ -497,7 +539,7 @@ async function saveInline() {
         <table class="stage-table">
           <thead><tr><th v-for="header in stageColumns" :key="header">{{ header }}</th><th>操作</th></tr></thead>
           <tbody>
-            <tr v-for="(row, index) in stageRows" :key="row.id || index">
+            <tr v-for="(row, index) in pagedRows" :key="row.id || index">
               <td v-for="(cell, cellIndex) in cells(stageIndex, row)" :key="cellIndex"><span :class="{ 'tabular-nums': isNumericCell(stageIndex, cellIndex) }">{{ cell }}</span></td>
               <td><button class="mini-btn reject" type="button" :disabled="busy" @click="deleteRecord(stageIndex, row)"><Trash2 :size="14"/>删除</button></td>
             </tr>
@@ -562,6 +604,22 @@ async function saveInline() {
             </tr>
           </tbody>
         </table>
+      </div>
+      <div v-if="stageRows.length > tablePageSize" class="table-pager">
+        <span class="pager-range">{{ tableRangeText }}</span>
+        <label class="pager-size">每页
+          <select :value="tablePageSize" @change="changeTablePageSize">
+            <option v-for="size in TABLE_PAGE_SIZES" :key="size" :value="size">{{ size }} 条</option>
+          </select>
+        </label>
+        <div class="pager-pages">
+          <button type="button" class="pager-btn" :disabled="tablePage <= 1" @click="goTablePage(tablePage - 1)">‹</button>
+          <template v-for="item in tablePageButtons" :key="item">
+            <span v-if="typeof item === 'string'" class="pager-gap">…</span>
+            <button v-else type="button" class="pager-btn" :class="{ active: item === tablePage }" @click="goTablePage(item)">{{ item }}</button>
+          </template>
+          <button type="button" class="pager-btn" :disabled="tablePage >= tablePageCount" @click="goTablePage(tablePage + 1)">›</button>
+        </div>
       </div>
     </article>
   </div>
