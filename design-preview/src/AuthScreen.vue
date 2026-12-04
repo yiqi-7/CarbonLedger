@@ -87,9 +87,7 @@ async function doRegister() {
     <main class="auth-main">
       <div class="auth-card">
         <div class="auth-card-head">
-          <span class="auth-badge"><LogIn :size="16"/>账号登录</span>
-          <h1>欢迎回到碳建智算平台</h1>
-          <p class="auth-sub">使用平台账号登录，进入项目目录继续核算工作。</p>
+          <h1>欢迎来到碳建智算平台</h1>
         </div>
         <div v-if="noticeText || notice" class="auth-banner"><CheckCircle2 :size="17"/>{{noticeText || notice}}</div>
         <form class="auth-form" @submit.prevent="doLogin">
@@ -98,8 +96,7 @@ async function doRegister() {
           <p v-if="shownError" class="auth-error"><X :size="15"/>{{shownError}}</p>
           <button type="submit" class="primary-btn auth-submit"><LogIn :size="18"/>登录</button>
         </form>
-        <div class="auth-links"><span>还没有账号？</span><button type="button" @click="switchTo('register')">注册账号<ChevronRight :size="15"/></button></div>
-        <div class="auth-demo"><b>账号使用说明</b><span>使用已通过审批的账号登录；首次使用请提交注册申请。</span></div>
+        <div class="auth-links"><button type="button" @click="switchTo('register')">注册账号<ChevronRight :size="15"/></button></div>
       </div>
     </main>
   </div>
@@ -120,9 +117,7 @@ async function doRegister() {
     <main class="auth-main">
       <div class="auth-card">
         <div class="auth-card-head">
-          <span class="auth-badge"><UserPlus :size="16"/>注册账号</span>
           <h1>创建平台账号</h1>
-          <p class="auth-sub">填写账号信息并提交申请，管理员审批通过后即可登录。</p>
         </div>
         <form class="auth-form" @submit.prevent="doRegister">
           <label class="auth-field"><span>用户名</span><span class="auth-input"><User :size="17"/><input v-model="registerForm.username" required minlength="3" maxlength="50" placeholder="请输入用户名（3-50 个字符）" autocomplete="username"/></span></label>
@@ -132,8 +127,7 @@ async function doRegister() {
           <p v-if="shownError" class="auth-error"><X :size="15"/>{{shownError}}</p>
           <button type="submit" class="primary-btn auth-submit"><UserPlus :size="18"/>提交申请</button>
         </form>
-        <div class="auth-links"><span>已有账号？</span><button type="button" @click="switchTo('login')"><ArrowLeft :size="15"/>返回登录</button></div>
-        <div class="auth-demo"><b>注册说明</b><span>提交后返回登录页并提示“已提交，等待管理员审批”。</span></div>
+        <div class="auth-links"><button type="button" @click="switchTo('login')"><ArrowLeft :size="15"/>返回登录</button></div>
       </div>
     </main>
   </div>
