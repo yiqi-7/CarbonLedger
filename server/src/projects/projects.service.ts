@@ -154,14 +154,9 @@ export class ProjectsService implements OnModuleInit {
     await this.assertCanRead(projectId, userId)
     const project = await this.prisma.project.findUnique({ where: { id: projectId } })
     if (!project) throw new NotFoundException('项目不存在')
-    return this.projectView(project)
+    return project
   }
 
-  /** 项目状态概念已下线：响应里不再返回 workflowStatus（库中列保留） */
-  private projectView<T extends { workflowStatus?: string }>(project: T): Omit<T, 'workflowStatus'> {
-    const { workflowStatus: _omitted, ...rest } = project
-    return rest
-  }
 
   async updateModelImage(projectId: number, userId: number, image: Buffer, filename: string, mimeType: string) {
     await this.assertOwner(projectId, userId)
@@ -204,7 +199,7 @@ export class ProjectsService implements OnModuleInit {
     if (dto.modelImageName !== undefined) data.modelImageName = dto.modelImageName
     const project = await this.prisma.project.update({ where: { id: projectId }, data })
     await this.audit.record(userId, 'PROJECT_UPDATED', 'PROJECT', String(projectId), project.projectName)
-    return this.projectView(project)
+    return project
   }
 
   /** 立即永久删除（不设回收站），级联删除核算数据、版本、因子配置 */

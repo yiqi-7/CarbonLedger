@@ -57,7 +57,6 @@ model Project {
   aboveGroundArea           Float?
   belowGroundArea           Float?
   accountingPeriod          String   @default("")
-  workflowStatus            String   @default("ACCOUNTING") // ACCOUNTING | IN_REVIEW | ARCHIVED
   outputValueWanYuan        Float?
   primaryEnergySystems      String   @default("")
   gridEmissionFactor        Float?

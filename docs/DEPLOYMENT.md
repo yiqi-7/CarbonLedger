@@ -173,19 +173,19 @@ TARGET_SHA=<完整 40 位 SHA> ALLOW_DATA_LOSS=1 bash scripts/deploy.sh
 - 删除四张记录表的 `reviewStatus` 列
 - 新增 `ReportSnapshot` 表（导出留痕）
 
-项目状态同步从接口下线：`PATCH /projects/:id/workflow-status` 返回 404、项目响应不再返回 `workflowStatus`，但 `Project.workflowStatus` 列**保留在库中未删除**，因此本次不涉及删列。
+项目状态同步从接口下线：`PATCH /projects/:id/workflow-status` 返回 404、项目响应不再返回 `workflowStatus`。该列随后已从库中删除，见下节。
 
 备份位置：`/tmp/db-backup.dump.gz`、`/tmp/local-changes.patch`、`/tmp/dirty-files.tar.gz`。
 Nginx 站点根目录同时由 `web/dist` 切换到 `design-preview/dist`，配置备份在 `/root/arcnum.cn.bak-*`。
 
-## 待办：迁移基线与死列清理（需单独确认）
+## 已删除的死列：Project.workflowStatus
 
-- `server/prisma/migrations` 目前不存在，发布靠 `prisma db push`。要做迁移基线，需在**停写窗口**内对生产库执行：
-  1. `pg_dump` 备份并校验可恢复；
-  2. 用生产 schema 生成基线：`npx prisma migrate diff --from-empty --to-schema-datamodel <prod-schema> --script > migrations/0001_init/migration.sql`；
-  3. `npx prisma migrate resolve --applied 0001_init` 标记为已应用；
-  4. 之后新增 `0002_drop_workflow_status` 删除 `Project.workflowStatus` 死列（接口与界面早就不再使用）。
-- 该操作不可回退，且 SQLite 开发库与 PostgreSQL 生产库的迁移目录需要分开维护，动手前先确认方案。
+`Project.workflowStatus`（项目状态）在下线项目状态功能后已成为无人读写的死列，已从 `schema.prisma` 移除。
+
+- 该列在发布时由 `prisma db push` 删除，属于破坏性变更，需要显式确认：
+  `ALLOW_DATA_LOSS=1 TARGET_SHA=<sha> bash scripts/deploy.sh`
+- 删除前推荐先做一次备份：`bash scripts/backup-postgres.sh`；如需回滚，可从备份 `pg_restore` 该表。
+- 响应体不再包含该字段；前端也没有依赖（`FRONTEND_API_CONTRACT.md` 已标注下线）。
 
 ## 探活与定时备份（systemd timer）
 

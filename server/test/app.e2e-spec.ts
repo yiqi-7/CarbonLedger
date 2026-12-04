@@ -167,7 +167,8 @@ describe('CarbonLedger API (e2e)', () => {
       .expect(201)
     projectId = created.body.id
     expect(projectId).toBeGreaterThan(0)
-    expect(created.body.workflowStatus).toBeUndefined()
+    /* 项目状态字段已从库中移除，响应里不应再出现 */
+    expect(created.body).not.toHaveProperty('workflowStatus')
     // 项目状态概念已下线：接口不再注册
     await server().patch(`/api/projects/${projectId}/workflow-status`)
       .set('Authorization', `Bearer ${userToken}`).send({ status: 'IN_REVIEW' }).expect(404)

@@ -32,7 +32,7 @@
 | 表 | 说明 |
 |---|---|
 | `User` | username(唯一)、passwordHash(bcrypt)、remark、role(ADMIN/USER)、status(PENDING/APPROVED/REJECTED) |
-| `Project` | 归属 ownerId；项目信息字段与旧版一致（名称、省/市区、地址、建筑面积、楼层、类型、结构、设计年限、起止日期、负责人、核算标准、模型图片 dataURL）；`workflowStatus` 列保留在库中，但响应不再返回该字段 |
+| `Project` | 归属 ownerId；项目信息字段与旧版一致（名称、省/市区、地址、建筑面积、楼层、类型、结构、设计年限、起止日期、负责人、核算标准、模型图片 dataURL）；`workflowStatus` 字段已从 schema 与库中删除，响应不再返回 |
 | `BuildFactorConfig` / `TransportFactorConfig` | 项目级因子配置（对应旧“建筑碳排配置/运输碳排配置”，转为项目级）；读写与旧版因子装载在 `projects/project-factors.service.ts`，权限委托 `ProjectsService` |
 | `BuildMaterial` / `TransportRecord` / `ConstructionRecord` / `RecyclingRecord` | 四类业务记录；派生字段（排放量/总价等）由服务端按共享引擎计算后存储 |
 | `RecyclingRecord.sourceBuildMaterialId` | 与建材记录外键式关联（自动联动）；`isCustomMaterial` 区分自定义记录 |

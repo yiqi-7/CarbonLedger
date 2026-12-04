@@ -23,7 +23,7 @@ The design-preview adaptation extends the original owner-only project model with
 ## Design-preview API additions
 
 - Registration accepts `displayName`, `organization`, `applicationReason`; admin account lists include these fields and `lastLoginAt`. Existing `remark` remains independent.
-- Projects accept `outputValueWanYuan`. The project workflow label was retired: `PATCH /api/projects/:id/workflow-status` returns 404 and project responses no longer include `workflowStatus` (the database column is retained but unused). Project lists include `recordCount` and per-stage counts.
+- Projects accept `outputValueWanYuan`. The project workflow label was retired: `PATCH /api/projects/:id/workflow-status` returns 404 and project responses no longer include `workflowStatus` (the database column has been dropped). Project lists include `recordCount` and per-stage counts.
 - `GET /api/projects/:projectId/analysis/workspace` returns project information, factors, all four record sets and authoritative summaries in one response.
 - Analysis adds `emission.emissionPerOutputValue` in tCO2e/万元 (`null` without positive output value). Cost adds `costStages[].costWanYuan`, `netCostWanYuan`, `unitAreaNetCostYuanPerM2` and `costPerEmissionYuanPerTCO2e`. Recovery residual value is a negative cost. The last indicator is `null` for nonpositive net emissions. Legacy cost fields keep their previous units and formulas.
 - Material cost details add `type`, `totalPriceWanYuan`, `shareOfBuildCost` (percent) and `costPerEmissionYuanPerTCO2e`.

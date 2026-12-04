@@ -152,7 +152,7 @@ npm run smoke:ui                      # 登录后走完九页：无异常、无�
 | `GET /api/projects/:id/versions` 及 `POST`/`PATCH`/`DELETE` 同名 | 已删除（版本管理整体下线） |
 | `GET /api/projects/:id/reports/:versionId/{excel,pdf}` | 已删除 |
 | `GET /api/projects/:id/ledger`、`PATCH .../ledger/:stage/:recordId/status`、`POST .../ledger/submit` | 已删除（提交核算下线） |
-| `PATCH /api/projects/:id/workflow-status` | 已下线（返回 404）；项目响应不再返回 `workflowStatus`，库中列保留 |
+| `PATCH /api/projects/:id/workflow-status` | 已下线（返回 404）；项目响应不再返回 `workflowStatus`，库中列已删除 |
 
 ## 验收结论
 
