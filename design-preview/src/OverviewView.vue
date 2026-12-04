@@ -1,4 +1,5 @@
 <script setup>
+import FlipClock from './FlipClock.vue'
 import { computed } from 'vue'
 import { number as n, stageNames } from './useWorkspace.js'
 
@@ -63,10 +64,10 @@ function layoutLabels(items, approxWidth) {
 
 /* ---------- 顶部阶段值 ---------- */
 const stages = computed(() => [
-  { name: stageNames[0], value: zero(summary.value.build?.totalEmission), color: '#55ADD8', reduction: false },
-  { name: stageNames[1], value: zero(summary.value.transport?.totalEmission), color: '#62B6D2', reduction: false },
-  { name: stageNames[2], value: zero(summary.value.construction?.totalEmission) / 1000, color: '#F19B43', reduction: false },
-  { name: stageNames[3], value: zero(summary.value.recycling?.totalReduction), color: '#67BD79', reduction: true },
+  { name: stageNames[0], short: '建材生产', value: zero(summary.value.build?.totalEmission), color: '#55ADD8', reduction: false },
+  { name: stageNames[1], short: '建材运输', value: zero(summary.value.transport?.totalEmission), color: '#62B6D2', reduction: false },
+  { name: stageNames[2], short: '建造施工', value: zero(summary.value.construction?.totalEmission) / 1000, color: '#F19B43', reduction: false },
+  { name: stageNames[3], short: '回收减碳', value: zero(summary.value.recycling?.totalReduction), color: '#67BD79', reduction: true },
 ])
 const netEmission = computed(() => zero(summary.value.emission?.netEmission))
 const hasEmission = computed(() => stages.value.some(stage => stage.value !== 0) || netEmission.value !== 0)
@@ -292,8 +293,19 @@ const summaryRows = computed(() => {
 <template>
 <section class="sc-page">
   <div class="sc-kpis">
-    <div v-for="stage in stages" :key="stage.name" class="sc-kpi" :title="stage.name"><b :style="{ color: stage.color }">{{ stage.reduction && stage.value !== 0 ? '−' : '' }}{{ n(stage.value) }}</b><small>tCO₂e</small></div>
-    <div class="sc-kpi" title="项目净排放"><b style="color:#F4B64E">{{ n(netEmission) }}</b><small>tCO₂e</small></div>
+    <div class="sc-kpi-list">
+      <div v-for="stage in stages" :key="stage.name" class="sc-kpi" :title="stage.name">
+        <small class="sc-kpi-label">{{ stage.short }}</small>
+        <b :style="{ color: stage.color }">{{ stage.reduction && stage.value !== 0 ? '−' : '' }}{{ n(stage.value) }}</b>
+        <small class="sc-kpi-unit">tCO₂e</small>
+      </div>
+      <div class="sc-kpi" title="项目净排放">
+        <small class="sc-kpi-label">项目净排放</small>
+        <b style="color:#F4B64E">{{ n(netEmission) }}</b>
+        <small class="sc-kpi-unit">tCO₂e</small>
+      </div>
+    </div>
+    <div class="sc-clock"><FlipClock /></div>
   </div>
 
   <div class="sc-grid">

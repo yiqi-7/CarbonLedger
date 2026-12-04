@@ -7,7 +7,6 @@ import StageView from './StageView.vue'
 import AnalysisView from './AnalysisView.vue'
 import FactorsView from './FactorsView.vue'
 import ReportsView from './ReportsView.vue'
-import FlipClock from './FlipClock.vue'
 import PasswordModal from './PasswordModal.vue'
 import AuditPanel from './AuditPanel.vue'
 import AuthScreen from './AuthScreen.vue'
@@ -390,7 +389,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     <button class="stage-nav" :class="{active:activePage==='排放分析'}" @click="activePage='排放分析'"><span class="stage-num">07</span><span>排放分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='成本分析'}" @click="activePage='成本分析'"><span class="stage-num">08</span><span>成本分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='导出报告'}" @click="activePage='导出报告'"><span class="stage-num">09</span><span>导出报告</span></button>
-    <div class="side-bottom"><span class="online-dot"></span>{{workspace?'项目数据已加载':'正在加载项目数据'}}</div></aside><main class="main-area"><header v-if="activePage==='项目概览'" class="topbar"><div class="top-clock"><FlipClock /></div></header>
+    <div class="side-bottom"><span class="online-dot"></span>{{workspace?'项目数据已加载':'正在加载项目数据'}}</div></aside><main class="main-area">
 <OverviewView v-if="activePage==='项目概览' && currentProject && workspace" :project="currentProject" :workspace="workspace" :project-image="projectImage" :refresh="refreshWorkspace" @navigate="activePage=$event" @pick-image="openImagePicker" @remove-image="removeProjectImage"/>
 <StageView v-else-if="stagePages.includes(activePage) && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 
