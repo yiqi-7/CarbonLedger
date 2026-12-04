@@ -23,7 +23,7 @@ sudo apt-get install -y fonts-noto-cjk
 ```bash
 npm install
 npm run check                 # lint / typecheck / 测试 / 构建（shared + server）
-npm run build -w design-preview
+npm --prefix design-preview ci --include=dev && npm --prefix design-preview run build
 ```
 
 2. 服务器创建应用目录并上传代码：

@@ -53,7 +53,9 @@ jobs:
       - name: Build backend and frontend
         run: |
           npm run build
-          npm run build -w design-preview
+          # design-preview 不是 npm workspace，依赖与构建都要单独执行
+          npm --prefix design-preview ci --include=dev --no-audit --no-fund
+          npm --prefix design-preview run build
 
       - name: Start API
         run: |

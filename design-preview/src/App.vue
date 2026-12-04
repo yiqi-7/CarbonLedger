@@ -1,6 +1,6 @@
 <script setup>
 import { machineCatalog, transportVehicles } from './data/referenceData.js'
-import { ACCOUNTING_YEARS, PROVINCES, regionOfProvince, regionalFactor, regionalFactorLabel, regionalFactorDetail } from './data/regionGridFactors.js'
+import { PROVINCES, regionalFactor } from './data/regionGridFactors.js'
 import { citiesOfProvince } from './data/provinceCities.js'
 import OverviewView from './OverviewView.vue'
 import StageView from './StageView.vue'
@@ -11,11 +11,12 @@ import FlipClock from './FlipClock.vue'
 import PasswordModal from './PasswordModal.vue'
 import AuditPanel from './AuditPanel.vue'
 import AuthScreen from './AuthScreen.vue'
+import ProjectInfoPage from './ProjectInfoPage.vue'
 const stagePages=['建材碳排放','运输碳排放','施工碳排放','回收减碳']
 import { ref, computed, watch } from 'vue'
 import { apiRequest } from './api.js'
 import { useAuth } from './useAuth.js'
-import { Boxes, ClipboardList, Truck, Factory, Recycle, PackageCheck, ChevronRight, ChevronsLeft, ChevronsRight, Plus, Download, Search, CheckCircle2, ImagePlus, Trash2, ArrowLeft, LogIn, LogOut, User, Lock, UserPlus, ShieldCheck, LayoutGrid, Building2, X, Check, Ban, Users, FileText, Clock, MapPin, Info, ChartPie, ChartColumn, Calculator, SlidersHorizontal, History, FileSpreadsheet, FileDown, Save, TrendingUp, CircleGauge, Coins, Wallet, PenLine, CalendarDays, Ruler, Layers, Tags } from 'lucide-vue-next'
+import { Boxes, ClipboardList, Truck, Factory, Recycle, PackageCheck, ChevronRight, ChevronsLeft, ChevronsRight, Plus, Download, Search, CheckCircle2, Trash2, ArrowLeft, LogIn, LogOut, User, Lock, UserPlus, ShieldCheck, LayoutGrid, Building2, X, Check, Ban, Users, FileText, Clock, MapPin, Info, ChartPie, ChartColumn, Calculator, SlidersHorizontal, History, FileSpreadsheet, FileDown, TrendingUp, CircleGauge, Coins, Wallet, PenLine, CalendarDays, Ruler, Layers, Tags } from 'lucide-vue-next'
 const activePage=ref('项目概览'), notice=ref(''), search=ref(''), projectImage=ref(''), imageInput=ref(null)
 
 /* 视图状态持久化：刷新后回到原来的项目与页面，而不是退回项目目录 */
@@ -50,7 +51,6 @@ function applyCreateRegionalFactor(){
   projectForm.value.gridEmissionFactor=matched.factor.toFixed(4)
   projectForm.value.gridEmissionFactorYear=String(matched.factorYear)
 }
-const projectSaving=ref(false)
 const filteredProjects=computed(()=>directoryProjects.value.filter(p=>`${p.projectName}${p.province}${p.cityDistrict}`.toLowerCase().includes(projectSearch.value.trim().toLowerCase())))
 function toast(msg){notice.value=msg;setTimeout(()=>notice.value='',2200)}
 function mapProject(project){return {...project,initial:(project.projectName||'项').slice(0,1),name:project.projectName,location:[project.province,project.cityDistrict].filter(Boolean).join(' · ')||'未填写地区',area:Number(project.buildingArea||0).toLocaleString('zh-CN'),records:String(project.recordCount||0),updated:project.updatedAt?new Date(project.updatedAt).toLocaleDateString('zh-CN'):'—'}}
@@ -227,8 +227,13 @@ const materials=[['铸造生铁',225.7],['水泥P52.5',177],['钢绞板',22],['�
 const stageData=()=>stages.find(s=>s.name===activePage.value)
 const currentProject=ref(null), workspace=ref(null)
 async function refreshWorkspace(){if(!currentProject.value?.id)return;workspace.value=await apiRequest(`/projects/${currentProject.value.id}/analysis/workspace`)}
-async function openProject(projectOrId){const id=typeof projectOrId==='object'?projectOrId.id:projectOrId;if(!id){toast('请先选择项目');return}try{const p=await apiRequest(`/projects/${id}`);currentProject.value=p;selectedProjectId.value=id;projectImage.value=p.modelImage||'';projectInfo.value={name:p.projectName||'',province:p.province||'',city:p.cityDistrict||'',area:String(p.buildingArea??''),floors:p.floorCount||'',buildingType:p.buildingType||'公共建筑',structure:p.structureType||'',life:p.designLife||'',start:p.startDate||'',end:p.plannedCompletionDate||'',manager:p.projectManager||'',standard:p.accountingStandard||'GB/T 51366-2019',period:(ACCOUNTING_YEARS.includes(Number((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]))?String((String(p.accountingPeriod||'').match(/\d{4}/)||[])[0]):(p.accountingPeriod||'')),energy:p.primaryEnergySystems||'',gridFactor:p.gridEmissionFactor==null?'':String(p.gridEmissionFactor),gridYear:p.gridEmissionFactorYear==null?'':String(p.gridEmissionFactorYear)};regionOfProvince(projectInfo.value.province);await refreshWorkspace();activePage.value='项目概览';view.value='workspace'}catch(error){toast(error.message)}}
-async function saveProjectInfo(){if(!currentProject.value?.id)return;projectSaving.value=true;try{const f=projectInfo.value;const area=Number(String(f.area).replaceAll(',',''));if(!(area>0))throw new Error('建筑面积必须大于 0');const data={projectName:f.name.trim(),province:f.province,cityDistrict:f.city,address:[f.province,f.city].filter(Boolean).join(' '),buildingType:f.buildingType,buildingArea:area,floorCount:f.floors,structureType:f.structure,designLife:f.life,startDate:f.start,plannedCompletionDate:f.end,projectManager:f.manager,accountingStandard:f.standard,accountingPeriod:f.period,primaryEnergySystems:f.energy,gridEmissionFactor:f.gridFactor===''?null:Number(f.gridFactor),gridEmissionFactorYear:f.gridYear===''?null:Number(f.gridYear)};currentProject.value=await apiRequest(`/projects/${currentProject.value.id}`,{method:'PATCH',body:data});await refreshWorkspace();await loadProjects();toast('项目信息已保存')}catch(error){toast(error.message)}finally{projectSaving.value=false}}
+async function openProject(projectOrId){const id=typeof projectOrId==='object'?projectOrId.id:projectOrId;if(!id){toast('请先选择项目');return}try{const p=await apiRequest(`/projects/${id}`);currentProject.value=p;selectedProjectId.value=id;projectImage.value=p.modelImage||'';await refreshWorkspace();activePage.value='项目概览';view.value='workspace'}catch(error){toast(error.message)}}
+/* 项目信息页保存成功后：更新当前项目，并沿用抽取前 saveProjectInfo 的副作用（刷新工作区数据与项目目录） */
+async function onProjectSaved(project){
+  currentProject.value=project
+  try{await refreshWorkspace();await loadProjects()}catch(error){toast(error.message);return}
+  toast('项目信息已保存')
+}
 /* 回到项目目录：清空持久化的工作区状态，保证刷新后仍停在目录 */
 function goDirectory(){dropViewState();view.value='projects'}
 /* 还原上次停留的项目与页面；没有可还原的状态就停在项目目录 */
@@ -251,39 +256,13 @@ const platformRoleLabels={ADMIN:'管理员',USER:'普通用户',EDITOR:'编辑�
 const platformUsersView=computed(()=>platformUsers.value.map(user=>({...user,name:user.displayName||user.username,role:platformRoleLabels[user.role]||user.role,roleClass:user.role==='ADMIN'?'role-admin':user.role==='VIEWER'?'role-viewer':'role-editor',project:'—',last:user.lastLoginAt?new Date(user.lastLoginAt).toLocaleString('zh-CN'):'未登录'})))
 const pendingAccountsView=computed(()=>pendingAccounts.value.map(user=>({...user,name:user.displayName||user.username,org:user.organization||'—',reason:user.applicationReason||user.remark||'—',time:new Date(user.createdAt).toLocaleString('zh-CN')})))
 function enterWorkspace(projectId=selectedProjectId.value){return openProject(typeof projectId==='number'?projectId:selectedProjectId.value||directoryProjects.value[0]?.id)}
-/* 工作区扩展页面示例数据：项目信息 / 排放分析 / 成本分析 / 因子配置。 */
-const infoImageInput=ref(null)
-function openInfoImagePicker(){infoImageInput.value?.click()}
-const buildingTypes=['公共建筑','居住建筑','工业建筑','其他']
-const projectInfo=ref({name:'',province:'',city:'',area:'',floors:'',buildingType:'公共建筑',structure:'',life:'',start:'',end:'',manager:'',standard:'GB/T 51366-2019',period:'',energy:'',gridFactor:'',gridYear:''})
-/* 区域电网因子：仅按省份 + 核算期自动匹配，不提供手动覆盖。 */
-const regionalFactorText=computed(()=>{
-  const matched=regionalFactor(projectInfo.value.province,projectInfo.value.period)
-  if(!matched)return projectInfo.value.province?'未匹配到该省份的区域因子':'请先选择省份'
-  return regionalFactorLabel(projectInfo.value.province,projectInfo.value.period)
-})
-const regionalFactorHint=computed(()=>regionalFactorDetail(projectInfo.value.province,projectInfo.value.period))
-/* 省份或核算期变化时，按区域表写入因子值与年份 */
-function applyRegionalFactor(){
-  const matched=regionalFactor(projectInfo.value.province,projectInfo.value.period)
-  if(!matched){projectInfo.value.gridFactor='';projectInfo.value.gridYear='';return}
-  projectInfo.value.gridFactor=matched.factor.toFixed(4)
-  projectInfo.value.gridYear=String(matched.factorYear)
-}
-/* 换省份时清空已填城市，避免出现「广东省 杭州市」这类矛盾组合 */
-function changeProvince(){
-  projectInfo.value.city=''
-  applyRegionalFactor()
-}
-/* 项目信息与新建项目的「市/区」都用省份联动的固定选项 */
-const infoCityOptions=computed(()=>citiesOfProvince(projectInfo.value.province))
+/* 新建项目的「市 / 区」用省份联动的固定选项 */
 const createCityOptions=computed(()=>citiesOfProvince(projectForm.value.province))
 function changeCreateProvince(){
   projectForm.value.cityDistrict=''
   applyCreateRegionalFactor()
 }
-const scopeItems=[{title:'建材生产阶段',desc:'水泥、钢材、混凝土、玻璃等主要建材的生产与上游运输排放。'},{title:'运输配送阶段',desc:'建材从供应商到施工现场的公路运输产生的排放。'},{title:'现场施工阶段',desc:'施工用电、柴油、汽油等能源消耗产生的排放。'},{title:'回收处置阶段',desc:'建筑废料回收与再生利用带来的减碳量核算。'}]
-const guideSteps=['先完善项目基本信息与核算边界，再进入各阶段页面录入活动数据。','在阶段页新增记录或导入 Excel 清单，保存后即可继续修改。','完成四个阶段数据后，在排放分析与成本分析页核对核算结果。','确认无误后在导出报告页生成报告。']
+/* 工作区扩展页面示例数据：排放分析 / 成本分析 / 因子配置。 */
 const emissionMetrics=[{label:'净排放',value:'387.28',unit:'tCO₂e',hint:'四阶段核算结果：建材 443 + 运输 5.71 + 施工 39.76 − 回收减碳 101.19',icon:ChartPie},{label:'单位面积排放',value:'7.97',unit:'kgCO₂e/㎡',hint:'净排放 387.28 tCO₂e ÷ 建筑面积 48,600 ㎡',icon:CircleGauge}]
 const emissionComposition=[{name:'建材生产',value:'443',share:75,color:'#4b8fe2',note:'水泥、钢材、玻璃等材料生产排放'},{name:'运输配送',value:'5.71',share:1,color:'#5fb4d4',note:'材料公路运输与车辆记录排放'},{name:'现场施工',value:'39.76',share:7,color:'#8ea9e8',note:'施工用电与化石能源消耗排放'},{name:'回收减碳',value:'101.19',share:17,color:'#66c9ab',note:'建筑废料回收处置带来的减碳量'}]
 const emissionDonut=computed(()=>{let acc=0;const stops=emissionComposition.map(c=>{const from=acc;acc+=c.share;return `${c.color} ${from}% ${acc}%`});return `conic-gradient(${stops.join(', ')})`})
@@ -421,77 +400,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
 <ReportsView v-else-if="activePage==='导出报告' && currentProject && workspace" :page="activePage" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 <AnalysisView v-else-if="activePage==='排放分析' && currentProject && workspace" :page="activePage" mode="emission" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
 <AnalysisView v-else-if="activePage==='成本分析' && currentProject && workspace" :page="activePage" mode="cost" :project="currentProject" :workspace="workspace" :refresh="refreshWorkspace" @navigate="activePage=$event"/>
-  <section v-else-if="activePage==='项目信息'" class="info-page">
-    <div class="page-title">
-      <div><div class="eyebrow">项目资料 · {{currentProject?.projectName}}</div><h1>项目信息</h1>
-        </div>
-      <div class="title-actions">
-        <button class="outline-btn" @click="activePage='项目概览'"><ArrowLeft :size="16"/>返回项目概览</button>
-        <button class="primary-btn" :disabled="projectSaving" @click="saveProjectInfo"><Save :size="16"/>{{projectSaving?'保存中…':'保存信息'}}</button>
-      </div>
-    </div>
-    <div class="info-layout">
-      <div class="info-stack">
-        <article class="wcard">
-          <header class="wcard-head"><h2>基本信息</h2></header>
-          <div class="wcard-body">
-            <div class="info-form">
-              <label class="span-2">项目名称<input v-model="projectInfo.name" placeholder="请输入项目名称"/></label>
-              <label>省份<select v-model="projectInfo.province" @change="changeProvince"><option value="">请选择省份</option><option v-for="p in PROVINCES" :key="p" :value="p">{{p}}</option></select></label>
-              <label>市 / 区<select v-model="projectInfo.city" :disabled="!projectInfo.province"><option value="">{{projectInfo.province?'请选择城市':'请先选择省份'}}</option><option v-if="projectInfo.city && !infoCityOptions.includes(projectInfo.city)" :value="projectInfo.city">{{projectInfo.city}}（历史填写）</option><option v-for="c in infoCityOptions" :key="c" :value="c">{{c}}</option></select></label>
-              <label>建筑类型 / 功能<select v-model="projectInfo.buildingType"><option v-for="t in buildingTypes" :key="t">{{t}}</option></select></label>
-              <label>总建筑面积（㎡）<input v-model="projectInfo.area" type="number" min="0.000001" placeholder="例如：48600"/></label>
-              <label>楼层数<input v-model="projectInfo.floors" placeholder="例如：地上18层 / 地下2层"/></label>
-              <label>结构形式<input v-model="projectInfo.structure" placeholder="如 框架剪力墙结构"/></label>
-              <label>设计使用年限<input v-model="projectInfo.life" placeholder="如 50 年"/></label>
-              <label>核算期<select v-model="projectInfo.period" @change="applyRegionalFactor"><option value="">请选择核算年度</option><option v-for="y in ACCOUNTING_YEARS" :key="y" :value="String(y)">{{y}} 年度</option><option v-if="projectInfo.period && !ACCOUNTING_YEARS.includes(Number(projectInfo.period))" :value="projectInfo.period">{{projectInfo.period}}（历史填写）</option></select></label>
-              <label>主要能源系统<input v-model="projectInfo.energy" placeholder="电力、柴油、汽油"/></label>
-              <label class="span-2">电网排放因子（按省份自动匹配区域电网）
-                <input :value="regionalFactorText" readonly :title="regionalFactorHint" placeholder="选择省份与核算期后自动匹配"/>
-              </label>
-            </div>
-          </div>
-        </article>
-        <article class="wcard info-image-card">
-        <header class="wcard-head"><h2>项目图片</h2></header>
-        <input ref="infoImageInput" class="image-input" type="file" accept="image/*" @change="loadProjectImage"/>
-        <div class="wcard-body">
-          <div class="project-image-frame info-image-frame">
-            <img v-if="projectImage" :src="projectImage" alt="项目图片"/>
-            <div v-if="projectImage" class="image-actions">
-              <button type="button" @click="openInfoImagePicker"><ImagePlus :size="14"/>替换</button>
-              <button type="button" class="danger" @click="removeProjectImage"><Trash2 :size="14"/>删除</button>
-            </div>
-            <div v-else class="model-placeholder"><div class="building-model"><span></span><span></span><span></span><span></span></div><b>项目图片预览</b><small>上传项目照片作为项目封面与报告封面</small><button @click="openInfoImagePicker">选择图片</button></div>
-          </div>
-        </div>
-      </article>
-      <article class="wcard">
-        <header class="wcard-head"><h2>项目周期与负责人</h2></header>
-        <div class="wcard-body">
-          <div class="info-form">
-            <label>开工日期<input v-model="projectInfo.start" type="date"/></label>
-            <label>竣工日期<input v-model="projectInfo.end" type="date"/></label>
-            <label>项目负责人<input v-model="projectInfo.manager" placeholder="请输入负责人"/></label>
-            <label>核算标准<select v-model="projectInfo.standard"><option value="GB/T 51366-2019">《建筑碳排放计算标准》 GB/T 51366-2019</option><option value="GB 55015-2021">《建筑节能与可再生能源利用通用规范》 GB 55015-2021</option><option>省级建筑碳排放核算导则</option><option v-if="projectInfo.standard&&!['GB/T 51366-2019','GB 55015-2021','省级建筑碳排放核算导则'].includes(projectInfo.standard)">{{projectInfo.standard}}</option></select></label>
-          </div>
-        </div>
-      </article>
-    </div>
-    <div class="info-side">
-      <article class="wcard">
-        <header class="wcard-head"><h2>核算范围</h2></header>
-        <div class="wcard-body">
-          <div class="scope-list"><div v-for="(s,i) in scopeItems" :key="s.title" class="scope-item"><span class="scope-index">0{{i+1}}</span><div><b>{{s.title}}</b><small>{{s.desc}}</small></div></div></div>
-        </div>
-      </article>
-      <article class="wcard">
-        <header class="wcard-head"><h2>填写说明</h2></header>
-        <div class="wcard-body"><ol class="guide-steps"><li v-for="step in guideSteps" :key="step">{{step}}</li></ol></div>
-      </article>
-    </div>
-  </div>
-</section>
+<ProjectInfoPage v-else-if="activePage==='项目信息'" :project="currentProject" :image="projectImage" @saved="onProjectSaved" @image-changed="projectImage=$event" @notify="toast" @navigate="activePage=$event"/>
 </main></div>
     <PasswordModal :open="showPassword" @close="showPassword=false" @notify="toast"/>
     <Transition name="toast"><div v-if="notice" class="toast-message"><CheckCircle2 :size="19"/>{{notice}}</div></Transition>

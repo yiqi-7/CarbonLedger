@@ -16,7 +16,7 @@
 ## 视觉约束
 
 - Cloud Blue 色彩体系：页面画布 `#F1F5FA`，卡片与浮层 `#FFFFFF`，正文与标题 `#1E2D42`，辅助文字 `#718198`，主要行动色靛蓝 `#526DDF`（悬停 `#425BC8`），成功 `#2F8F68`，错误/删除 `#C94A52`。不使用渐变背景，不使用玻璃模糊作为装饰。
-- 字体与层级：使用 `-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`；正文 17px，表单与密集表格 14px，标签 12px，区块标题 24px/500，页面标题 40px/600（手机 32px），登录标题 56px（手机 40px）；数据指标使用 `tabular-nums`。
+- 字体与层级：使用 本地 Carbon Sans（Noto Sans SC 子集），回退 -apple-system / BlinkMacSystemFont / Segoe UI / system-ui / sans-serif；正文 17px，表单与密集表格 14px，标签 12px，区块标题 24px/500，页面标题 40px/600（手机 32px），登录标题 56px（手机 40px）；数据指标使用 `tabular-nums`。
 - 形态与动效：按钮与筛选控件 `999px`，内容卡片和弹窗 `15px`，输入框 `9px`，产品图片 `12px`。卡片静态阴影 `0 4px 18px rgba(44,75,125,.06)`，悬停上浮 2–4px并扩散阴影；主要状态使用 `500ms cubic-bezier(0.25, 0.1, 0.25, 1)`，按下缩放 `0.96`，遵守 `prefers-reduced-motion: reduce`。
 - 图表以系统蓝作为主操作/排放色，以灰阶表达次要系列，回收减碳保留小面积成功绿；标签、单位与数据同时可读，颜色不承担唯一语义。
 - 桌面固定侧栏，手机显示图标导航并保留明确辅助名称；表格在容器内滚动，不让整个页面溢出。
@@ -34,6 +34,6 @@
 
 2026-11-28，用户明确选择 I · Cloud Blue 作为正式产品界面。正式页面保留侧栏、顶部操作、汇总、筛选、表格和项目资料的既有顺序与分栏。以云端蓝灰画布、白色内容表面、深蓝灰文字、靛蓝操作色、细边框、柔和圆角和轻阴影改善效果；style-lab 的候选页和同屏对比页不进入正式布局。汇总行使用一整块白底承载，保持各指标的原有数量和顺序。登录平台名称继续居中。
 
-字体为本地开源资源，字重 400/500/600/700；许可证、来源、子集范围与 SHA-256 保存在 `web/public/fonts/workspace/`。仅 `index.html` 和 `customer.html` 加载该字体。
+字体为本地开源资源，字重 400/500/600/700；许可证、来源与子集范围记录在 `design-preview/public/fonts/README.md` 与 `design-preview/public/fonts/LICENSE-noto-sans-sc.txt`。字体只由 `design-preview/index.html` 单入口加载。
 
 上一轮验收：桌面、820px 平板与390px 手机实际渲染已检查；8个业务页面在320px无整页横向溢出，长表格在容器内滚动。实际登录、打开项目、返回项目目录和管理员退出可用。Cloud Blue 切换后需重新运行桌面与手机截图、Web 测试、TypeScript 与 Vite 构建；生产应用既有的大包体积提示仍在。

@@ -21,7 +21,7 @@
 
 ## 字体
 
-预览本地提供 Noto Serif SC 与 Noto Sans SC 的 WOFF2 字体，使用 SIL Open Font License 1.1。字体、许可证与来源记录位于 `web/public/fonts/design-preview/`。字体包含预览界面使用的汉字、拉丁字母、数字与标点；用户输入的其他字符按系统中文字体回退。资源只由独立预览页加载，不依赖访问者连接外部字体服务。
+预览本地提供 Noto Sans SC 的 WOFF2 字体，使用 SIL Open Font License 1.1。字体、许可证与来源记录位于 `design-preview/public/fonts/`。字体包含预览界面使用的汉字、拉丁字母、数字与标点；用户输入的其他字符按系统中文字体回退。资源只由独立预览页加载，不依赖访问者连接外部字体服务。
 
 ## 设计约束与验收
 
