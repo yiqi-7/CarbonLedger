@@ -78,16 +78,16 @@ const groups = computed(() => {
   min-width: 0.74em;
   height: 1.26em;
   padding: 0 0.05em;
-  border-radius: 0.14em;
-  color: #eaf4ff;
-  font-weight: 700;
+  border-radius: 0.16em;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e8f2fd;
+  font-weight: 600;
   letter-spacing: 0;
-  background:
-    linear-gradient(180deg, #2a4368 0%, #22385a 48.6%, #1a2c48 51.4%, #142338 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.07) 48.6%, rgba(255, 255, 255, 0.03) 51.4%, rgba(255, 255, 255, 0.06) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
-    0 2px 6px rgba(0, 0, 0, 0.32);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.28),
+    0 1px 3px rgba(0, 0, 0, 0.22);
   transform-origin: center top;
   backface-visibility: hidden;
   animation: fc-flip 340ms cubic-bezier(0.28, 0.86, 0.3, 1);
@@ -101,8 +101,8 @@ const groups = computed(() => {
   right: 0.04em;
   top: calc(50% - 0.5px);
   height: 1px;
-  background: rgba(0, 0, 0, 0.55);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.10);
   pointer-events: none;
 }
 
@@ -124,7 +124,7 @@ const groups = computed(() => {
   width: 0.11em;
   height: 0.11em;
   border-radius: 50%;
-  background: #7c9ab8;
+  background: #8fa9c4;
   transform: translateX(-50%);
 }
 
@@ -142,7 +142,7 @@ const groups = computed(() => {
   width: 0.26em;
   height: 0.09em;
   border-radius: 0.02em;
-  background: #7c9ab8;
+  background: #8fa9c4;
 }
 
 @keyframes fc-flip {

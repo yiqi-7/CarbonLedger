@@ -87,7 +87,8 @@ i, em { font-style: normal; }
 .top-clock {
   position: absolute; left: 50%; transform: translateX(-50%);
   /* 与概览页顶部指标数字同级，视觉重量对齐 */
-  font-size: 34px; font-weight: 700; letter-spacing: -.5px; line-height: 1;
+  /* 顶栏只剩翻页钟：轻量字号，避免压过页面标题 */
+  font-size: 26px; font-weight: 600; letter-spacing: .3px; line-height: 1;
   font-variant-numeric: tabular-nums; color: #5b6e86;
   pointer-events: none; white-space: nowrap;
 }

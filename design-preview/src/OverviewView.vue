@@ -47,9 +47,15 @@ function donutOf(values, colors = DONUT_COLORS) {
 function layoutLabels(items, approxWidth) {
   const widthOf = text => String(text).length * 7 + 10
   const shown = []
-  for (const item of [...items].sort((left, right) => left.xp - right.xp)) {
+  const sorted = [...items].sort((left, right) => (left.xp - right.xp) || ((left.yp ?? 0) - (right.yp ?? 0)))
+  for (const item of sorted) {
     const wPct = (widthOf(item.text) / (approxWidth || 520)) * 100
-    if (shown.some(prev => Math.abs(prev.xp - item.xp) < (prev.wPct + wPct) / 2 + 0.6)) continue
+    // 只有横向挤在一起、且纵向也几乎同高时才舍弃，避免把另一条折线的数据挤掉
+    const clash = shown.some(prev => (
+      Math.abs(prev.xp - item.xp) < (prev.wPct + wPct) / 2 + 0.6
+      && Math.abs((prev.yp ?? 0) - (item.yp ?? 0)) < 9
+    ))
+    if (clash) continue
     shown.push({ ...item, wPct })
   }
   return shown
@@ -146,7 +152,7 @@ const priceChart = computed(() => {
       else numericTags.push({ text: n(value), xp: left, yp: (Y(value) / 92) * 100, kind })
     }
     push(row.market, xp, 'm')
-    push(row.deal, xp + 1.2, 'd')
+    push(row.deal, xp, 'd')
   })
   return {
     rows,
