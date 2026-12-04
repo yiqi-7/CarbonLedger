@@ -34,7 +34,7 @@ export class WordReportRenderer {
     /* ---------- 封面 ---------- */
     blocks.push(this.p('CoverTitle', data.cover.title))
     blocks.push(this.p('CoverMeta', `报告编号：${data.cover.reportNumber}`))
-    blocks.push(this.p('CoverMeta', `导出时间：${data.cover.exportedAt}　　数据指纹：${data.cover.dataFingerprint}`))
+    blocks.push(this.p('CoverMeta', `导出时间：${data.cover.exportedAt}`))
     blocks.push(this.p('CoverMeta', `编制单位：${data.cover.compilingOrganization}`))
     blocks.push(this.p('CoverMeta', `委托单位：${data.cover.commissioningOrganization}`))
     blocks.push(this.p('CoverMeta', `核算基准期：${data.cover.baselineStart} — ${data.cover.baselineEnd}`))

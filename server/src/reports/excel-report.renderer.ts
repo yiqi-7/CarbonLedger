@@ -69,7 +69,7 @@ export class ExcelReportRenderer {
       ['签发日期', data.cover.issueDate],
       ['编制人 / 审核人 / 批准人', `${data.cover.compiler} / ${data.cover.reviewer} / ${data.cover.approver}`],
       ['工程地点', data.cover.engineeringSite],
-      ['导出时间 / 数据指纹', `${data.cover.exportedAt} / ${data.cover.dataFingerprint}`],
+      ['导出时间', data.cover.exportedAt],
     ]
     rows.forEach((row, index) => {
       const line = index + 3

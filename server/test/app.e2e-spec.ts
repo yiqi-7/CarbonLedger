@@ -924,7 +924,7 @@ describe('CarbonLedger API (e2e)', () => {
       .expect(200)
     const firstXml = new AdmZip(firstWord.body as Buffer).readAsText('word/document.xml')
     expect(firstXml).toContain('导出时间')
-    expect(firstXml).toContain('数据指纹')
+    expect(firstXml).not.toContain('数据指纹')
 
     // 数据未变时重复导出，指纹应保持一致
     await server().get(`${base}/reports/current/excel`)
@@ -935,7 +935,7 @@ describe('CarbonLedger API (e2e)', () => {
     expect(before.body[0].dataFingerprint).toBe(before.body[1].dataFingerprint)
     const firstFingerprint = before.body[0].dataFingerprint
     expect(firstFingerprint).toMatch(/^[0-9a-f]{12}$/)
-    expect(firstXml).toContain(firstFingerprint)
+    expect(firstXml).not.toContain(firstFingerprint)
 
     // 改数据后再导一次：指纹必须变化，旧快照仍在
     await server().patch(`${base}/build-materials/${material.body.id}`)
