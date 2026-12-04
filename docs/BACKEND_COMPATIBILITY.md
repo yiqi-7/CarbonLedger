@@ -11,7 +11,7 @@ Backend readiness is verified by real HTTP end-to-end tests plus `npm run smoke:
 - `GET /api/standards/transport-factors` and `/:standardNo`: supplied Appendix E transport catalog (16 entries).
 - `GET /api/standards/transport-default-distance?materialName=...`: concrete 40 km, other materials 500 km.
 - Transport records accept a project factor selector or standard number; standard machinery records resolve name/specification/energy from their selector. Conflicting selectors and unavailable energy choices are rejected.
-- `GET/PATCH /api/projects/:projectId/reports/metadata`: report number, organizations, baseline dates, issue date and compiler/reviewer/approver, with project-owner authorization.
+- `GET/PATCH /api/projects/:projectId/reports/metadata`: report number, organizations, baseline dates, issue date and compiler/reviewer/approver, with project read authorization for `GET` and project write authorization for `PATCH`.
 - `GET /api/projects/:projectId/reports/current/word`: DOCX with project information, four detail tables, four-stage summary, signatures, carbon/cost analysis tables and two embedded native charts.
 
 ## Calculation and compatibility
