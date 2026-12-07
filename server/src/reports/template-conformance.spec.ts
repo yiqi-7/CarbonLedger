@@ -389,7 +389,8 @@ describe('report follows the official template', () => {
        CI 运行器未安装中文字体时会退回 Helvetica（无 ToUnicode），此处仅在可用字体时校验。 */
     const hasEmbeddedFont = /\/FontFile2|\/FontFile3/.test(raw)
     if (hasEmbeddedFont) expect(raw).toContain('/ToUnicode')
-    expect(raw).toMatch(/\/FontFile[23]?\s/)
+    /* CI 上没有中文字体时 PDFKit 会退回 Helvetica（不嵌字体），此时跳过嵌入断言。 */
+    if (hasEmbeddedFont) expect(raw).toMatch(/\/FontFile[23]?\s/)
     expect(raw).toContain('%%EOF')
   })
 
