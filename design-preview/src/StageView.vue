@@ -169,15 +169,16 @@ async function refreshData() {
     loading.value = false
   }
 }
-// 切换阶段时清掉上一个阶段的导入提示与行内编辑状态。
+// 切换阶段时清掉上一个阶段的导入提示与未提交的草稿行。
 watch(() => props.page, () => {
   importMessage.value = ''
-  cancelInline()
+  cancelDrafts()
 })
 
-/* ---------------- 行内录入（替代弹窗） ----------------
-   直接在记录表末尾插入一行可编辑记录，保存时按阶段 POST 到对应记录接口；
-   不经过 useWorkspace 的 editorStage/createRecord，避免遗留弹窗状态。 */
+/* ---------------- 草稿行录入（替代弹窗与单行内联表单） ----------------
+   点一次「新增记录」就在表尾追加一行空白草稿，可以连续点出多行；
+   所有行一起填完后再点「保存全部」，逐条串行 POST 到当前阶段的记录接口。
+   回收阶段（stageIndex === 3）由建材记录联动生成，不提供新增。 */
 /* 记录表分页：默认每页 20 行，可切 50/100 */
 const tablePage = ref(1)
 const tablePageSize = ref(20)
@@ -220,17 +221,18 @@ watch([stageIndex, () => stageRows.value.length], () => {
   if (stageRows.value.length <= tablePageSize.value) tablePage.value = 1
 })
 
-const inlineOpen = ref(false)
+/* 草稿行数组：每项 = { key, form, distanceTouched, invalid }
+   key 用于 :key 与聚焦定位；distanceTouched / invalid 是「这一行」的状态，不跨行共享。 */
+const drafts = ref([])
 const inlineSaving = ref(false)
 const inlineError = ref('')
 const inlineMessage = ref('')
-const inlineForm = ref({})
-const firstField = ref(null)
-/* 运距默认值来自 GB/T 51366-2019 表 E.0.1：混凝土 40km、其他建材 500km；
-   用户手动改过之后不再被运输货物名称覆盖。 */
-const distanceTouched = ref(false)
+const tableEl = ref(null)
 const transportStandards = ref([])
 const machineryStandards = ref([])
+let draftSeq = 0
+let standardsLoading = ''
+let messageTimer = 0
 const BUILD_TYPES = ['金属', '水泥及砂浆', '砌体', '保温材料', '玻璃', '其他']
 const RECYCLING_TYPES = ['金属', '保温材料', '玻璃', '其他']
 /* 运输货物直接从已录入的建材清单里选，不混入标准附录条目 */
@@ -238,69 +240,103 @@ const buildMaterialNames = computed(() => [...new Set((records.value[0] || []).m
 // 仅用于行内预览：施工能源的排放因子（实际数值以服务端核算为准）
 const ENERGY_PREVIEW_FACTOR = { 柴油: 2.63, 汽油: 2.34, 电力: 0.581 }
 
-function resetInlineForm() {
-  const stage = stageIndex.value
-  distanceTouched.value = false
-  if (stage === 0) inlineForm.value = { materialName: '', type: '金属', unit: 't', quantity: '', emissionFactor: '', marketPrice: '', unitPrice: '', recyclingFactor: '', recyclingCoefficient: '' }
-  else if (stage === 1) inlineForm.value = { standardNo: '', transportedMaterial: '', transportQuantity: '', transportDistance: String(defaultTransportDistance('')), transportUnitPrice: '' }
-  else if (stage === 2) inlineForm.value = { standardMachineryNo: '', shiftCount: '', shiftUnitPrice: '' }
-  else inlineForm.value = { materialName: '', materialType: '金属', unit: 't', recyclingQuantity: '', recyclingFactor: '', recyclingCoefficient: '0.8', recyclingUnitPrice: '' }
+/* 每个阶段的空白草稿：字段、默认值与单位沿用原先的单行内联表单 */
+function blankForm(stage) {
+  if (stage === 0) return { materialName: '', type: '金属', unit: 't', quantity: '', emissionFactor: '', marketPrice: '', unitPrice: '', recyclingFactor: '', recyclingCoefficient: '' }
+  if (stage === 1) return { standardNo: '', transportedMaterial: '', transportQuantity: '', transportDistance: String(defaultTransportDistance('')), transportUnitPrice: '' }
+  if (stage === 2) return { standardMachineryNo: '', shiftCount: '', shiftUnitPrice: '' }
+  return { materialName: '', materialType: '金属', unit: 't', recyclingQuantity: '', recyclingFactor: '', recyclingCoefficient: '0.8', recyclingUnitPrice: '' }
 }
 async function loadStandards(stage) {
+  const endpoint = stage === 1 ? '/standards/transport-factors' : stage === 2 ? '/standards/construction-machinery' : ''
+  if (!endpoint) return
+  const target = stage === 1 ? transportStandards : machineryStandards
+  if (target.value.length || standardsLoading === endpoint) return
+  standardsLoading = endpoint
   try {
-    if (stage === 1 && !transportStandards.value.length) transportStandards.value = await apiRequest('/standards/transport-factors')
-    if (stage === 2 && !machineryStandards.value.length) machineryStandards.value = await apiRequest('/standards/construction-machinery')
+    target.value = await apiRequest(endpoint)
   } catch (e) {
     inlineError.value = e.message || '标准库加载失败，请重试'
+  } finally {
+    standardsLoading = ''
   }
 }
-async function startInline() {
+function addDraft() {
+  if (inlineSaving.value) return
+  const stage = stageIndex.value
+  if (stage === 3) return
   inlineMessage.value = ''
   inlineError.value = ''
-  resetInlineForm()
-  inlineOpen.value = true
-  await loadStandards(stageIndex.value)
-  nextTick(() => firstField.value?.focus?.())
+  draftSeq += 1
+  const draft = { key: draftSeq, form: blankForm(stage), distanceTouched: false, invalid: false }
+  drafts.value.push(draft)
+  // 新行落在表尾，直接把焦点放到它的第一个控件上，方便连续录入
+  nextTick(() => {
+    tableEl.value?.querySelector(`tr[data-draft-key="${draft.key}"] input, tr[data-draft-key="${draft.key}"] select`)?.focus()
+  })
+  loadStandards(stage)
 }
-function cancelInline() {
-  inlineOpen.value = false
+function removeDraft(draft) {
+  if (inlineSaving.value) return
+  drafts.value = drafts.value.filter(item => item !== draft)
+  if (!drafts.value.length) inlineError.value = ''
+}
+function cancelDrafts() {
+  if (inlineSaving.value) return
+  drafts.value = []
   inlineError.value = ''
-  inlineForm.value = {}
 }
-const selectedTransport = computed(() => transportStandards.value.find(item => String(item.standardNo) === String(inlineForm.value.standardNo)) || null)
-/* 选择/修改运输货物时刷新默认运距；用户手动改过运距就不再覆盖 */
-watch(() => inlineForm.value.transportedMaterial, name => {
-  if (!inlineOpen.value || stageIndex.value !== 1 || distanceTouched.value) return
-  inlineForm.value.transportDistance = String(defaultTransportDistance(name))
-})
-function markDistanceTouched() {
-  distanceTouched.value = true
+function flashMessage(text) {
+  clearTimeout(messageTimer)
+  inlineMessage.value = text
+  messageTimer = setTimeout(() => { inlineMessage.value = '' }, 3200)
 }
-const selectedMachine = computed(() => machineryStandards.value.find(item => String(item.standardNo) === String(inlineForm.value.standardMachineryNo)) || null)
-const machineEnergyType = computed(() => selectedMachine.value?.availableEnergyTypes?.[0] || '')
-const machineEnergyPerShift = computed(() => {
-  const machine = selectedMachine.value
-  if (!machine) return 0
-  return Number(machine.energyConsumption?.[machineEnergyType.value]) || 0
-})
-// 行内实时预览：排放量与金额都按服务端口径估算
-const inlinePreview = computed(() => {
-  const form = inlineForm.value
+/* 完全空白的行（只剩预置默认值）算没填，保存时忽略 */
+const hasText = value => String(value ?? '').trim() !== ''
+function isDraftEmpty(draft) {
+  const form = draft.form
+  const stage = stageIndex.value
+  if (stage === 0) return !hasText(form.materialName) && !hasText(form.quantity) && !hasText(form.emissionFactor) && !hasText(form.marketPrice) && !hasText(form.unitPrice) && !hasText(form.recyclingFactor) && !hasText(form.recyclingCoefficient)
+  if (stage === 1) return !hasText(form.standardNo) && !hasText(form.transportedMaterial) && !hasText(form.transportQuantity) && !hasText(form.transportUnitPrice) && !(draft.distanceTouched && hasText(form.transportDistance))
+  if (stage === 2) return !hasText(form.standardMachineryNo) && !hasText(form.shiftCount) && !hasText(form.shiftUnitPrice)
+  return !hasText(form.materialName) && !hasText(form.recyclingQuantity) && !hasText(form.recyclingFactor) && !hasText(form.recyclingUnitPrice)
+}
+const transportStandardOf = draft => transportStandards.value.find(item => String(item.standardNo) === String(draft.form.standardNo)) || null
+const machineOf = draft => machineryStandards.value.find(item => String(item.standardNo) === String(draft.form.standardMachineryNo)) || null
+const machineEnergyTypeOf = draft => machineOf(draft)?.availableEnergyTypes?.[0] || ''
+function machineEnergyPerShiftOf(draft) {
+  const machine = machineOf(draft)
+  return machine ? Number(machine.energyConsumption?.[machineEnergyTypeOf(draft)]) || 0 : 0
+}
+const energyUnitOf = draft => machineEnergyTypeOf(draft) === '电力' ? 'kWh' : 'kg'
+/* 运距默认值来自 GB/T 51366-2019 表 E.0.1：混凝土 40km、其他建材 500km；
+   这一行手动改过运距之后，就不再被运输货物名称覆盖。 */
+function autoFillDistance(draft, event) {
+  if (draft.distanceTouched) return
+  // 事件里的 DOM 值比 v-model 写回更早，直接读控件值，避免慢一个字符
+  const name = event?.target?.value ?? draft.form.transportedMaterial
+  draft.form.transportDistance = String(defaultTransportDistance(name))
+}
+function markDistanceTouched(draft) {
+  draft.distanceTouched = true
+}
+// 每行的实时预览：排放量与金额都按服务端口径估算
+function previewOf(draft) {
+  const form = draft.form
   const stage = stageIndex.value
   if (stage === 0) {
     const emission = (Number(form.quantity) || 0) * (Number(form.emissionFactor) || 0) / 1000
     return { emission, total: (Number(form.quantity) || 0) * (Number(form.unitPrice) || 0) / 10000, energy: 0 }
   }
   if (stage === 1) {
-    const std = selectedTransport.value
-    const factor = Number(std?.emissionFactorKgPerTonneKm) || 0
+    const factor = Number(transportStandardOf(draft)?.emissionFactorKgPerTonneKm) || 0
     const emission = (Number(form.transportQuantity) || 0) * (Number(form.transportDistance) || 0) * factor / 1000
     const total = (Number(form.transportQuantity) || 0) * (Number(form.transportDistance) || 0) * (Number(form.transportUnitPrice) || 0) / 10000
     return { emission, total, energy: 0 }
   }
   if (stage === 2) {
-    const energy = machineEnergyPerShift.value * (Number(form.shiftCount) || 0)
-    const factor = ENERGY_PREVIEW_FACTOR[machineEnergyType.value] || 0
+    const energy = machineEnergyPerShiftOf(draft) * (Number(form.shiftCount) || 0)
+    const factor = ENERGY_PREVIEW_FACTOR[machineEnergyTypeOf(draft)] || 0
     return { emission: energy * factor / 1000, total: (Number(form.shiftCount) || 0) * (Number(form.shiftUnitPrice) || 0) / 10000, energy }
   }
   const quantity = Number(form.recyclingQuantity) || 0
@@ -310,14 +346,10 @@ const inlinePreview = computed(() => {
     total: quantity * (Number(form.recyclingUnitPrice) || 0) / 10000,
     energy: 0,
   }
-})
-const inlineEnergyUnit = computed(() => {
-  const type = machineEnergyType.value
-  return type === '电力' ? 'kWh' : 'kg'
-})
+}
 
-function validateInline() {
-  const form = inlineForm.value
+function validateDraft(draft) {
+  const form = draft.form
   const stage = stageIndex.value
   if (stage === 0) {
     if (!String(form.materialName || '').trim()) return '请填写材料名称'
@@ -351,8 +383,8 @@ function validateInline() {
   return ''
 }
 
-function payloadOf() {
-  const form = inlineForm.value
+function payloadOf(draft) {
+  const form = draft.form
   const stage = stageIndex.value
   if (stage === 0) {
     return {
@@ -386,26 +418,54 @@ function payloadOf() {
   }
 }
 
-async function saveInline() {
+/* 保存全部：先整体校验（有一行不合格就一条都不提交），再逐条串行 POST。
+   失败的草稿行原样保留，成功的与空白行清掉。 */
+async function saveAll() {
   if (inlineSaving.value) return
-  const invalid = validateInline()
-  if (invalid) { inlineError.value = invalid; return }
+  const stage = stageIndex.value
   const projectId = props.project?.id
   if (!projectId) { inlineError.value = '缺少项目信息，无法保存'; return }
-  inlineSaving.value = true
+  const pending = drafts.value
+    .map((draft, index) => ({ draft, index }))
+    .filter(item => !isDraftEmpty(item.draft))
+  if (!pending.length) { inlineError.value = '请先填写至少一行内容，再点「保存全部」'; return }
   inlineError.value = ''
+  const problems = []
+  for (const item of pending) {
+    item.draft.invalid = false
+    const message = validateDraft(item.draft)
+    if (message) {
+      item.draft.invalid = true
+      problems.push(`第 ${item.index + 1} 行：${message}`)
+    }
+  }
+  if (problems.length) { inlineError.value = problems.join('；'); return }
+  inlineSaving.value = true
+  const failed = []
+  let created = 0
   try {
-    await apiRequest(`/projects/${projectId}/${paths[stageIndex.value]}`, { method: 'POST', body: payloadOf() })
-    await props.refresh?.()
-    inlineOpen.value = false
-    inlineForm.value = {}
-    inlineMessage.value = `已新增 1 条${stageName.value}记录`
-    setTimeout(() => { inlineMessage.value = '' }, 3200)
-  } catch (e) {
-    // 保留用户输入，直接显示后端返回的校验文案
-    inlineError.value = e.message || '保存失败，请重试'
+    for (const item of pending) {
+      try {
+        await apiRequest(`/projects/${projectId}/${paths[stage]}`, { method: 'POST', body: payloadOf(item.draft) })
+        created += 1
+      } catch (e) {
+        item.draft.invalid = true
+        failed.push({ item, message: e.message || '保存失败，请重试' })
+      }
+    }
   } finally {
     inlineSaving.value = false
+  }
+  drafts.value = failed.map(entry => entry.item.draft)
+  try {
+    await props.refresh?.()
+  } catch {
+    // 数据刷新失败不覆盖保存结果，用户可手动点「刷新数据」
+  }
+  if (created > 0) flashMessage(`已新增 ${created} 条记录`)
+  if (failed.length) {
+    const detail = failed.map(entry => `第 ${entry.item.index + 1} 行：${entry.message}`).join('；')
+    inlineError.value = created > 0 ? `另有 ${failed.length} 行保存失败（${detail}），已保留在表格里` : `保存失败（${detail}）`
   }
 }
 </script>
@@ -426,9 +486,15 @@ async function saveInline() {
     <div class="title-actions">
       <button class="outline-btn" type="button" :disabled="busy || loading" @click="refreshData"><RefreshCw :size="16"/>{{ loading ? '刷新中…' : '刷新数据' }}</button>
             <!-- 回收阶段的数据由建材记录自动联动生成，不提供手工新增 -->
-      <button v-if="stageIndex !== 3" class="primary-btn" type="button" :disabled="busy" @click="inlineOpen ? cancelInline() : startInline()">
-        <component :is="inlineOpen ? X : Plus" :size="17"/>{{ inlineOpen ? '取消录入' : '新增记录' }}
-      </button>
+      <!-- 有草稿行时不逐行确认：保留「新增记录」继续加行，另给「取消」与「保存全部」 -->
+      <template v-if="stageIndex !== 3">
+        <button v-if="drafts.length" class="outline-btn" type="button" :disabled="busy || inlineSaving" @click="addDraft"><Plus :size="16"/>新增记录</button>
+        <button v-else class="primary-btn" type="button" :disabled="busy" @click="addDraft"><Plus :size="17"/>新增记录</button>
+        <template v-if="drafts.length">
+          <button class="outline-btn" type="button" :disabled="inlineSaving" @click="cancelDrafts"><X :size="16"/>取消</button>
+          <button class="primary-btn" type="button" :disabled="inlineSaving || busy" @click="saveAll"><Save :size="17"/>{{ inlineSaving ? '保存中…' : '保存全部' }}</button>
+        </template>
+      </template>
     </div>
   </div>
 
@@ -537,7 +603,7 @@ async function saveInline() {
       <datalist id="transport-material-options"><option v-for="name in buildMaterialNames" :key="name" :value="name"></option></datalist>
 
       <div class="table-wrap">
-        <table class="stage-table">
+        <table ref="tableEl" class="stage-table">
           <thead><tr><th v-for="header in stageColumns" :key="header">{{ header }}</th><th>操作</th></tr></thead>
           <tbody>
             <tr v-for="(row, index) in pagedRows" :key="row.id || index">
@@ -545,62 +611,61 @@ async function saveInline() {
               <td><button class="mini-btn reject" type="button" :disabled="busy" @click="deleteRecord(stageIndex, row)"><Trash2 :size="14"/>删除</button></td>
             </tr>
 
-            <!-- 行内录入：直接写在表格最后一行，保存后落库 -->
-            <tr v-if="inlineOpen && stageIndex !== 3" class="inline-row">
+            <!-- 草稿行：可连续追加多行，统一「保存全部」；行内不再有逐行确认按钮 -->
+            <tr v-for="draft in drafts" :key="draft.key" class="inline-row" :class="{ 'is-invalid': draft.invalid }" :data-draft-key="draft.key" @input="draft.invalid = false" @change="draft.invalid = false">
               <template v-if="stageIndex === 0">
-                <td><input ref="firstField" v-model="inlineForm.materialName" class="cell-input" placeholder="材料名称" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><select v-model="inlineForm.type" class="cell-input" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"><option v-for="t in BUILD_TYPES" :key="t" :value="t">{{ t }}</option></select></td>
-                <td class="cell-pair"><input v-model="inlineForm.quantity" class="cell-input" type="number" min="0" step="any" placeholder="用量" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/><input v-model="inlineForm.unit" class="cell-input unit-input" maxlength="20" placeholder="单位" aria-label="计量单位" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><input v-model="inlineForm.emissionFactor" class="cell-input" type="number" min="0" step="any" placeholder="因子" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td class="cell-readonly" title="按 用量×因子÷1000 预估，保存后以服务端核算为准">{{ n(inlinePreview.emission) }}</td>
-                <td><input v-model="inlineForm.marketPrice" class="cell-input" type="number" min="0" step="any" placeholder="选填" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><input v-model="inlineForm.unitPrice" class="cell-input" type="number" min="0" step="any" placeholder="成交价" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td class="cell-readonly">{{ n(inlinePreview.total) }}</td>
-                <td><input v-model="inlineForm.recyclingFactor" class="cell-input" type="number" min="0" step="any" placeholder="选填" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><input v-model="inlineForm.recyclingCoefficient" class="cell-input" type="number" min="0" max="1" step="any" placeholder="0–1" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
+                <td><input v-model="draft.form.materialName" class="cell-input" placeholder="材料名称" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td><select v-model="draft.form.type" class="cell-input" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"><option v-for="t in BUILD_TYPES" :key="t" :value="t">{{ t }}</option></select></td>
+                <td class="cell-pair"><input v-model="draft.form.quantity" class="cell-input" type="number" min="0" step="any" placeholder="用量" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/><input v-model="draft.form.unit" class="cell-input unit-input" maxlength="20" placeholder="单位" aria-label="计量单位" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td><input v-model="draft.form.emissionFactor" class="cell-input" type="number" min="0" step="any" placeholder="因子" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td class="cell-readonly" title="按 用量×因子÷1000 预估，保存后以服务端核算为准">{{ n(previewOf(draft).emission) }}</td>
+                <td><input v-model="draft.form.marketPrice" class="cell-input" type="number" min="0" step="any" placeholder="选填" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td><input v-model="draft.form.unitPrice" class="cell-input" type="number" min="0" step="any" placeholder="成交价" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td class="cell-readonly">{{ n(previewOf(draft).total) }}</td>
+                <td><input v-model="draft.form.recyclingFactor" class="cell-input" type="number" min="0" step="any" placeholder="选填" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td><input v-model="draft.form.recyclingCoefficient" class="cell-input" type="number" min="0" max="1" step="any" placeholder="0–1" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
               </template>
 
               <template v-else-if="stageIndex === 1">
-                <td><select ref="firstField" v-model="inlineForm.standardNo" class="cell-input" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"><option value="">选择运输方式</option><option v-for="s in transportStandards" :key="s.standardNo" :value="String(s.standardNo)">{{ s.name }}</option></select></td>
-                <td><input v-model="inlineForm.transportedMaterial" class="cell-input" list="transport-material-options" placeholder="运输货物" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><input v-model="inlineForm.transportQuantity" class="cell-input" type="number" min="0" step="any" placeholder="t" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><input v-model="inlineForm.transportDistance" class="cell-input" type="number" min="0" step="any" title="默认运距：混凝土 40 km，其他建材 500 km，可修改" @input="markDistanceTouched" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td class="cell-readonly">{{ selectedTransport?.energyType || '—' }}</td>
-                <td class="cell-readonly">{{ selectedTransport ? n(selectedTransport.emissionFactorKgPerTonneKm, 3) : '—' }}</td>
-                <td class="cell-readonly">{{ n(inlinePreview.emission) }}</td>
-                <td><input v-model="inlineForm.transportUnitPrice" class="cell-input" type="number" min="0" step="any" placeholder="元/(t·km)" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td class="cell-readonly">{{ n(inlinePreview.total) }}</td>
+                <td><select v-model="draft.form.standardNo" class="cell-input" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"><option value="">选择运输方式</option><option v-for="s in transportStandards" :key="s.standardNo" :value="String(s.standardNo)">{{ s.name }}</option></select></td>
+                <td><input v-model="draft.form.transportedMaterial" class="cell-input" list="transport-material-options" placeholder="运输货物" @input="autoFillDistance(draft, $event)" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td><input v-model="draft.form.transportQuantity" class="cell-input" type="number" min="0" step="any" placeholder="t" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td><input v-model="draft.form.transportDistance" class="cell-input" type="number" min="0" step="any" title="默认运距：混凝土 40 km，其他建材 500 km，可修改" @input="markDistanceTouched(draft)" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td class="cell-readonly">{{ transportStandardOf(draft)?.energyType || '—' }}</td>
+                <td class="cell-readonly">{{ transportStandardOf(draft) ? n(transportStandardOf(draft).emissionFactorKgPerTonneKm, 3) : '—' }}</td>
+                <td class="cell-readonly">{{ n(previewOf(draft).emission) }}</td>
+                <td><input v-model="draft.form.transportUnitPrice" class="cell-input" type="number" min="0" step="any" placeholder="元/(t·km)" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td class="cell-readonly">{{ n(previewOf(draft).total) }}</td>
               </template>
 
               <template v-else-if="stageIndex === 2">
-                <td><select ref="firstField" v-model="inlineForm.standardMachineryNo" class="cell-input" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"><option value="">选择标准机械</option><option v-for="m in machineryStandards" :key="m.standardNo" :value="String(m.standardNo)">{{ m.name }} {{ m.spec }}</option></select></td>
-                <td><input v-model="inlineForm.shiftCount" class="cell-input" type="number" min="1" step="1" placeholder="台班" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td class="cell-readonly">{{ machineEnergyType || '—' }}</td>
-                <td class="cell-readonly">{{ selectedMachine ? `${n(machineEnergyPerShift)} ${inlineEnergyUnit}` : '—' }}</td>
-                <td class="cell-readonly">{{ selectedMachine ? `${n(inlinePreview.energy)} ${inlineEnergyUnit}` : '—' }}</td>
-                <td class="cell-readonly">{{ n(inlinePreview.emission) }}</td>
-                <td><input v-model="inlineForm.shiftUnitPrice" class="cell-input" type="number" min="0" step="any" placeholder="台班单价" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td class="cell-readonly">{{ n(inlinePreview.total) }}</td>
+                <td><select v-model="draft.form.standardMachineryNo" class="cell-input" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"><option value="">选择标准机械</option><option v-for="m in machineryStandards" :key="m.standardNo" :value="String(m.standardNo)">{{ m.name }} {{ m.spec }}</option></select></td>
+                <td><input v-model="draft.form.shiftCount" class="cell-input" type="number" min="1" step="1" placeholder="台班" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td class="cell-readonly">{{ machineEnergyTypeOf(draft) || '—' }}</td>
+                <td class="cell-readonly">{{ machineOf(draft) ? `${n(machineEnergyPerShiftOf(draft))} ${energyUnitOf(draft)}` : '—' }}</td>
+                <td class="cell-readonly">{{ machineOf(draft) ? `${n(previewOf(draft).energy)} ${energyUnitOf(draft)}` : '—' }}</td>
+                <td class="cell-readonly">{{ n(previewOf(draft).emission) }}</td>
+                <td><input v-model="draft.form.shiftUnitPrice" class="cell-input" type="number" min="0" step="any" placeholder="台班单价" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td class="cell-readonly">{{ n(previewOf(draft).total) }}</td>
               </template>
 
               <template v-else>
-                <td><input ref="firstField" v-model="inlineForm.materialName" class="cell-input" placeholder="回收材料" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><select v-model="inlineForm.materialType" class="cell-input" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"><option v-for="t in RECYCLING_TYPES" :key="t" :value="t">{{ t }}</option></select></td>
-                <td class="cell-pair"><input v-model="inlineForm.recyclingQuantity" class="cell-input" type="number" min="0" step="any" placeholder="回收量" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/><input v-model="inlineForm.unit" class="cell-input unit-input" maxlength="20" placeholder="单位" aria-label="计量单位" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><input v-model="inlineForm.recyclingFactor" class="cell-input" type="number" min="0" step="any" placeholder="因子" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td><input v-model="inlineForm.recyclingCoefficient" class="cell-input" type="number" min="0" max="1" step="any" placeholder="0–1" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td class="cell-readonly">{{ n(inlinePreview.emission) }}</td>
-                <td><input v-model="inlineForm.recyclingUnitPrice" class="cell-input" type="number" min="0" step="any" placeholder="回收单价" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
-                <td class="cell-readonly">{{ n(inlinePreview.total) }}</td>
+                <td><input v-model="draft.form.materialName" class="cell-input" placeholder="回收材料" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td><select v-model="draft.form.materialType" class="cell-input" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"><option v-for="t in RECYCLING_TYPES" :key="t" :value="t">{{ t }}</option></select></td>
+                <td class="cell-pair"><input v-model="draft.form.recyclingQuantity" class="cell-input" type="number" min="0" step="any" placeholder="回收量" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/><input v-model="draft.form.unit" class="cell-input unit-input" maxlength="20" placeholder="单位" aria-label="计量单位" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td><input v-model="draft.form.recyclingFactor" class="cell-input" type="number" min="0" step="any" placeholder="因子" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td><input v-model="draft.form.recyclingCoefficient" class="cell-input" type="number" min="0" max="1" step="any" placeholder="0–1" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td class="cell-readonly">{{ n(previewOf(draft).emission) }}</td>
+                <td><input v-model="draft.form.recyclingUnitPrice" class="cell-input" type="number" min="0" step="any" placeholder="回收单价" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td class="cell-readonly">{{ n(previewOf(draft).total) }}</td>
               </template>
 
               <td class="inline-actions">
-                <button class="mini-btn inline-save" type="button" :disabled="inlineSaving" @click="saveInline"><Save :size="14"/>{{ inlineSaving ? '保存中…' : '保存' }}</button>
-                <button class="mini-btn reject" type="button" :disabled="inlineSaving" @click="cancelInline">取消</button>
+                <button class="mini-btn reject" type="button" :disabled="inlineSaving" @click="removeDraft(draft)"><X :size="14"/>移除</button>
               </td>
             </tr>
 
-            <tr v-if="!stageRows.length && !inlineOpen">
+            <tr v-if="!stageRows.length && !drafts.length">
               <td :colspan="stageColumns.length + 1" class="stage-empty">暂无{{ stageName }}记录。点击右上角“新增记录”{{ emptyHint }}。</td>
             </tr>
           </tbody>
@@ -650,6 +715,9 @@ async function saveInline() {
 .stage-table .inline-row .cell-readonly { color: #55708c; font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
 .stage-table .inline-row .inline-actions { white-space: nowrap; }
 .stage-table .inline-row .inline-actions .mini-btn { margin-right: 6px; }
-.stage-table .inline-row .inline-save { color: #1f7357; border-color: #9fd3c1; background: #e9f7f1; }
+.stage-table .inline-row .inline-actions .mini-btn:last-child { margin-right: 0; }
+/* 草稿行校验/保存失败：整行淡淡标红，配合顶部「第 N 行」提示定位 */
+.stage-table .inline-row.is-invalid > td { background: #fff4f1; }
+.stage-table .inline-row.is-invalid .cell-input { border-color: #d9a79f; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 </style>
