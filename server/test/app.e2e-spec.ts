@@ -904,7 +904,7 @@ describe('CarbonLedger API (e2e)', () => {
     expect(zip.readAsText('word/charts/chart2.xml')).toContain('成本分析图')
   })
 
-  it('报告导出自动留痕：同编号两次导出指纹不同，报告内含导出时间与指纹', async () => {
+  it('报告导出自动留痕：同编号两次导出指纹不同；模板对齐后不再输出导出时间', async () => {
     const project = await server().post('/api/projects')
       .set('Authorization', `Bearer ${userToken}`)
       .send({ projectName: '报告留痕', buildingArea: 120 }).expect(201)
@@ -924,7 +924,7 @@ describe('CarbonLedger API (e2e)', () => {
       })
       .expect(200)
     const firstXml = new AdmZip(firstWord.body as Buffer).readAsText('word/document.xml')
-    expect(firstXml).toContain('导出时间')
+    expect(firstXml).not.toContain('导出时间')
     expect(firstXml).not.toContain('数据指纹')
 
     // 数据未变时重复导出，指纹应保持一致
