@@ -1827,8 +1827,6 @@ tbody tr:hover { background: #fafcfe; }
   border-radius: 9px; background: #e2574c; color: #fff;
   font-size: 11px; font-weight: 700; line-height: 1;
 }
-/* 工作区侧栏的次级操作（修改密码） */
-.sidebar-action { margin-top: 8px; }
 /* 通知面板 */
 .modal-card-wide { width: min(560px, 92vw); }
 .notif-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: #5b6e86; font-size: 13px; }
