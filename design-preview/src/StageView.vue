@@ -425,7 +425,8 @@ async function saveInline() {
     </div>
     <div class="title-actions">
       <button class="outline-btn" type="button" :disabled="busy || loading" @click="refreshData"><RefreshCw :size="16"/>{{ loading ? '刷新中…' : '刷新数据' }}</button>
-            <button class="primary-btn" type="button" :disabled="busy" @click="inlineOpen ? cancelInline() : startInline()">
+            <!-- 回收阶段的数据由建材记录自动联动生成，不提供手工新增 -->
+      <button v-if="stageIndex !== 3" class="primary-btn" type="button" :disabled="busy" @click="inlineOpen ? cancelInline() : startInline()">
         <component :is="inlineOpen ? X : Plus" :size="17"/>{{ inlineOpen ? '取消录入' : '新增记录' }}
       </button>
     </div>
@@ -545,7 +546,7 @@ async function saveInline() {
             </tr>
 
             <!-- 行内录入：直接写在表格最后一行，保存后落库 -->
-            <tr v-if="inlineOpen" class="inline-row">
+            <tr v-if="inlineOpen && stageIndex !== 3" class="inline-row">
               <template v-if="stageIndex === 0">
                 <td><input ref="firstField" v-model="inlineForm.materialName" class="cell-input" placeholder="材料名称" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"/></td>
                 <td><select v-model="inlineForm.type" class="cell-input" @keydown.enter.prevent="saveInline" @keydown.esc="cancelInline"><option v-for="t in BUILD_TYPES" :key="t" :value="t">{{ t }}</option></select></td>
