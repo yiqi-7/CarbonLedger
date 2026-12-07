@@ -45,9 +45,14 @@ export const PROJECT_TABLE_HEADERS = ['字段', '内容'] as const
  * 报告中不出现 GB 55015、通用规范、省级核算导则等其它标准清单。
  */
 export const ACCOUNTING_STANDARD_NAME = '《建筑碳排放计算标准》GB/T 51366-2019'
+/* 报告编制依据：平台采用的两个国家标准（省级核算导则不作为依据写入报告） */
+export const ACCOUNTING_STANDARD_NAMES = [
+  '《建筑碳排放计算标准》GB/T 51366-2019',
+  '《建筑节能与可再生能源利用通用规范》GB 55015-2021',
+]
 
 /** 「声明与签署」的第一条（红色标注位置：标题下方、三条声明之前）。 */
-export const ACCOUNTING_BASIS = `编制依据：${ACCOUNTING_STANDARD_NAME}。`
+export const ACCOUNTING_BASIS = `编制依据：${ACCOUNTING_STANDARD_NAMES.join('、')}。`
 
 function toFiniteNumber(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null

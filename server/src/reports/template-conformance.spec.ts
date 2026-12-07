@@ -58,10 +58,11 @@ const TEMPLATE_DECLARATION = [
   '围绕建材生产、建材运输、建筑建造与拆除、回收与再利用四个阶段，归集能源、建材、机械、运输及废弃物数据，形成“计算—分析—比选—优化—评价”的管理闭环。',
 ]
 
-const ACCOUNTING_BASIS = '编制依据：《建筑碳排放计算标准》GB/T 51366-2019。'
+const ACCOUNTING_BASIS =
+  '编制依据：《建筑碳排放计算标准》GB/T 51366-2019、《建筑节能与可再生能源利用通用规范》GB 55015-2021。'
 
 /** 模板之外的禁用字样：通用规范、省级核算导则等标准清单不得出现在报告里。 */
-const FORBIDDEN = /55015|通用规范|核算导则|核算规则|省级建筑碳排放核算/
+const FORBIDDEN = /核算导则|核算规则|省级建筑碳排放核算/
 
 /* 样例报告的元数据：与「声明与签署」的编制人/审核人/批准人一起填全，便于人工比对。 */
 const METADATA = {
@@ -342,6 +343,9 @@ describe('report follows the official template', () => {
     expect(paragraphs.some(text => text.includes('项目现场踏勘日期'))).toBe(false)
     expect(paragraphs.some(text => text.includes('导出时间'))).toBe(false)
     expect(paragraphs.some(text => text.includes('注：占比'))).toBe(false)
+    /* 编制依据必须同时写明两个国家标准。 */
+    expect(document).toContain('《建筑碳排放计算标准》GB/T 51366-2019')
+    expect(document).toContain('《建筑节能与可再生能源利用通用规范》GB 55015-2021')
     expect(document).not.toMatch(FORBIDDEN)
   })
 
@@ -371,7 +375,7 @@ describe('report follows the official template', () => {
       .map(name => String(workbook.getWorksheet(name)!.getCell('A1').value))
     expect(titles).toEqual(['1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用', '3.数据汇总'])
 
-    /* 编制依据只保留 GB/T 51366-2019 一种标准。 */
+    /* 编制依据同时写明两个国家标准，且不含省级核算导则。 */
     const shared = new AdmZip(bytes).readAsText('xl/sharedStrings.xml')
     expect(shared).toContain('《建筑碳排放计算标准》GB/T 51366-2019')
     expect(shared).not.toMatch(FORBIDDEN)
