@@ -220,7 +220,7 @@ async function removeProjectImage() {
               <label>开工日期<input v-model="form.start" type="date"/></label>
               <label>竣工日期<input v-model="form.end" type="date"/></label>
               <label>项目负责人<input v-model="form.manager" placeholder="请输入负责人"/></label>
-              <label>核算标准<select v-model="form.standard"><option value="GB/T 51366-2019">《建筑碳排放计算标准》 GB/T 51366-2019</option><option value="GB 55015-2021">《建筑节能与可再生能源利用通用规范》 GB 55015-2021</option><option>省级建筑碳排放核算导则</option><option v-if="form.standard&&!['GB/T 51366-2019','GB 55015-2021','省级建筑碳排放核算导则'].includes(form.standard)">{{form.standard}}</option></select></label>
+              <label>核算标准<select v-model="form.standard"><option value="GB/T 51366-2019">《建筑碳排放计算标准》 GB/T 51366-2019</option><option v-if="form.standard && form.standard !== 'GB/T 51366-2019'">{{form.standard}}</option></select></label>
             </div>
           </div>
         </article>
