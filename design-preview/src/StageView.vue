@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Plus, Upload, Download, Trash2, X, RefreshCw, Save } from 'lucide-vue-next'
 import { useWorkspace, number as n, stageNames } from './useWorkspace.js'
 import { apiRequest } from './api.js'
@@ -385,10 +385,7 @@ function addDraft() {
   draftSeq += 1
   const draft = { key: draftSeq, form: blankForm(stage), distanceTouched: false, invalid: false }
   drafts.value.push(draft)
-  // 新行落在表尾，直接把焦点放到它的第一个控件上，方便连续录入
-  nextTick(() => {
-    tableEl.value?.querySelector(`tr[data-draft-key="${draft.key}"] input, tr[data-draft-key="${draft.key}"] select`)?.focus()
-  })
+  // 不自动聚焦、不滚动页面：保持当前视野，用户自己点这一行填写
   if (stage === 0) loadBuildFactors()
   else loadStandards(stage)
 }
@@ -602,14 +599,10 @@ async function saveAll() {
     <div class="title-actions">
       <button class="outline-btn" type="button" :disabled="busy || loading" @click="refreshData"><RefreshCw :size="16"/>{{ loading ? '刷新中…' : '刷新数据' }}</button>
             <!-- 回收阶段的数据由建材记录自动联动生成，不提供手工新增 -->
-      <!-- 有草稿行时不逐行确认：保留「新增记录」继续加行，另给「取消」与「保存全部」 -->
       <template v-if="stageIndex !== 3">
         <button v-if="drafts.length" class="outline-btn" type="button" :disabled="busy || inlineSaving" @click="addDraft"><Plus :size="16"/>新增记录</button>
         <button v-else class="primary-btn" type="button" :disabled="busy" @click="addDraft"><Plus :size="17"/>新增记录</button>
-        <template v-if="drafts.length">
-          <button class="outline-btn" type="button" :disabled="inlineSaving" @click="cancelDrafts"><X :size="16"/>取消</button>
-          <button class="primary-btn" type="button" :disabled="inlineSaving || busy" @click="saveAll"><Save :size="17"/>{{ inlineSaving ? '保存中…' : '保存全部' }}</button>
-        </template>
+        
       </template>
     </div>
   </div>
@@ -712,6 +705,10 @@ async function saveAll() {
           <h2>{{ importTitles[stageIndex] }} · 分项导入清单</h2>
         </div>
         <div class="stage-import-actions">
+          <template v-if="drafts.length && stageIndex !== 3">
+            <button class="outline-btn" type="button" :disabled="inlineSaving" @click="cancelDrafts"><X :size="15"/>取消</button>
+            <button class="primary-btn" type="button" :disabled="inlineSaving || busy" @click="saveAll"><Save :size="16"/>{{ inlineSaving ? '保存中…' : '保存全部' }}</button>
+          </template>
           <button class="outline-btn" type="button" :disabled="busy" @click="exportList"><Download :size="15"/>导出清单</button>
           <button class="outline-btn" type="button" :disabled="busy" @click="pickImport"><Upload :size="15"/>导入清单</button>
         </div>
