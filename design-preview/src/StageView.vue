@@ -4,6 +4,8 @@ import { Plus, Upload, Download, Trash2, X, RefreshCw, Save } from 'lucide-vue-n
 import { useWorkspace, number as n, stageNames } from './useWorkspace.js'
 import { apiRequest } from './api.js'
 import { defaultTransportDistance } from './transportDefaults.js'
+import SearchableSelect from './SearchableSelect.vue'
+import { machineCatalog, transportVehicles } from './data/referenceData.js'
 
 /* 生命周期阶段页：结构照 proto-App.vue 的 stage-page，数据全部取自服务端 workspace。
    单位约定：阶段值 = 建材 build.totalEmission / 运输 transport.totalEmission /
@@ -173,6 +175,8 @@ async function refreshData() {
 watch(() => props.page, () => {
   importMessage.value = ''
   cancelDrafts()
+  // 建材阶段的材料名称依赖项目级因子库，进页就先拉一次（失败会降级成纯文本输入）
+  if (stageIndex.value === 0) loadBuildFactors()
 })
 
 /* ---------------- 草稿行录入（替代弹窗与单行内联表单） ----------------
@@ -243,8 +247,8 @@ const ENERGY_PREVIEW_FACTOR = { 柴油: 2.63, 汽油: 2.34, 电力: 0.581 }
 /* 每个阶段的空白草稿：字段、默认值与单位沿用原先的单行内联表单 */
 function blankForm(stage) {
   if (stage === 0) return { materialName: '', type: '金属', unit: 't', quantity: '', emissionFactor: '', marketPrice: '', unitPrice: '', recyclingFactor: '', recyclingCoefficient: '' }
-  if (stage === 1) return { standardNo: '', transportedMaterial: '', transportQuantity: '', transportDistance: String(defaultTransportDistance('')), transportUnitPrice: '' }
-  if (stage === 2) return { standardMachineryNo: '', shiftCount: '', shiftUnitPrice: '' }
+  if (stage === 1) return { vehicleName: '', standardNo: '', transportedMaterial: '', transportQuantity: '', transportDistance: String(defaultTransportDistance('')), transportUnitPrice: '' }
+  if (stage === 2) return { machineryName: '', standardMachineryNo: '', shiftCount: '', shiftUnitPrice: '' }
   return { materialName: '', materialType: '金属', unit: 't', recyclingQuantity: '', recyclingFactor: '', recyclingCoefficient: '0.8', recyclingUnitPrice: '' }
 }
 async function loadStandards(stage) {
@@ -261,6 +265,117 @@ async function loadStandards(stage) {
     standardsLoading = ''
   }
 }
+/* ---------------- 标准库可搜索下拉 ----------------
+   建材：GET /projects/:id/build-factors（项目级建材因子库，只取名称/类别/单位/因子）。
+   车辆与机械：前端 referenceData.js（与 /standards 目录条目一一对应），
+   选中后仍按名称回查标准库拿 standardNo，提交给服务端的载荷与自动带出口径都不变。 */
+const buildFactors = ref([])
+const buildFactorLoading = ref(false)
+const buildFactorFailure = ref('')
+let buildFactorLoadedFor = null
+const buildFactorOptions = computed(() => buildFactors.value
+  .filter(factor => String(factor?.name ?? '').trim())
+  .map(factor => ({
+    value: String(factor.name),
+    label: String(factor.name),
+    hint: [factor.category, factor.materialUnit ? `单位 ${factor.materialUnit}` : ''].filter(Boolean).join(' · '),
+    factor,
+  })))
+const buildFactorEmptyText = computed(() => buildFactorFailure.value ? '标准材料库未加载，可直接输入' : '无匹配项，可直接输入')
+
+async function loadBuildFactors(force = false) {
+  const projectId = props.project?.id
+  if (!projectId || buildFactorLoading.value) return
+  if (!force && buildFactorLoadedFor === projectId && buildFactors.value.length) return
+  buildFactorLoading.value = true
+  try {
+    const list = await apiRequest(`/projects/${projectId}/build-factors`)
+    buildFactors.value = Array.isArray(list) ? list : []
+    buildFactorLoadedFor = projectId
+    buildFactorFailure.value = ''
+  } catch (e) {
+    // 因子库拉取失败时降级为纯文本输入，不阻塞新增记录
+    buildFactors.value = []
+    buildFactorLoadedFor = null
+    buildFactorFailure.value = e.message || '标准材料库加载失败'
+  } finally {
+    buildFactorLoading.value = false
+  }
+}
+
+/* 首次进入建材阶段与项目切换时都要重新取该项目的因子库（成功后才复用缓存） */
+watch(() => props.project?.id, projectId => {
+  buildFactors.value = []
+  buildFactorLoadedFor = null
+  buildFactorFailure.value = ''
+  if (projectId && stageIndex.value === 0) loadBuildFactors()
+}, { immediate: true })
+
+const machineDisplayOf = machine => `${machine?.name ?? ''} ${machine?.spec ?? ''}`.trim()
+const transportVehicleOptions = computed(() => transportVehicles.map(vehicle => ({
+  value: vehicle.name,
+  label: vehicle.name,
+  hint: `因子 ${vehicle.factor}`,
+})))
+const constructionMachineOptions = computed(() => machineCatalog.map(machine => ({
+  value: machineDisplayOf(machine),
+  label: machine.name,
+  hint: machine.spec || machine.specType || '',
+  // 机械名称重名多：把规格并入搜索词，输入「1m³」也能定位到具体台班条目
+  keywords: machine.spec || '',
+})))
+const transportStandardByName = name => transportStandards.value.find(item => item.name === String(name ?? '').trim()) || null
+const machineryStandardByDisplay = display => machineryStandards.value.find(item => machineDisplayOf(item) === String(display ?? '').trim()) || null
+
+/* 建材：选中标准材料后带出类别/单位/因子/回收因子/回收系数；手动改名不会清掉已填内容（视为自定义材料）。 */
+function applyBuildFactor(draft, option) {
+  const factor = option?.factor
+  if (!factor) return
+  draft.form.materialName = String(factor.name ?? '')
+  draft.form.type = factor.category || draft.form.type
+  draft.form.unit = factor.materialUnit || draft.form.unit
+  draft.form.emissionFactor = factor.emissionFactor == null ? '' : String(factor.emissionFactor)
+  draft.form.recyclingFactor = factor.recyclingFactor == null ? '' : String(factor.recyclingFactor)
+  draft.form.recyclingCoefficient = factor.recyclingCoefficient == null ? '' : String(factor.recyclingCoefficient)
+  draft.invalid = false
+}
+
+/* 车辆：输入框里是车辆名称，standardNo 才是提交给服务端的标准编号；
+   文本被改成非标准名称时清掉编号，让校验提示重新选择。 */
+function updateTransportVehicleText(draft, text) {
+  draft.form.vehicleName = text
+  const standard = transportStandardByName(text)
+  draft.form.standardNo = standard ? String(standard.standardNo) : ''
+}
+async function applyTransportVehicle(draft, option) {
+  if (!option) return
+  draft.form.vehicleName = option.value
+  draft.invalid = false
+  if (!transportStandards.value.length) await loadStandards(1)
+  const standard = transportStandardByName(option.value)
+  draft.form.standardNo = standard ? String(standard.standardNo) : ''
+}
+
+/* 机械：显示文本为「名称 规格」，standardMachineryNo 仍用于带出台班能耗与能源类型。 */
+function updateConstructionMachineText(draft, text) {
+  draft.form.machineryName = text
+  const machine = machineryStandardByDisplay(text)
+  draft.form.standardMachineryNo = machine ? String(machine.standardNo) : ''
+}
+async function applyConstructionMachine(draft, option) {
+  if (!option) return
+  draft.form.machineryName = option.value
+  draft.invalid = false
+  if (!machineryStandards.value.length) await loadStandards(2)
+  const machine = machineryStandardByDisplay(option.value)
+  draft.form.standardMachineryNo = machine ? String(machine.standardNo) : ''
+}
+
+/* 类别下拉的选项：服务端因子类别（如 混凝土/土壤）不在固定列表里时补一个当前值，避免选择框显示为空 */
+function materialTypeOptions(type) {
+  return type && !BUILD_TYPES.includes(type) ? [type, ...BUILD_TYPES] : BUILD_TYPES
+}
+
 function addDraft() {
   if (inlineSaving.value) return
   const stage = stageIndex.value
@@ -274,7 +389,8 @@ function addDraft() {
   nextTick(() => {
     tableEl.value?.querySelector(`tr[data-draft-key="${draft.key}"] input, tr[data-draft-key="${draft.key}"] select`)?.focus()
   })
-  loadStandards(stage)
+  if (stage === 0) loadBuildFactors()
+  else loadStandards(stage)
 }
 function removeDraft(draft) {
   if (inlineSaving.value) return
@@ -297,8 +413,8 @@ function isDraftEmpty(draft) {
   const form = draft.form
   const stage = stageIndex.value
   if (stage === 0) return !hasText(form.materialName) && !hasText(form.quantity) && !hasText(form.emissionFactor) && !hasText(form.marketPrice) && !hasText(form.unitPrice) && !hasText(form.recyclingFactor) && !hasText(form.recyclingCoefficient)
-  if (stage === 1) return !hasText(form.standardNo) && !hasText(form.transportedMaterial) && !hasText(form.transportQuantity) && !hasText(form.transportUnitPrice) && !(draft.distanceTouched && hasText(form.transportDistance))
-  if (stage === 2) return !hasText(form.standardMachineryNo) && !hasText(form.shiftCount) && !hasText(form.shiftUnitPrice)
+  if (stage === 1) return !hasText(form.vehicleName) && !hasText(form.standardNo) && !hasText(form.transportedMaterial) && !hasText(form.transportQuantity) && !hasText(form.transportUnitPrice) && !(draft.distanceTouched && hasText(form.transportDistance))
+  if (stage === 2) return !hasText(form.machineryName) && !hasText(form.standardMachineryNo) && !hasText(form.shiftCount) && !hasText(form.shiftUnitPrice)
   return !hasText(form.materialName) && !hasText(form.recyclingQuantity) && !hasText(form.recyclingFactor) && !hasText(form.recyclingUnitPrice)
 }
 const transportStandardOf = draft => transportStandards.value.find(item => String(item.standardNo) === String(draft.form.standardNo)) || null
@@ -614,8 +730,10 @@ async function saveAll() {
             <!-- 草稿行：可连续追加多行，统一「保存全部」；行内不再有逐行确认按钮 -->
             <tr v-for="draft in drafts" :key="draft.key" class="inline-row" :class="{ 'is-invalid': draft.invalid }" :data-draft-key="draft.key" @input="draft.invalid = false" @change="draft.invalid = false">
               <template v-if="stageIndex === 0">
-                <td><input v-model="draft.form.materialName" class="cell-input" placeholder="材料名称" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
-                <td><select v-model="draft.form.type" class="cell-input" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"><option v-for="t in BUILD_TYPES" :key="t" :value="t">{{ t }}</option></select></td>
+                <td>
+                  <SearchableSelect v-model="draft.form.materialName" :options="buildFactorOptions" :empty-text="buildFactorEmptyText" placeholder="材料名称" aria-label="材料名称" @select="applyBuildFactor(draft, $event)" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/>
+                </td>
+                <td><select v-model="draft.form.type" class="cell-input" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"><option v-for="t in materialTypeOptions(draft.form.type)" :key="t" :value="t">{{ t }}</option></select></td>
                 <td class="cell-pair"><input v-model="draft.form.quantity" class="cell-input" type="number" min="0" step="any" placeholder="用量" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/><input v-model="draft.form.unit" class="cell-input unit-input" maxlength="20" placeholder="单位" aria-label="计量单位" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
                 <td><input v-model="draft.form.emissionFactor" class="cell-input" type="number" min="0" step="any" placeholder="因子" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
                 <td class="cell-readonly" title="按 用量×因子÷1000 预估，保存后以服务端核算为准">{{ n(previewOf(draft).emission) }}</td>
@@ -627,7 +745,9 @@ async function saveAll() {
               </template>
 
               <template v-else-if="stageIndex === 1">
-                <td><select v-model="draft.form.standardNo" class="cell-input" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"><option value="">选择运输方式</option><option v-for="s in transportStandards" :key="s.standardNo" :value="String(s.standardNo)">{{ s.name }}</option></select></td>
+                <td>
+                  <SearchableSelect :model-value="draft.form.vehicleName" :options="transportVehicleOptions" :allow-custom="false" placeholder="搜索车辆" aria-label="车辆" @update:model-value="updateTransportVehicleText(draft, $event)" @select="applyTransportVehicle(draft, $event)" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/>
+                </td>
                 <td><input v-model="draft.form.transportedMaterial" class="cell-input" list="transport-material-options" placeholder="运输货物" @input="autoFillDistance(draft, $event)" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
                 <td><input v-model="draft.form.transportQuantity" class="cell-input" type="number" min="0" step="any" placeholder="t" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
                 <td><input v-model="draft.form.transportDistance" class="cell-input" type="number" min="0" step="any" title="默认运距：混凝土 40 km，其他建材 500 km，可修改" @input="markDistanceTouched(draft)" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
@@ -639,7 +759,9 @@ async function saveAll() {
               </template>
 
               <template v-else-if="stageIndex === 2">
-                <td><select v-model="draft.form.standardMachineryNo" class="cell-input" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"><option value="">选择标准机械</option><option v-for="m in machineryStandards" :key="m.standardNo" :value="String(m.standardNo)">{{ m.name }} {{ m.spec }}</option></select></td>
+                <td>
+                  <SearchableSelect :model-value="draft.form.machineryName" :options="constructionMachineOptions" :allow-custom="false" placeholder="搜索机械" aria-label="机械名称" @update:model-value="updateConstructionMachineText(draft, $event)" @select="applyConstructionMachine(draft, $event)" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/>
+                </td>
                 <td><input v-model="draft.form.shiftCount" class="cell-input" type="number" min="1" step="1" placeholder="台班" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
                 <td class="cell-readonly">{{ machineEnergyTypeOf(draft) || '—' }}</td>
                 <td class="cell-readonly">{{ machineOf(draft) ? `${n(machineEnergyPerShiftOf(draft))} ${energyUnitOf(draft)}` : '—' }}</td>
@@ -719,5 +841,7 @@ async function saveAll() {
 /* 草稿行校验/保存失败：整行淡淡标红，配合顶部「第 N 行」提示定位 */
 .stage-table .inline-row.is-invalid > td { background: #fff4f1; }
 .stage-table .inline-row.is-invalid .cell-input { border-color: #d9a79f; }
+/* 可搜索下拉的输入框在子组件内部，父级 scoped 样式需用 :deep 才能把校验态传进去 */
+.stage-table .inline-row.is-invalid :deep(.searchable-input) { border-color: #d9a79f; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 </style>
