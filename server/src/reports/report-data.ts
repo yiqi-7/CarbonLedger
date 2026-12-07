@@ -92,8 +92,13 @@ export function chineseDate(value: unknown): string {
   const text = typeof value === 'string' ? value.trim() : ''
   if (!text) return BLANK
   const match = DATE_PREFIX.exec(text)
-  if (!match) return text
-  return `${match[1]}年${Number(match[2])}月${Number(match[3])}日`
+  /* 不是合法日期（例如占位数字「5」）时按未填写处理，避免把无效值写进报告。 */
+  if (!match) return BLANK
+  const [, year, month, day] = match
+  const m = Number(month)
+  const d = Number(day)
+  if (m < 1 || m > 12 || d < 1 || d > 31) return BLANK
+  return `${year}年${m}月${d}日`
 }
 
 /** 模板的「【】年」写法：数值后补「年」，已带「年」时不重复拼接（避免「50年 年」）。 */
