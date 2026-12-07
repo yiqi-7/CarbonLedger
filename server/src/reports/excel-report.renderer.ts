@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs'
 import type { ReportSnapshot } from '@carbonledger/shared'
 import { CELL_PADDING, fitColumnWidths, wrappedLineCount } from './column-fit'
 import {
-  ACCOUNTING_STANDARD_NAME,
+  ACCOUNTING_STANDARD_NAMES,
   buildReportData,
   PROJECT_TABLE_HEADERS,
   SECTION_TITLES,
@@ -98,7 +98,7 @@ export class ExcelReportRenderer {
       ['核算基准期', data.cover.baselinePeriod],
       ['签发日期', data.cover.issueDate],
       ['编制人 / 审核人 / 批准人', `${data.cover.compiler} / ${data.cover.reviewer} / ${data.cover.approver}`],
-      ['编制依据', ACCOUNTING_STANDARD_NAME],
+      ['编制依据', ACCOUNTING_STANDARD_NAMES.join('、')],
     ]
     rows.forEach((row, index) => {
       const line = index + 3
