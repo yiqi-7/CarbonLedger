@@ -104,8 +104,9 @@ describe('report renderer output contracts', () => {
     await workbook.xlsx.load(bytes as never)
 
     expect(bytes.subarray(0, 2).toString()).toBe('PK')
+    /* 工作表名沿用模板小节标题（去掉结尾冒号），章节编号一并保留。 */
     expect(workbook.worksheets.map(sheet => sheet.name)).toEqual([
-      '封面', '项目概况', '2.1 建材生产', '2.2 建材运输', '2.3 建造', '2.4 回收利用', '3. 数据汇总',
+      '封面', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用', '3.数据汇总',
     ])
 
     const cover = workbook.getWorksheet('封面')!
@@ -113,16 +114,16 @@ describe('report renderer output contracts', () => {
     expect(cover.getCell('B3').value).toBe('R-001')
     expect(cover.getImages()).toHaveLength(1)
 
-    const overview = workbook.getWorksheet('项目概况')!
+    const overview = workbook.getWorksheet('1. 项目概况')!
     const overviewRows = rowPairs(overview)
     expect(overviewRows.get('项目名称')).toBe('Renderer contract project')
 
-    const build = workbook.getWorksheet('2.1 建材生产')!
+    const build = workbook.getWorksheet('2.1 建材生产阶段')!
     expect(String(build.getCell('A1').value)).toBe('2.1 建材生产阶段')
     expect(build.getCell('A2').value).toBe('材料名称')
     expect(build.getCell('A3').value).toBe('汇总')
 
-    const summary = workbook.getWorksheet('3. 数据汇总')!
+    const summary = workbook.getWorksheet('3.数据汇总')!
     expect(summary.getCell('F2').value).toBe('碳排放占比（%）')
     const summaryRows = new Map<string, ExcelJS.Row>()
     summary.eachRow(row => {
@@ -237,10 +238,11 @@ describe('report renderer output contracts', () => {
     expect(construction[1][6]).toBe('2.500')
     expect(construction[2][6]).toBe('2.500')
     const lifecycle = tables.find(rows => rows[0][0] === '阶段')!
-    expect(lifecycle[0][1]).toBe('碳排放总量（tCO₂e）')
-    expect(lifecycle[0][2]).toBe('单位面积碳排放量（kgCO₂e/㎡）')
+    /* 列名沿用模板 3. 数据汇总 表；两个「单位」括号里保留本平台实际口径。 */
+    expect(lifecycle[0][1]).toBe('碳排放总量(tCO2e)')
+    expect(lifecycle[0][2]).toBe('单位面积碳排放量(kgCO2e/㎡)')
     expect(lifecycle[0][3]).toBe('成本（万元）')
-    expect(lifecycle[0][4]).toBe('单位碳排放成本（元/tCO₂e）')
+    expect(lifecycle[0][4]).toBe('单位碳排放成本(元/tCO2e)')
     expect(lifecycle.slice(1).map(row => row[1])).toEqual(['1.250', '0.250', '2.500', '-0.100', '3.900'])
     expect(lifecycle.slice(1).map(row => row[2])).toEqual(['12.50', '2.50', '25.00', '-1.00', '39.00'])
     expect(lifecycle.slice(1).map(row => row[3])).toEqual(['5.00', '2.00', '3.00', '-1.00', '9.00'])
@@ -277,7 +279,7 @@ describe('report renderer output contracts', () => {
     data.summary.emission.netEmission = emission
     const zip = new AdmZip(await new WordReportRenderer().render(data, wordMetadata))
     const table = [...zip.readAsText('word/document.xml').matchAll(/<w:tbl>.*?<\/w:tbl>/g)]
-      .map(([value]) => value).find(value => value.includes('单位碳排放成本（元/tCO₂e）'))!
+      .map(([value]) => value).find(value => value.includes('单位碳排放成本(元/tCO2e)'))!
     const rows = [...table.matchAll(/<w:tr>(.*?)<\/w:tr>/g)].map(([, row]) =>
       [...row.matchAll(/<w:t xml:space="preserve">(.*?)<\/w:t>/g)].map(([, value]) => value))
     expect(rows[1][4]).toBe('—')
@@ -323,7 +325,9 @@ describe('report renderer output contracts', () => {
     const tables = wordTables(document)
 
     expect(runs.filter(run => /NaN|Infinity|undefined|[eE][+-]\d/.test(run))).toEqual([])
-    expect(runs.filter(run => /\d\.\d{4,}/.test(run))).toEqual([]) // 单元格内任何数字最多 3 位小数
+    /* 单元格内数字最多 4 位小数：电网排放因子按 0.5703 这类项目因子保留 4 位，
+       其余列仍最多 3 位，超过 4 位即视为浮点长尾。 */
+    expect(runs.filter(run => /\d\.\d{5,}/.test(run))).toEqual([])
 
     const build = tables.find(rows => rows[0][0] === '材料名称')!
     expect(build[1].slice(2)).toEqual(['324 t', '1240.000', '401.760', '—', '900.00', '29.16', '0.000', '0.000'])
@@ -346,27 +350,30 @@ describe('report renderer output contracts', () => {
     expect(document).not.toContain('碳排放量（kgCO₂e）')
   })
 
-  it('falls back for area splits and fills the engineering site and issuing organization', async () => {
+  it('falls back for area splits and fills the cover organizations', async () => {
     const data = snapshot()
     data.project.aboveGroundArea = null
     data.project.belowGroundArea = null
     data.project.buildingArea = 1234.5
     const withTotal = new AdmZip(await new WordReportRenderer().render(data, { ...wordMetadata, compilingOrganization: '某某咨询有限公司' }))
-    const overview = wordTables(withTotal.readAsText('word/document.xml')).find(rows => rows[0][0] === '字段')!
+    const document = withTotal.readAsText('word/document.xml')
+    const overview = wordTables(document).find(rows => rows[0][0] === '字段')!
     expect(overview.find(row => row[0] === '地上/地下建筑面积')?.[1]).toBe('总建筑面积 1234.5 m²（未填写地上/地下分区）')
-    expect(withTotal.readAsText('word/document.xml')).toContain('工程地点：测试省 测试市 测试路 1 号')
-    expect(withTotal.readAsText('word/document.xml')).toContain('报告签发单位：某某咨询有限公司')
+    expect(document).toContain('编制单位：某某咨询有限公司')
+    /* 工程地点并入「1. 项目概况」的项目地址行，模板封面外不再有踏勘说明。 */
+    expect(overview.find(row => row[0] === '项目地址')?.[1]).toBe('测试省 测试市 测试路 1 号')
+    expect(document).not.toContain('项目现场踏勘日期')
 
     data.project.buildingArea = 0
     data.project.province = ''
     data.project.cityDistrict = ''
     data.project.address = ''
     const zip = new AdmZip(await new WordReportRenderer().render(data, { ...wordMetadata, compilingOrganization: '' }))
-    const document = zip.readAsText('word/document.xml')
-    const missing = wordTables(document).find(rows => rows[0][0] === '字段')!
+    const empty = zip.readAsText('word/document.xml')
+    const missing = wordTables(empty).find(rows => rows[0][0] === '字段')!
     expect(missing.find(row => row[0] === '地上/地下建筑面积')?.[1]).toBe('未填写')
-    expect(document).toContain('工程地点：【填写】')
-    expect(document).toContain('报告签发单位：【填写】')
+    expect(missing.find(row => row[0] === '项目地址')?.[1]).toBe('—')
+    expect(empty).toContain('编制单位：【填写】')
   })
 
   it('renders Excel without a broken image and leaves the cover image empty', async () => {

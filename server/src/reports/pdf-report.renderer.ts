@@ -3,7 +3,7 @@ import { Logger } from '@nestjs/common'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ReportSnapshot } from '@carbonledger/shared'
-import { buildReportData, type ReportMetadata, type ReportTable } from './report-data'
+import { buildReportData, PROJECT_TABLE_HEADERS, SECTION_TITLES, type ReportMetadata, type ReportTable } from './report-data'
 import { reportImagePng } from './report-image'
 
 const COLOR_TEXT = '#1F3A57'
@@ -15,8 +15,9 @@ const COLOR_BAR = '#4A90D9'
 const COLOR_BAR_NEGATIVE = '#2F9B80'
 
 /**
- * PDF 报告与 Word/Excel 共用同一套报告数据：
- * 封面 → 声明与签署 → 1. 项目概况 → 2. 各阶段清单 → 3. 数据汇总与图表。
+ * PDF 报告与 Word/Excel 共用同一套报告数据，章节标题与模板逐字一致：
+ * 封面 → 声明与签署 → 1. 项目概况 → 2.建筑碳排放与成本计算（2.1~2.4）→
+ * 3.数据汇总 → 碳排放分析图 / 成本分析图。
  */
 export class PdfReportRenderer {
   private readonly logger = new Logger(PdfReportRenderer.name)
@@ -52,24 +53,22 @@ export class PdfReportRenderer {
     this.declaration(document, data)
     document.addPage()
 
-    this.sectionTitle(document, '1. 项目概况')
+    this.sectionTitle(document, SECTION_TITLES.overview)
     this.keyValueTable(document, data.projectRows)
 
-    this.sectionTitle(document, '2. 建筑碳排放与成本计算')
+    this.sectionTitle(document, SECTION_TITLES.calculation)
     for (const stage of data.stages) {
       /* 标题至少和表头、两行数据同页，避免出现“2.4 回收利用”孤零零落在页尾 */
       this.ensureSpace(document, 90)
-      this.subTitle(document, `${stage.section} ${stage.title}`)
+      this.subTitle(document, stage.heading)
       this.table(document, stage.table, stage.table.headers.length > 8 ? 7.2 : 8)
     }
 
-    this.sectionTitle(document, '3. 数据汇总')
+    this.sectionTitle(document, SECTION_TITLES.summary)
     this.table(document, data.summary, 7.6)
-    document.moveDown(0.4)
-    document.fontSize(8).fillColor(COLOR_MUTED).text(data.summaryNote, { width: this.contentWidth(document) })
 
-    this.chart(document, '碳排放分析图（tCO2e）', data.chartLabels, data.chartEmission)
-    this.chart(document, '成本分析图（万元）', data.chartLabels, data.chartCost)
+    this.chart(document, SECTION_TITLES.emissionChart, data.chartLabels, data.chartEmission)
+    this.chart(document, SECTION_TITLES.costChart, data.chartLabels, data.chartCost)
 
     this.decoratePages(document, data.cover.title)
     document.end()
@@ -100,27 +99,25 @@ export class PdfReportRenderer {
   ): void {
     const width = this.contentWidth(document)
     const left = document.page.margins.left
+    /* 封面字段与模板一致：标题 + 报告编号、编制单位、委托单位、核算基准期、签发日期。 */
     document.fillColor(COLOR_TEXT).fontSize(22).text(data.cover.title, left, 150, { width, align: 'center' })
-    document.moveDown(0.6)
-    document.fontSize(12).fillColor(COLOR_MUTED).text(`项目名称：${data.cover.projectName}`, { width, align: 'center' })
 
     if (imagePng) {
-      const top = document.y + 24
+      const top = document.y + 36
       const imageWidth = Math.min(width * 0.62, 320)
       const height = Math.min(200, imageWidth * 0.62)
       document.image(imagePng, left + (width - imageWidth) / 2, top, { fit: [imageWidth, height] })
       document.y = top + height + 16
     } else {
-      document.moveDown(2)
+      document.moveDown(3)
     }
 
     const coverRows: Array<[string, string]> = [
       ['报告编号', data.cover.reportNumber],
       ['编制单位', data.cover.compilingOrganization],
       ['委托单位', data.cover.commissioningOrganization],
-      ['核算基准期', `${data.cover.baselineStart} — ${data.cover.baselineEnd}`],
+      ['核算基准期', data.cover.baselinePeriod],
       ['签发日期', data.cover.issueDate],
-      ['导出时间', data.cover.exportedAt],
     ]
     document.moveDown(1.2)
     for (const [label, value] of coverRows) {
@@ -130,22 +127,28 @@ export class PdfReportRenderer {
   }
 
   private declaration(document: PDFKit.PDFDocument, data: ReturnType<typeof buildReportData>): void {
-    this.sectionTitle(document, '声明与签署')
-    document.fontSize(10.5).fillColor(COLOR_TEXT)
-    for (const line of data.declaration) {
-      document.text(`• ${line}`, { width: this.contentWidth(document), lineGap: 4, align: 'justify' })
-      document.moveDown(0.35)
-    }
+    this.sectionTitle(document, SECTION_TITLES.declaration)
+    for (const line of data.declaration) this.bulletParagraph(document, line)
     document.moveDown(0.8)
     document.fontSize(10.5).fillColor(COLOR_TEXT).text(
       `编制人：${data.cover.compiler}          审核人：${data.cover.reviewer}          批准人：${data.cover.approver}`,
       { width: this.contentWidth(document) },
     )
-    document.moveDown(0.4)
-    document.fontSize(10.5).fillColor(COLOR_TEXT).text(
-      `项目现场踏勘日期：【填写】　工程地点：${data.cover.engineeringSite}　报告签发单位：${data.cover.compilingOrganization}`,
-      { width: this.contentWidth(document) },
-    )
+  }
+
+  /**
+   * 项目符号条目：PDFKit 把「• 一整句」当两个词，长句的首词放不下时会把「•」单独留在上一行。
+   * 这里把符号与正文分开排版——符号固定悬挂在实际缩进位，正文单独成段两端对齐。
+   */
+  private bulletParagraph(document: PDFKit.PDFDocument, text: string): void {
+    const left = document.page.margins.left
+    const width = this.contentWidth(document)
+    const indent = 14
+    const top = document.y
+    document.fontSize(10.5).fillColor(COLOR_TEXT)
+    document.text('•', left, top, { width: indent, lineBreak: false })
+    document.text(text, left + indent, top, { width: width - indent, lineGap: 4, align: 'justify' })
+    document.moveDown(0.35)
   }
 
   private sectionTitle(document: PDFKit.PDFDocument, text: string): void {
@@ -162,7 +165,7 @@ export class PdfReportRenderer {
 
   private keyValueTable(document: PDFKit.PDFDocument, rows: Array<[string, string]>): void {
     const table: ReportTable = {
-      headers: ['字段', '内容'],
+      headers: [...PROJECT_TABLE_HEADERS],
       rows: rows.map(row => [row[0], row[1]]),
       widths: [2400, 7238],
       numeric: [],

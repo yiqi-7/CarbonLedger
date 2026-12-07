@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common'
 import type { ReportSnapshot } from '@carbonledger/shared'
 import AdmZip from 'adm-zip'
 import { fitTwipsWidths } from './column-fit'
-import { buildReportData, type ReportMetadata } from './report-data'
+import {
+  buildReportData,
+  PROJECT_TABLE_HEADERS,
+  SECTION_TITLES,
+  type ReportMetadata,
+} from './report-data'
 import { reportImagePng } from './report-image'
 
 export type WordReportMetadata = ReportMetadata
@@ -21,10 +26,12 @@ const WIDTHS = {
 } as const
 
 /**
- * Creates a standards-structured DOCX report.
+ * Creates a DOCX report that follows the official template.
  *
- * 文档骨架与 PDF/Excel 完全一致：封面 → 分页 → 声明与签署 → 分页 → 1 项目概况 →
- * 2 各阶段计算 → 3 数据汇总（含两张图表）。数据来自 buildReportData，保证三种格式同源。
+ * 文档骨架与 PDF/Excel 完全一致，且与模板逐节对应：封面（标题 + 报告编号、编制单位、
+ * 委托单位、核算基准期、签发日期）→ 分页 → 声明与签署（编制依据 + 三条声明 + 签署表）→ 分页 →
+ * 1. 项目概况 → 2.建筑碳排放与成本计算（2.1~2.4 四张阶段表）→ 3.数据汇总 →
+ * 碳排放分析图 → 成本分析图。数据来自 buildReportData，保证三种格式同源。
  */
 @Injectable()
 export class WordReportRenderer {
@@ -35,34 +42,32 @@ export class WordReportRenderer {
     /* ---------- 封面 ---------- */
     blocks.push(this.p('CoverTitle', data.cover.title))
     blocks.push(this.p('CoverMeta', `报告编号：${data.cover.reportNumber}`))
-    blocks.push(this.p('CoverMeta', `导出时间：${data.cover.exportedAt}`))
     blocks.push(this.p('CoverMeta', `编制单位：${data.cover.compilingOrganization}`))
     blocks.push(this.p('CoverMeta', `委托单位：${data.cover.commissioningOrganization}`))
-    blocks.push(this.p('CoverMeta', `核算基准期：${data.cover.baselineStart} — ${data.cover.baselineEnd}`))
+    blocks.push(this.p('CoverMeta', `核算基准期：${data.cover.baselinePeriod}`))
     blocks.push(this.p('CoverMeta', `签发日期：${data.cover.issueDate}`))
     const coverImage = await reportImagePng(snapshot.project.modelImage)
     if (coverImage) blocks.push(this.coverImageDrawing(coverImage))
     blocks.push(this.pageBreak())
 
     /* ---------- 声明与签署 ---------- */
-    blocks.push(this.h1('声明与签署'))
+    blocks.push(this.h1(SECTION_TITLES.declaration))
     for (const line of data.declaration) blocks.push(this.bullet(line))
     blocks.push(this.table(['编制人', '审核人', '批准人'], [[
       data.cover.compiler,
       data.cover.reviewer,
       data.cover.approver,
     ]], WIDTHS.sign, { headerFill: true }))
-    blocks.push(this.body(`项目现场踏勘日期：【填写】　工程地点：${data.cover.engineeringSite}　报告签发单位：${data.cover.compilingOrganization}`))
     blocks.push(this.pageBreak())
 
     /* ---------- 1. 项目概况 ---------- */
-    blocks.push(this.h1('1. 项目概况'))
-    blocks.push(this.table(['字段', '内容'], data.projectRows, WIDTHS.project, { headerFill: true }))
+    blocks.push(this.h1(SECTION_TITLES.overview))
+    blocks.push(this.table([...PROJECT_TABLE_HEADERS], data.projectRows, WIDTHS.project, { headerFill: true }))
 
     /* ---------- 2. 建筑碳排放与成本计算 ---------- */
-    blocks.push(this.h1('2. 建筑碳排放与成本计算'))
+    blocks.push(this.h1(SECTION_TITLES.calculation))
     for (const stage of data.stages) {
-      blocks.push(this.h2(`${stage.section} ${stage.title}`))
+      blocks.push(this.h2(stage.heading))
       blocks.push(this.table(stage.table.headers, stage.table.rows, stage.table.widths, {
         fontSize: 16,
         numeric: stage.table.numeric,
@@ -71,22 +76,21 @@ export class WordReportRenderer {
     }
 
     /* ---------- 3. 数据汇总 ---------- */
-    blocks.push(this.h1('3. 数据汇总'))
+    blocks.push(this.h1(SECTION_TITLES.summary))
     blocks.push(this.table(data.summary.headers, data.summary.rows, data.summary.widths, {
       fontSize: 16,
       numeric: data.summary.numeric,
       summaryRow: true,
     }))
-    blocks.push(this.body(data.summaryNote))
 
-    blocks.push(this.h2('碳排放分析图'))
-    blocks.push(this.chartBlock(1, '碳排放分析图'))
-    blocks.push(this.h2('成本分析图'))
-    blocks.push(this.chartBlock(2, '成本分析图'))
+    blocks.push(this.h2(SECTION_TITLES.emissionChart))
+    blocks.push(this.chartBlock(1, SECTION_TITLES.emissionChart))
+    blocks.push(this.h2(SECTION_TITLES.costChart))
+    blocks.push(this.chartBlock(2, SECTION_TITLES.costChart))
 
     const charts = [
-      { title: '碳排放分析图', labels: data.chartLabels, values: data.chartEmission },
-      { title: '成本分析图', labels: data.chartLabels, values: data.chartCost },
+      { title: SECTION_TITLES.emissionChart, labels: data.chartLabels, values: data.chartEmission },
+      { title: SECTION_TITLES.costChart, labels: data.chartLabels, values: data.chartCost },
     ]
     return this.toDocx(blocks.join(''), charts, coverImage, {
       reportTitle: data.cover.title,
@@ -96,10 +100,11 @@ export class WordReportRenderer {
 
   /* ---------------- 文档块构造 ---------------- */
 
-  private p(style: string, text: string, options: { align?: 'left' | 'center' | 'right'; keepNext?: boolean } = {}): string {
+  private p(style: string, text: string, options: { align?: 'left' | 'center' | 'right'; keepNext?: boolean; bold?: boolean } = {}): string {
     const jc = options.align ? `<w:jc w:val="${options.align}"/>` : ''
     const keep = options.keepNext ? '<w:keepNext/>' : ''
-    const run = text === '' ? '' : `<w:r><w:t xml:space="preserve">${this.xml(text)}</w:t></w:r>`
+    const bold = options.bold ? '<w:b/>' : ''
+    const run = text === '' ? '' : `<w:r><w:rPr>${bold}</w:rPr><w:t xml:space="preserve">${this.xml(text)}</w:t></w:r>`
     return `<w:p><w:pPr><w:pStyle w:val="${style}"/>${keep}${jc}</w:pPr>${run}</w:p>`
   }
 
@@ -111,13 +116,9 @@ export class WordReportRenderer {
     return this.p('Heading2', text, { keepNext: true })
   }
 
-  /** 声明条目：模板用「•」行首符号，不做首行缩进。 */
+  /** 声明条目：模板用「•」行首符号 + 加粗，不做首行缩进。 */
   private bullet(text: string): string {
-    return this.p('Bullet', `• ${text}`)
-  }
-
-  private body(text: string): string {
-    return this.p('Body', text)
+    return this.p('Bullet', `• ${text}`, { bold: true })
   }
 
   private pageBreak(): string {
@@ -218,7 +219,7 @@ export class WordReportRenderer {
       + '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="宋体" w:hAnsi="Arial"/><w:sz w:val="21"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="320" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
       + '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="320" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:eastAsia="宋体" w:hAnsi="Arial"/><w:sz w:val="21"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Body"><w:name w:val="Body Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:firstLineChars="200" w:firstLine="420"/><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="21"/></w:rPr></w:style>'
-      + '<w:style w:type="paragraph" w:styleId="Bullet"><w:name w:val="Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/></w:pPr><w:rPr><w:sz w:val="21"/></w:rPr></w:style>'
+      + '<w:style w:type="paragraph" w:styleId="Bullet"><w:name w:val="Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="180"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="80"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="18"/><w:color w:val="595959"/></w:rPr></w:style>'

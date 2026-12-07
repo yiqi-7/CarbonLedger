@@ -20,6 +20,35 @@ export interface ReportMetadata {
 /** 报告统一占位符：空值、非数字、越界值一律显示为“—”。 */
 export const DASH = '—'
 
+/** 模板（施工阶段全过程生命周期碳管理平台）的缺省占位符：报告元数据未填写时使用。 */
+export const BLANK = '【填写】'
+
+/**
+ * 模板章节标题，逐字取自模板正文（含「2.」「3.」后不带空格的写法）。
+ * 三种导出格式共用同一组标题，避免 Word/PDF/Excel 各自维护而走样。
+ */
+export const SECTION_TITLES = {
+  declaration: '声明与签署',
+  overview: '1. 项目概况',
+  calculation: '2.建筑碳排放与成本计算',
+  summary: '3.数据汇总',
+  emissionChart: '碳排放分析图',
+  costChart: '成本分析图',
+} as const
+
+/** 1. 项目概况表的表头（与模板一致）。 */
+export const PROJECT_TABLE_HEADERS = ['字段', '内容'] as const
+
+/**
+ * 报告采用的标准：模板只保留 GB/T 51366-2019 一种口径。
+ * 项目上的 accountingStandard 字段即使填了其它值，导出也统一用这一句，
+ * 报告中不出现 GB 55015、通用规范、省级核算导则等其它标准清单。
+ */
+export const ACCOUNTING_STANDARD_NAME = '《建筑碳排放计算标准》GB/T 51366-2019'
+
+/** 「声明与签署」的第一条（红色标注位置：标题下方、三条声明之前）。 */
+export const ACCOUNTING_BASIS = `编制依据：${ACCOUNTING_STANDARD_NAME}。`
+
 function toFiniteNumber(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
   if (typeof value === 'string' && value.trim() !== '') {
@@ -47,6 +76,38 @@ export const unitCostText = (value: unknown) => formatNumber(value, 0)
 export const quantityText = (value: unknown) =>
   formatNumber(value, 3).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
 
+/** `YYYY-MM-DD`、`YYYY/M/D`、`YYYY.M.D` 等写法的日期前缀。 */
+const DATE_PREFIX = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/
+
+/**
+ * 模板的「20【】年【】月【】日」写法：把 ISO / 斜杠日期转成中文年月日，
+ * 已经是中文写法或无法识别的值原样返回，空值用「【填写】」占位。
+ */
+export function chineseDate(value: unknown): string {
+  const text = typeof value === 'string' ? value.trim() : ''
+  if (!text) return BLANK
+  const match = DATE_PREFIX.exec(text)
+  if (!match) return text
+  return `${match[1]}年${Number(match[2])}月${Number(match[3])}日`
+}
+
+/** 模板的「【】年」写法：数值后补「年」，已带「年」时不重复拼接（避免「50年 年」）。 */
+export function yearText(value: unknown): string {
+  const text = typeof value === 'string' ? value.trim() : ''
+  if (!text) return DASH
+  return /年$/.test(text) ? text : `${text}年`
+}
+
+/**
+ * 电网排放因子：项目因子常见 4 位小数（如 0.5703），用 3 位会变成 0.570 而失真，
+ * 因此单独保留 4 位并去掉末尾多余的 0。
+ */
+export function gridFactorText(value: unknown): string {
+  const numeric = toFiniteNumber(value)
+  if (numeric === null) return DASH
+  return formatNumber(numeric, 4).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
+}
+
 /** 表格：列宽为相对比例，渲染器负责缩放到页面宽度。 */
 export interface ReportTable {
   headers: string[]
@@ -62,7 +123,10 @@ export interface ReportTable {
 export interface ReportStage {
   /** 章内小节编号，例如 2.1 */
   section: string
+  /** 小节名称，例如「建材生产阶段」（不含编号，用于工作表命名） */
   title: string
+  /** 模板正文里的小节标题，逐字一致，例如「2.1 建材生产阶段：」 */
+  heading: string
   table: ReportTable
 }
 
@@ -73,8 +137,8 @@ export interface ReportData {
     reportNumber: string
     compilingOrganization: string
     commissioningOrganization: string
-    baselineStart: string
-    baselineEnd: string
+    /** 模板「核算基准期：20【】年【】月【】日—20【】年【】月【】日」拼装结果 */
+    baselinePeriod: string
     issueDate: string
     compiler: string
     reviewer: string
@@ -87,7 +151,6 @@ export interface ReportData {
   projectRows: [string, string][]
   stages: ReportStage[]
   summary: ReportTable
-  summaryNote: string
   chartLabels: string[]
   chartEmission: number[]
   chartCost: number[]
@@ -148,9 +211,10 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
   const areaSplit = (): string => {
     const above = toFiniteNumber(project.aboveGroundArea)
     const below = toFiniteNumber(project.belowGroundArea)
-    if (above !== null && below !== null) return `${quantityText(above)} / ${quantityText(below)}`
+    /* 模板写作「【】m²」：地上/地下两个分区后统一带面积单位。 */
+    if (above !== null && below !== null) return `${quantityText(above)} / ${quantityText(below)} m²`
     if (above !== null || below !== null) {
-      return `${above === null ? '未填写' : quantityText(above)} / ${below === null ? '未填写' : quantityText(below)}`
+      return `${above === null ? '未填写' : quantityText(above)} / ${below === null ? '未填写' : quantityText(below)} m²`
     }
     const total = toFiniteNumber(project.buildingArea)
     if (total !== null && total > 0) return `总建筑面积 ${quantityText(total)} m²（未填写地上/地下分区）`
@@ -246,8 +310,15 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
   }
 
   const summaryTable: ReportTable = {
-    headers: ['阶段', '碳排放总量（tCO₂e）', '单位面积碳排放量（kgCO₂e/㎡）', '成本（万元）', '单位碳排放成本（元/tCO₂e）', '碳排放占比（%）', '成本占比（%）'],
-    widths: [1500, 1500, 1500, 1100, 1400, 1000, 638],
+    /*
+     * 列名按模板 3. 数据汇总 表：单位括号用半角、tCO2e 用普通数字（模板即如此）。
+     * 两个「单位」括号内保留本平台实际口径（kgCO₂e/㎡、元/tCO₂e）：
+     * 模板写的是 tCO2e/㎡ 与 tCO2e/万元，前者会让数值缩小 1000 倍、后者与列内数值量纲相反，
+     * 与「保留现有数值口径与单位」冲突，故只沿用列名、不沿用错误单位。
+     */
+    headers: ['阶段', '碳排放总量(tCO2e)', '单位面积碳排放量(kgCO2e/㎡)', '成本（万元）', '单位碳排放成本(元/tCO2e)', '碳排放占比（%）', '成本占比（%）'],
+    /* 第 5 列放宽：表头「单位碳排放成本(元/tCO2e)」在半角括号下需要更宽的列，否则会在「元/」处断行。 */
+    widths: [1450, 1400, 1400, 1000, 1900, 900, 688],
     numeric: [1, 2, 3, 4],
     formats: ['@', '0.000', '0.00', '0.00', '0', '0.0', '0.0'],
     rows: [
@@ -268,47 +339,54 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
     summaryRow: true,
   }
 
+  /* 模板封面标题为「【项目名】项目建筑碳排放及成本计算分析报告」：项目名已带「项目」时不重复拼接。 */
+  const projectName = (project.projectName ?? '').trim()
+  const titleSubject = projectName
+    ? (/项目$/.test(projectName) ? projectName : `${projectName}项目`)
+    : `${BLANK}项目`
+
   return {
     cover: {
-      title: `${project.projectName}项目建筑碳排放及成本计算分析报告`,
-      projectName: project.projectName,
-      reportNumber: metadata.reportNumber || `GB/T51366-2019-${project.projectName}`,
-      compilingOrganization: metadata.compilingOrganization || '【填写】',
-      commissioningOrganization: metadata.commissioningOrganization || '【填写】',
-      baselineStart: metadata.baselineStart || '【填写】',
-      baselineEnd: metadata.baselineEnd || '【填写】',
-      issueDate: metadata.issueDate || '【填写】',
-      compiler: metadata.compiler || '【填写】',
-      reviewer: metadata.reviewer || '【填写】',
-      approver: metadata.approver || '【填写】',
+      title: `${titleSubject}建筑碳排放及成本计算分析报告`,
+      projectName,
+      reportNumber: metadata.reportNumber || `GB/T51366-2019-${projectName}`,
+      compilingOrganization: metadata.compilingOrganization || BLANK,
+      commissioningOrganization: metadata.commissioningOrganization || BLANK,
+      /* 模板「核算基准期：20【】年【】月【】日—20【】年【】月【】日」由起止日期拼装。 */
+      baselinePeriod: `${chineseDate(metadata.baselineStart)}—${chineseDate(metadata.baselineEnd)}`,
+      issueDate: chineseDate(metadata.issueDate),
+      compiler: metadata.compiler || BLANK,
+      reviewer: metadata.reviewer || BLANK,
+      approver: metadata.approver || BLANK,
       exportedAt: metadata.exportedAt || DASH,
       dataFingerprint: metadata.dataFingerprint || DASH,
-      engineeringSite: projectAddress || '【填写】',
+      engineeringSite: projectAddress || BLANK,
     },
+    /* 「声明与签署」：第一条编制依据 + 模板的三条声明，保持模板顺序。 */
     declaration: [
+      ACCOUNTING_BASIS,
       '核算声明：本报告为施工开工前的成本和碳计算。是依据设计文件和施工方案开展的碳排放预测、成本平衡、方案比选和目标制定。',
       '活动数据来源于项目原始记录与资料凭证，报告数据、参数、假设、排除项已如实披露，数据来源可追溯。',
       '围绕建材生产、建材运输、建筑建造与拆除、回收与再利用四个阶段，归集能源、建材、机械、运输及废弃物数据，形成“计算—分析—比选—优化—评价”的管理闭环。',
     ],
     projectRows: [
-      ['项目名称', project.projectName],
+      ['项目名称', projectName || DASH],
       ['项目地址', projectAddress || DASH],
       ['建筑类型/功能', project.buildingType || DASH],
       ['地上/地下建筑面积', areaSplit()],
       ['结构形式', project.structureType || DASH],
-      ['设计使用年限', project.designLife ? `${project.designLife} 年` : DASH],
-      ['核算期', project.accountingPeriod ? `${project.accountingPeriod} 年` : DASH],
+      ['设计使用年限', yearText(project.designLife)],
+      ['核算期', yearText(project.accountingPeriod)],
       ['主要能源系统', project.primaryEnergySystems || DASH],
-      ['电网排放因子及年份', gridFactor === null ? DASH : `${factorText(gridFactor)} kgCO₂e/kWh${project.gridEmissionFactorYear ? `（${project.gridEmissionFactorYear} 年）` : ''}`],
+      ['电网排放因子及年份', gridFactor === null ? DASH : `${gridFactorText(gridFactor)} kgCO₂e/kWh${project.gridEmissionFactorYear ? `（${project.gridEmissionFactorYear}年）` : ''}`],
     ],
     stages: [
-      { section: '2.1', title: '建材生产阶段', table: buildTable },
-      { section: '2.2', title: '建材运输阶段', table: transportTable },
-      { section: '2.3', title: '建造阶段', table: constructionTable },
-      { section: '2.4', title: '回收利用', table: recyclingTable },
+      { section: '2.1', title: '建材生产阶段', heading: '2.1 建材生产阶段：', table: buildTable },
+      { section: '2.2', title: '建材运输阶段', heading: '2.2 建材运输阶段：', table: transportTable },
+      { section: '2.3', title: '建造阶段', heading: '2.3 建造阶段', table: constructionTable },
+      { section: '2.4', title: '回收利用', heading: '2.4 回收利用', table: recyclingTable },
     ],
     summary: summaryTable,
-    summaryNote: '注：占比按建材生产、建材运输、建造三阶段计算；回收与再利用为减碳量与成本抵扣，单独列示，不计入占比。',
     chartLabels: lifecycle.map(stage => stageLabel(stage.name)),
     chartEmission: lifecycle.map(stage => stage.emission),
     chartCost: lifecycle.map(stage => stage.cost),

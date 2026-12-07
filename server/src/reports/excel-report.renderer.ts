@@ -1,7 +1,14 @@
 import ExcelJS from 'exceljs'
 import type { ReportSnapshot } from '@carbonledger/shared'
 import { CELL_PADDING, fitColumnWidths, wrappedLineCount } from './column-fit'
-import { buildReportData, type ReportMetadata, type ReportTable } from './report-data'
+import {
+  ACCOUNTING_STANDARD_NAME,
+  buildReportData,
+  PROJECT_TABLE_HEADERS,
+  SECTION_TITLES,
+  type ReportMetadata,
+  type ReportTable,
+} from './report-data'
 import { reportImagePng } from './report-image'
 
 const HEADER_FILL = 'FFE8F1F8'
@@ -29,9 +36,14 @@ function thinBorder(): Partial<ExcelJS.Borders> {
   return { top: side, left: side, bottom: side, right: side }
 }
 
+/** 模板小节标题转工作表名：去掉结尾冒号与首尾空白（Excel 工作表名不允许 [: \ / ? * []]）。 */
+function sheetNameOf(heading: string): string {
+  return heading.replace(/[：:]+$/, '').replace(/[\\/?*[\]]/g, '').trim()
+}
+
 /**
- * Excel 导出与 Word/PDF 使用同一套报告数据：
- * 封面 → 项目概况 → 2.1~2.4 四个阶段 → 数据汇总，每个阶段一张工作表。
+ * Excel 导出与 Word/PDF 使用同一套报告数据，工作表名与表头沿用模板写法：
+ * 封面 → 1. 项目概况 → 2.1~2.4 四个阶段 → 3.数据汇总，每个阶段一张工作表。
  */
 export class ExcelReportRenderer {
   async render(snapshot: ReportSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
@@ -43,17 +55,18 @@ export class ExcelReportRenderer {
     const cover = workbook.addWorksheet('封面')
     await this.fillCover(workbook, cover, snapshot, data)
 
-    const overview = workbook.addWorksheet('项目概况')
-    this.writeKeyValueSheet(overview, '1. 项目概况', data.projectRows)
+    const overview = workbook.addWorksheet(SECTION_TITLES.overview)
+    this.writeKeyValueSheet(overview, SECTION_TITLES.overview, data.projectRows)
 
-    const sheetNames = ['2.1 建材生产', '2.2 建材运输', '2.3 建造', '2.4 回收利用']
-    data.stages.forEach((stage, index) => {
-      const sheet = workbook.addWorksheet(sheetNames[index])
-      this.writeTableSheet(sheet, `${stage.section} ${stage.title}`, stage.table)
+    /* 工作表名与标题行 = 模板小节标题去掉结尾冒号（Excel 工作表名不允许冒号）。 */
+    data.stages.forEach(stage => {
+      const title = sheetNameOf(stage.heading)
+      const sheet = workbook.addWorksheet(title)
+      this.writeTableSheet(sheet, title, stage.table)
     })
 
-    const summary = workbook.addWorksheet('3. 数据汇总')
-    this.writeTableSheet(summary, '3. 数据汇总', data.summary, data.summaryNote)
+    const summary = workbook.addWorksheet(SECTION_TITLES.summary)
+    this.writeTableSheet(summary, SECTION_TITLES.summary, data.summary)
 
     const buffer = await workbook.xlsx.writeBuffer()
     return Buffer.from(buffer as ArrayBuffer)
@@ -77,15 +90,15 @@ export class ExcelReportRenderer {
     sheet.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' }
     sheet.getRow(1).height = 40
 
+    /* 封面字段与模板一致：报告编号、编制单位、委托单位、核算基准期、签发日期 + 签署人 + 编制依据。 */
     const rows: Array<[string, string]> = [
       ['报告编号', data.cover.reportNumber],
       ['编制单位', data.cover.compilingOrganization],
       ['委托单位', data.cover.commissioningOrganization],
-      ['核算基准期', `${data.cover.baselineStart} — ${data.cover.baselineEnd}`],
+      ['核算基准期', data.cover.baselinePeriod],
       ['签发日期', data.cover.issueDate],
       ['编制人 / 审核人 / 批准人', `${data.cover.compiler} / ${data.cover.reviewer} / ${data.cover.approver}`],
-      ['工程地点', data.cover.engineeringSite],
-      ['导出时间', data.cover.exportedAt],
+      ['编制依据', ACCOUNTING_STANDARD_NAME],
     ]
     rows.forEach((row, index) => {
       const line = index + 3
@@ -106,7 +119,7 @@ export class ExcelReportRenderer {
   }
 
   private writeKeyValueSheet(sheet: ExcelJS.Worksheet, title: string, rows: Array<[string, string]>): void {
-    const headers = ['字段', '内容']
+    const headers = [...PROJECT_TABLE_HEADERS]
     const widths = fitColumnWidths(headers, rows)
     this.applyColumnWidths(sheet, widths)
     this.writeSheetTitle(sheet, title, headers.length)
@@ -172,9 +185,6 @@ export class ExcelReportRenderer {
       )
       next += 2
     }
-    sheet.getCell(next, 1).value = '数据来源：项目台账与原始凭证；排放因子取自《建筑碳排放计算标准》GB/T 51366-2019。'
-    sheet.mergeCells(next, 1, next, columns)
-    sheet.getCell(next, 1).font = { name: '微软雅黑', size: 9, color: { argb: 'FF8FA3B8' } }
 
     sheet.views = [{ state: 'frozen', ySplit: FROZEN_ROWS, showGridLines: false }]
     sheet.autoFilter = { from: { row: 2, column: 1 }, to: { row: 2, column: columns } }
