@@ -395,7 +395,7 @@ const transportFactors=[{vehicle:'重型柴油货车（载重 30t）',category:'
     <button class="stage-nav" :class="{active:activePage==='运输碳排放'}" @click="activePage='运输碳排放'"><span class="stage-num">04</span><span>运输碳排放</span></button>
     <button class="stage-nav" :class="{active:activePage==='施工碳排放'}" @click="activePage='施工碳排放'"><span class="stage-num">05</span><span>施工碳排放</span></button>
     <button class="stage-nav" :class="{active:activePage==='回收减碳'}" @click="activePage='回收减碳'"><span class="stage-num">06</span><span>回收减碳</span></button>
-    <button class="stage-nav" :class="{active:activePage==='排放分析'}" @click="activePage='排放分析'"><span class="stage-num">07</span><span>排放分析</span></button>
+    <button class="stage-nav" :class="{active:activePage==='排放分析'}" @click="activePage='排放分析'"><span class="stage-num">07</span><span>碳排放分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='成本分析'}" @click="activePage='成本分析'"><span class="stage-num">08</span><span>成本分析</span></button>
     <button class="stage-nav" :class="{active:activePage==='导出报告'}" @click="activePage='导出报告'"><span class="stage-num">09</span><span>导出报告</span></button>
     <div class="side-bottom"><span class="online-dot"></span>{{workspace?'项目数据已加载':'正在加载项目数据'}}</div></aside><main class="main-area"><header v-if="activePage==='项目概览'" class="topbar topbar-actions-only"><div class="top-clock"><FlipClock /></div></header>

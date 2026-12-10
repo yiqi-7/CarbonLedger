@@ -55,14 +55,20 @@ function shortName(value) {
   return cut.length > 8 ? `${cut.slice(0, 8)}…` : cut
 }
 const transportChart = computed(() => {
-  const grouped = new Map()
-  for (const row of stageRows.value) {
-    const key = row.vehicleName || '未填写车辆'
-    const current = grouped.get(key) || { value: 0, count: 0 }
-    grouped.set(key, { value: current.value + Math.abs(Number(row.emissionAmount) || 0), count: current.count + 1 })
-  }
-  const list = [...grouped.entries()]
-    .map(([name, item]) => ({ name, short: shortName(name), value: item.value, count: item.count }))
+  /* 与「项目概览 · 运输碳排放」同源：按运输记录逐条取数、按排放降序，
+     标签带上货物名称，避免同一车型多条记录被误认为重复。 */
+  const list = stageRows.value
+    .map((row, index) => {
+      const vehicle = shortName(row.vehicleName || '未填写车辆')
+      const material = String(row.transportedMaterial || '未填写货物')
+      const label = material.length > 6 ? `${material.slice(0, 6)}…` : material
+      return {
+        name: `${vehicle} · ${material}`,
+        short: `${vehicle}·${label}`,
+        value: Math.abs(Number(row.emissionAmount) || 0),
+        key: row.id ?? index,
+      }
+    })
     .sort((a, b) => b.value - a.value)
     .slice(0, 6)
   const count = list.length
@@ -807,7 +813,7 @@ async function commitPrice(row, index) {
               <i v-for="point in transportChart.points" :key="'dot-' + point.name" :style="{ left: (point.x / 4).toFixed(2) + '%', top: (point.y / 2).toFixed(2) + '%' }"></i>
             </div>
             <div class="slc-tags">
-              <span v-for="point in transportChart.points" :key="'tag-' + point.name" :style="{ left: (point.x / 4).toFixed(2) + '%', top: (point.y / 2).toFixed(2) + '%' }">{{ n(point.value) }}</span>
+              <span v-for="point in transportChart.points" :key="'tag-' + point.name" :style="{ left: (point.x / 4).toFixed(2) + '%', top: (point.y / 2).toFixed(2) + '%' }">{{ n(point.value, 2) }}</span>
             </div>
           </template>
           <div class="slc-x">

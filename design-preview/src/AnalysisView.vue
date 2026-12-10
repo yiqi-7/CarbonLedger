@@ -78,13 +78,13 @@ const emissionMetrics = computed(() => {
     ? `四阶段核算结果：建材 ${n(build.value, 2)} + 运输 ${n(transport.value, 2)} + 施工 ${n(construction.value, 2)} − 回收减碳 ${n(Math.abs(recycling.value), 2)}`
     : '暂无活动数据，录入后自动生成核算结果'
   return [
-    { label: '净排放', value: hasData.value ? n(netEmission.value, 2) : '—', unit: 'tCO₂e', hint, icon: ChartPie },
+    { label: '净碳排放', value: hasData.value ? n(netEmission.value, 2) : '—', unit: 'tCO₂e', hint, icon: ChartPie },
     {
-      label: '单位面积排放',
+      label: '单位面积碳排放',
       value: hasData.value && buildingArea.value > 0 ? n(unitAreaEmission.value, 2) : '—',
       unit: 'kgCO₂e/㎡',
       hint: hasData.value && buildingArea.value > 0
-        ? `净排放 ${n(netEmission.value, 2)} tCO₂e ÷ 建筑面积 ${n(buildingArea.value, 0)} ㎡`
+        ? `净碳排放 ${n(netEmission.value, 2)} tCO₂e ÷ 建筑面积 ${n(buildingArea.value, 0)} ㎡`
         : '暂无活动数据或建筑面积未填写',
       icon: CircleGauge,
     },
@@ -190,8 +190,8 @@ const costMetrics = computed(() => {
       hint: !hasData.value
         ? '暂无活动数据'
         : cost.costPerEmissionYuanPerTCO2e == null
-          ? '净排放非正，暂不计算单位碳排成本'
-          : `净成本 ${n(cost.netCostWanYuan, 2)} 万元 ÷ 净排放 ${n(netEmission.value, 2)} tCO₂e`,
+          ? '净碳排放非正，暂不计算单位碳排成本'
+          : `净成本 ${n(cost.netCostWanYuan, 2)} 万元 ÷ 净碳排放 ${n(netEmission.value, 2)} tCO₂e`,
       icon: TrendingUp,
     },
   ]
@@ -236,7 +236,7 @@ async function exportDetail() {
     <div class="page-title">
       <div>
         <div class="eyebrow">数据分析 · {{ projectName }} · {{ period }}</div>
-        <h1>排放分析</h1>
+        <h1>碳排放分析</h1>
         
       </div>
       <div class="title-actions">
@@ -252,10 +252,10 @@ async function exportDetail() {
     <div v-if="!hasData" class="info-note analysis-empty-note"><Info :size="17"/><span>当前项目尚无活动数据，录入后自动生成分析结果。</span></div>
     <div class="analysis-flow">
       <article class="wcard">
-        <header class="wcard-head"><h2>排放构成</h2></header>
+        <header class="wcard-head"><h2>碳排放构成</h2></header>
         <div class="wcard-body emission-split">
           <div class="chart-line">
-            <div class="donut" :style="{background: emissionDonut}"><div class="donut-hole"><b>{{ n(positiveEmission, 2) }}</b><small>tCO₂e 三阶段排放</small></div></div>
+            <div class="donut" :style="{background: emissionDonut}"><div class="donut-hole"><b>{{ n(positiveEmission, 2) }}</b><small>tCO₂e 三阶段碳排放</small></div></div>
             <div class="legend-list">
               <div v-for="c in emissionComposition" :key="c.name">
                 <i :style="{background: c.color}"></i>
@@ -266,7 +266,7 @@ async function exportDetail() {
             </div>
           </div>
           <div class="table-wrap"><table class="wtable">
-            <thead><tr><th>阶段</th><th>排放量（tCO₂e）</th><th>占比（%）</th><th>说明</th></tr></thead>
+            <thead><tr><th>阶段</th><th>碳排放量（tCO₂e）</th><th>占比（%）</th><th>说明</th></tr></thead>
             <tbody>
               <tr v-for="c in emissionComposition" :key="c.name + 'row'">
                 <td><b>{{ c.name }}</b></td>
@@ -280,7 +280,7 @@ async function exportDetail() {
       </article>
 
       <article class="wcard">
-        <header class="wcard-head"><h2>各阶段排放与回收减碳</h2></header>
+        <header class="wcard-head"><h2>各阶段碳排放与回收减碳</h2></header>
         <div class="wcard-body">
           <div class="wbar-list wbar-grid">
             <div v-for="s in emissionBars" :key="s.name" class="wbar-row" :class="{recycle: s.recycle}">
@@ -293,10 +293,10 @@ async function exportDetail() {
       </article>
 
       <article class="wcard">
-        <header class="wcard-head"><h2>建材排放明细排名</h2></header>
+        <header class="wcard-head"><h2>建材碳排放明细排名</h2></header>
         <div class="wcard-body">
           <div class="table-wrap"><table class="wtable">
-            <thead><tr><th>排名</th><th>建材名称</th><th>类别</th><th>用量（含计量单位）</th><th>核算排放（tCO₂e）</th><th>占建材排放（%）</th></tr></thead>
+            <thead><tr><th>排名</th><th>建材名称</th><th>类别</th><th>用量（含计量单位）</th><th>核算碳排放（tCO₂e）</th><th>占建材碳排放（%）</th></tr></thead>
             <tbody>
               <tr v-for="r in materialRows" :key="r.id ?? r.rank">
                 <td><span class="rank-index tabular-nums">{{ n(r.rank, 0) }}</span></td>
@@ -316,9 +316,9 @@ async function exportDetail() {
         <header class="wcard-head"><h2>碳排放强度</h2></header>
         <div class="wcard-body">
           <div class="stat-list stat-tiles">
-            <div><span>单位面积排放</span><b>{{ hasData && buildingArea > 0 ? n(unitAreaEmission, 2) : '—' }} <small>kgCO₂e/㎡</small></b></div>
-            <div><span>单位产值排放</span><b>{{ n(outputEmission, 3) }} <small>tCO₂e/万元</small></b></div>
-            <div><span>建材排放占比</span><b>{{ hasData ? n(buildShare, 1) + '%' : '—' }}</b></div>
+            <div><span>单位面积碳排放</span><b>{{ hasData && buildingArea > 0 ? n(unitAreaEmission, 2) : '—' }} <small>kgCO₂e/㎡</small></b></div>
+            <div><span>单位产值碳排放</span><b>{{ n(outputEmission, 3) }} <small>tCO₂e/万元</small></b></div>
+            <div><span>建材碳排放占比</span><b>{{ hasData ? n(buildShare, 1) + '%' : '—' }}</b></div>
             <div><span>回收减碳比例</span><b class="green-text">{{ hasData ? n(reductionShare, 1) + '%' : '—' }}</b></div>
           </div>
         </div>
@@ -328,7 +328,7 @@ async function exportDetail() {
       <header class="wcard-head"><h2>阶段汇总</h2></header>
       <div class="wcard-body">
         <div class="table-wrap"><table class="wtable">
-          <thead><tr><th>阶段</th><th>排放量（tCO₂e）</th><th>单位面积（kgCO₂e/㎡）</th><th>成本（万元）</th><th>排放占比（%）</th></tr></thead>
+          <thead><tr><th>阶段</th><th>碳排放量（tCO₂e）</th><th>单位面积（kgCO₂e/㎡）</th><th>成本（万元）</th><th>碳排放占比（%）</th></tr></thead>
           <tbody>
             <template v-if="hasData">
               <tr v-for="s in stageSummaryRows" :key="s.key">
