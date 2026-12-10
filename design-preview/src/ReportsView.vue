@@ -21,8 +21,8 @@ const info = computed(() => ({ ...(props.workspace?.projectInfo || {}), ...(prop
 const periodText = computed(() => text(info.value.accountingPeriod, '核算期未填写'))
 const extension = format => format === 'excel' ? 'xlsx' : format === 'pdf' ? 'pdf' : 'docx'
 const reportFormats = [
-  { format: 'excel', label: 'Excel 明细工作簿', hint: '包含活动数据、排放因子与建材成本明细', icon: FileSpreadsheet, primary: false },
-  { format: 'pdf', label: 'PDF 核算报告', hint: '包含项目概况、排放构成与阶段汇总', icon: FileText, primary: true },
+  { format: 'excel', label: 'Excel 明细工作簿', hint: '包含活动数据、碳排放因子与建材成本明细', icon: FileSpreadsheet, primary: false },
+  { format: 'pdf', label: 'PDF 核算报告', hint: '包含项目概况、碳排放构成与阶段汇总', icon: FileText, primary: true },
   { format: 'word', label: 'Word 报告书', hint: '按报告模板生成，可直接编辑签发', icon: FileDown, primary: false },
 ]
 const downloadCurrent = format => download(`reports/current/${format}`, `${projectName.value}-当前核算.${extension(format)}`)

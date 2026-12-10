@@ -298,8 +298,8 @@ const summaryRows = computed(() => {
         <b :style="{ color: stage.color }">{{ stage.reduction && stage.value !== 0 ? '−' : '' }}{{ n(stage.value) }}</b>
         <small class="sc-kpi-unit">tCO₂e</small>
       </div>
-      <div class="sc-kpi" title="项目净排放">
-        <small class="sc-kpi-label">项目净排放</small>
+      <div class="sc-kpi" title="项目净碳排放">
+        <small class="sc-kpi-label">项目净碳排放</small>
         <b style="color:#F4B64E">{{ n(netEmission) }}</b>
         <small class="sc-kpi-unit">tCO₂e</small>
       </div>
@@ -453,7 +453,7 @@ const summaryRows = computed(() => {
           <div class="sc-total-x"><span>建材生产</span><span>运输</span><span>施工</span><span>回收</span></div>
         </div>
       </template>
-      <div v-else class="sc-empty">暂无排放记录，录入数据后生成图表。</div>
+      <div v-else class="sc-empty">暂无碳排放记录，录入数据后生成图表。</div>
     </article>
 
     <article class="sc-panel">

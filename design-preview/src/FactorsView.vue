@@ -55,7 +55,7 @@ async function submit() {
   message.value = ''
   const data = form.value
   if (!String(data.name).trim()) { error.value = data.kind === 'build' ? '请填写材料名称' : '请填写车辆名称'; return }
-  if (!(Number(data.emissionFactor) >= 0) || data.emissionFactor === '') { error.value = '请填写不小于 0 的排放因子'; return }
+  if (!(Number(data.emissionFactor) >= 0) || data.emissionFactor === '') { error.value = '请填写不小于 0 的碳排放因子'; return }
   if (data.kind === 'build') {
     if (!String(data.unit).trim()) { error.value = '请填写计量单位'; return }
     const coefficient = data.recyclingCoefficient === '' ? 0 : Number(data.recyclingCoefficient)
@@ -111,7 +111,7 @@ async function submit() {
         <form class="info-form factor-form" @submit.prevent="submit">
           <label class="span-2">因子类型
             <select v-model="form.kind">
-              <option value="build">建材排放因子</option>
+              <option value="build">建材碳排放因子</option>
               <option value="transport">运输车辆因子</option>
             </select>
           </label>
@@ -122,7 +122,7 @@ async function submit() {
               <select v-model="form.category"><option v-for="c in CATEGORIES" :key="c" :value="c">{{c}}</option></select>
             </label>
             <label>计量单位<input v-model="form.unit" maxlength="20" placeholder="例如：t / m³ / ㎡"/></label>
-            <label>排放因子（kgCO₂e/单位）<input v-model="form.emissionFactor" type="number" min="0" step="any" placeholder="例如：295"/></label>
+            <label>碳排放因子（kgCO₂e/单位）<input v-model="form.emissionFactor" type="number" min="0" step="any" placeholder="例如：295"/></label>
             <label>回收因子（kgCO₂e/单位，选填）<input v-model="form.recyclingFactor" type="number" min="0" step="any" placeholder="可回收材料填写"/></label>
             <label>回收系数（0–1，选填）<input v-model="form.recyclingCoefficient" type="number" min="0" max="1" step="any" placeholder="例如：0.8"/></label>
           </template>
@@ -132,7 +132,7 @@ async function submit() {
             <label>能源类型
               <select v-model="form.energyType"><option v-for="t in ENERGY_TYPES" :key="t" :value="t">{{t}}</option></select>
             </label>
-            <label class="span-2">排放因子（kgCO₂e/(t·km)）<input v-model="form.emissionFactor" type="number" min="0" step="any" placeholder="例如：0.078"/></label>
+            <label class="span-2">碳排放因子（kgCO₂e/(t·km)）<input v-model="form.emissionFactor" type="number" min="0" step="any" placeholder="例如：0.078"/></label>
           </template>
 
           <div class="span-2 factor-form-actions">

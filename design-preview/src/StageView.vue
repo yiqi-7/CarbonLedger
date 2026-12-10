@@ -28,7 +28,7 @@ const stageValue = computed(() => Number(stages.value[stageIndex.value]?.value) 
 const totalAbs = computed(() => stages.value.reduce((sum, s) => sum + Math.abs(Number(s.value) || 0), 0))
 const shareText = computed(() => totalAbs.value > 0 ? `${n(Math.abs(stageValue.value) / totalAbs.value * 100, 1)}%` : '—')
 
-const analysisTitles = ['主要材料排放排行', '运输记录排放趋势', '施工能源构成', '回收类别减排构成']
+const analysisTitles = ['主要材料碳排放排行', '运输记录碳排放趋势', '施工能源构成', '回收类别减排构成']
 const importTitles = ['2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用']
 const recycleColors = ['#a98ae8', '#61acdc', '#7ad0b6', '#fac379']
 
@@ -126,9 +126,9 @@ const recycleDonut = computed(() => {
 
 /* ---------------- 记录表列定义（与 WorkspaceContent 保持一致） ---------------- */
 const columns = [
-  ['材料名称', '类别', '用量（含计量单位）', '碳排放因子 (kgCO₂e/单位)', '排放量 (tCO₂e)', '市场价 (元/单位)', '成交价 (元/单位)', '总价 (万元)', '回收因子 (kgCO₂e/单位)', '回收系数 (0–1)'],
-  ['车辆', '运输货物', '运输量 (t)', '运距 (km)', '能源类型', '排放因子 (kgCO₂e/(t·km))', '排放量 (tCO₂e)', '运输单价 (元/km)', '总价 (万元)'],
-  ['机械名称', '台班数（台班）', '能源类型', '台班能耗 (能源单位/台班)', '能源总耗 (能源单位)', '排放量 (tCO₂e)', '台班单价 (元)', '总价 (万元)'],
+  ['材料名称', '类别', '用量（含计量单位）', '碳排放因子 (kgCO₂e/单位)', '碳排放量 (tCO₂e)', '市场价 (元/单位)', '成交价 (元/单位)', '总价 (万元)', '回收因子 (kgCO₂e/单位)', '回收系数 (0–1)'],
+  ['车辆', '运输货物', '运输量 (t)', '运距 (km)', '能源类型', '碳排放因子 (kgCO₂e/(t·km))', '碳排放量 (tCO₂e)', '运输单价 (元/km)', '总价 (万元)'],
+  ['机械名称', '台班数（台班）', '能源类型', '台班能耗 (能源单位/台班)', '能源总耗 (能源单位)', '碳排放量 (tCO₂e)', '台班单价 (元)', '总价 (万元)'],
   ['回收材料', '类别', '回收量（含计量单位）', '回收因子 (kgCO₂e/单位)', '回收系数 (0–1)', '减碳量 (tCO₂e)', '回收单价 (元/单位)', '残值 (万元)']
 ]
 const stageColumns = computed(() => columns[stageIndex.value] || [])
@@ -772,10 +772,10 @@ async function commitPrice(row, index) {
 
   <div class="stage-summary stage-summary-strip">
     <div class="stage-summary-main">
-      <small>{{ stageIndex === 3 ? '阶段减碳量' : '阶段汇总排放' }}</small>
+      <small>{{ stageIndex === 3 ? '阶段减碳量' : '阶段汇总碳排放' }}</small>
       <b>{{ n(stageValue) }} <i>tCO₂e</i></b>
     </div>
-    <div class="stage-summary-metric"><small>占项目总排放</small><b>{{ shareText }}</b></div>
+    <div class="stage-summary-metric"><small>占项目总碳排放</small><b>{{ shareText }}</b></div>
     <div class="stage-summary-metric"><small>本阶段记录</small><b>{{ n(stageRows.length, 0) }} <i>条</i></b></div>
   </div>
 
@@ -790,7 +790,7 @@ async function commitPrice(row, index) {
       </header>
 
       <div v-if="stageIndex === 0" class="stage-bars">
-        <p v-if="!materialRows.length" class="stage-empty">暂无建材记录，新增材料后生成排放排行。</p>
+        <p v-if="!materialRows.length" class="stage-empty">暂无建材记录，新增材料后生成碳排放排行。</p>
         <div v-for="(row, index) in materialRows" :key="row.name + index" class="stage-bar-row">
           <span>{{ row.name }}</span>
           <div class="bar-track"><i :style="{ width: barWidth(row.value, materialMax) }"></i></div>
@@ -828,7 +828,7 @@ async function commitPrice(row, index) {
         <template v-else-if="energyRows.length === 1">
           <div class="stage-single">
             <div><small>能源类型</small><b>{{ energyRows[0].name }}</b></div>
-            <div><small>排放量</small><b>{{ n(energyRows[0].value) }} <i>tCO₂e</i></b></div>
+            <div><small>碳排放量</small><b>{{ n(energyRows[0].value) }} <i>tCO₂e</i></b></div>
             <div><small>占本阶段</small><b>100%</b></div>
           </div>
         </template>

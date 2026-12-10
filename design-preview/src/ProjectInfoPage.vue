@@ -19,8 +19,8 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'image-changed', 'notify', 'navigate'])
 
 const buildingTypes = ['公共建筑', '居住建筑', '工业建筑', '其他']
-const scopeItems = [{ title: '建材生产阶段', desc: '水泥、钢材、混凝土、玻璃等主要建材的生产与上游运输排放。' }, { title: '运输配送阶段', desc: '建材从供应商到施工现场的公路运输产生的排放。' }, { title: '现场施工阶段', desc: '施工用电、柴油、汽油等能源消耗产生的排放。' }, { title: '回收处置阶段', desc: '建筑废料回收与再生利用带来的减碳量核算。' }]
-const guideSteps = ['先完善项目基本信息与核算边界，再进入各阶段页面录入活动数据。', '在阶段页新增记录或导入 Excel 清单，保存后即可继续修改。', '完成四个阶段数据后，在排放分析与成本分析页核对核算结果。', '确认无误后在导出报告页生成报告。']
+const scopeItems = [{ title: '建材生产阶段', desc: '水泥、钢材、混凝土、玻璃等主要建材的生产与上游运输碳排放。' }, { title: '运输配送阶段', desc: '建材从供应商到施工现场的公路运输产生的碳排放。' }, { title: '现场施工阶段', desc: '施工用电、柴油、汽油等能源消耗产生的碳排放。' }, { title: '回收处置阶段', desc: '建筑废料回收与再生利用带来的减碳量核算。' }]
+const guideSteps = ['先完善项目基本信息与核算边界，再进入各阶段页面录入活动数据。', '在阶段页新增记录或导入 Excel 清单，保存后即可继续修改。', '完成四个阶段数据后，在碳排放分析与成本分析页核对核算结果。', '确认无误后在导出报告页生成报告。']
 
 const saving = ref(false)
 const infoImageInput = ref(null)

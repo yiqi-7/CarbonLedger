@@ -36,9 +36,9 @@ watch(error, value => { if (value) toast(value) })
 const emissionValues = computed(() => {
   const source = summary.value
   return [
-    { key: 'build', name: '建材生产', color: '#4b8fe2', note: '水泥、钢材、玻璃等材料生产排放', value: Number(source.build?.totalEmission) || 0 },
-    { key: 'transport', name: '运输配送', color: '#5fb4d4', note: '材料公路运输与车辆记录排放', value: Number(source.transport?.totalEmission) || 0 },
-    { key: 'construction', name: '现场施工', color: '#8ea9e8', note: '施工用电与化石能源消耗排放', value: (Number(source.construction?.totalEmission) || 0) / 1000 },
+    { key: 'build', name: '建材生产', color: '#4b8fe2', note: '水泥、钢材、玻璃等材料生产碳排放', value: Number(source.build?.totalEmission) || 0 },
+    { key: 'transport', name: '运输配送', color: '#5fb4d4', note: '材料公路运输与车辆记录碳排放', value: Number(source.transport?.totalEmission) || 0 },
+    { key: 'construction', name: '现场施工', color: '#8ea9e8', note: '施工用电与化石能源消耗碳排放', value: (Number(source.construction?.totalEmission) || 0) / 1000 },
     { key: 'recycling', name: '回收减碳', color: '#66c9ab', note: '建筑废料回收处置带来的减碳量', value: -(Number(source.recycling?.totalReduction) || 0) },
   ]
 })
