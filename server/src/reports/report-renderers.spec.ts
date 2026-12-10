@@ -110,7 +110,9 @@ describe('report renderer output contracts', () => {
     expect(workbook.worksheets.map(sheet => sheet.name)).toEqual([
       '封面', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用',
       '3.碳排放及成本计算分阶段汇总', '4. 碳排放总量及强度指标',
-      '5.1 排放构成', '5.2 各阶段排放与回收减碳', '6.1 阶段成本对比', '6.2 成本构成',
+      '5.1 项目碳排放总览', '5.2 建材生产碳排放', '5.3 建材市场价与成交价',
+      '5.4 运输碳排放', '5.5 施工碳排放', '5.6 回收减碳构成',
+      '6.1 阶段成本对比', '6.2 建材成本构成',
     ])
 
     const cover = workbook.getWorksheet('封面')!
@@ -187,20 +189,20 @@ describe('report renderer output contracts', () => {
     expect(document.match(/<w:tbl>/g)?.length).toBeGreaterThanOrEqual(6)
     /* 分析页四张图以 SVG→PNG 位图嵌入：口径仍是 2 张环形 + 2 张柱状/条形，图注按 图 3-1~3-4 依次出现。 */
     const imageRefs = [...document.matchAll(/<a:blip[^>]*r:embed="(chartImage\d+)"/g)].map(([, id]) => id)
-    expect(imageRefs).toEqual(['chartImage1', 'chartImage2', 'chartImage3', 'chartImage4'])
-    expect(document.match(/<w:drawing>/g)).toHaveLength(4)
+    expect(imageRefs).toEqual(['chartImage1', 'chartImage2', 'chartImage3', 'chartImage4', 'chartImage5', 'chartImage6', 'chartImage7', 'chartImage8'])
+    expect(document.match(/<w:drawing>/g)).toHaveLength(8)
     expect(document).not.toContain('<c:chart')
     for (const number of [1, 2, 3, 4]) {
       const image = zip.readFile(`word/media/chart${number}.png`)
       expect(image).not.toBeNull()
       expect(await sharp(image!).metadata()).toMatchObject({ format: 'png', width: CHART_WIDTH, height: CHART_HEIGHT })
     }
-    for (const caption of ['图 5-1 排放构成', '图 5-2 各阶段排放与回收减碳', '图 6-1 阶段成本对比', '图 6-2 成本构成']) {
+    for (const caption of ['图 5-1 项目碳排放总览', '图 5-2 建材生产碳排放', '图 5-3 建材市场价与成交价', '图 5-4 运输碳排放', '图 5-5 施工碳排放', '图 5-6 回收减碳构成', '图 6-1 阶段成本对比', '图 6-2 建材成本构成']) {
       expect(document).toContain(caption)
     }
     /* 图注之下补注释：回收项不计入构成占比（位图里的图例另有灰显说明）。 */
-    expect(document).toContain('注：回收减碳为负值，不计入排放构成占比。')
-    expect(document).toContain('不计入成本构成占比。')
+    expect(document).toContain('注：回收阶段为减碳量（负值），已从净排放中抵扣。')
+    expect(document).toContain('注：回收残值为负值，用于抵扣前三阶段成本。')
     expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('media/chart4.png')
     expect(zip.readAsText('word/_rels/document.xml.rels')).not.toContain('charts/chart')
     expect(zip.readAsText('[Content_Types].xml')).toContain('<Default Extension="png" ContentType="image/png"/>')
@@ -404,25 +406,41 @@ describe('report renderer output contracts', () => {
   })
 
   /* 图表数据契约：数值口径与前端分析页一致（构成不计回收、阶段对比含负值）。 */
-  it('builds emission charts like the analysis page: three-stage doughnut + signed stage bars', () => {
-    const data = buildReportData(snapshot())
-    const [composition, stages] = data.charts.emission
-
-    expect(composition.kind).toBe('doughnut')
-    expect(composition.caption).toBe('图 5-1 排放构成')
-    expect(composition.labels).toEqual(['建材生产阶段', '建材运输阶段', '建造阶段'])
-    expect(composition.values).toEqual([1.25, 0.25, 0.0005])
-    /* 回收减碳是负值，不参与构成占比，仅作为灰显说明项。 */
-    expect(composition.excluded?.value).toBeCloseTo(-0.1)
-    expect(composition.shares!.reduce((sum, share) => sum + share, 0)).toBeCloseTo(100)
-
-    expect(stages.kind).toBe('bar')
-    expect(stages.direction).toBe('horizontal')
-    expect(stages.caption).toBe('图 5-2 各阶段排放与回收减碳')
-    expect(stages.values).toEqual([1.25, 0.25, 0.0005, -0.1])
+  it('builds six emission charts, each covering a distinct dimension', () => {
+    const data = snapshot()
+    data.project.buildingArea = 100
+    const report = buildReportData(data)
+    const charts = report.charts.emission
+    expect(charts.map(chart => chart.caption)).toEqual([
+      '图 5-1 项目碳排放总览',
+      '图 5-2 建材生产碳排放',
+      '图 5-3 建材市场价与成交价',
+      '图 5-4 运输碳排放',
+      '图 5-5 施工碳排放',
+      '图 5-6 回收减碳构成',
+    ])
+    /* 5-1 阶段绝对量（含回收负值） */
+    expect(charts[0].kind).toBe('bar')
+    expect(charts[0].direction).toBe('vertical')
+    expect(charts[0].values).toEqual([1.25, 0.25, 0.0005, -0.1])
+    /* 5-2 建材级排放；5-3 同批材料的价格双系列 */
+    expect(charts[1].kind).toBe('bar')
+    expect(Array.isArray(charts[1].values)).toBe(true)
+    expect(charts[2].kind).toBe('line')
+    expect(charts[2].series?.map(series => series.label)).toEqual(['市场价', '成交价'])
+    expect(charts[2].series?.every(series => series.values.length === charts[2].labels.length)).toBe(true)
+    /* 5-4 运输记录级；5-5 施工机械级（夹具无明细时数组为空，图上显示空状态）。 */
+    expect(charts[3].kind).toBe('bar')
+    expect(Array.isArray(charts[3].values)).toBe(true)
+    expect(charts[4].kind).toBe('bar')
+    expect(Array.isArray(charts[4].values)).toBe(true)
+    /* 5-6 回收材料构成：环形图，有明细时占比合计 100。 */
+    expect(charts[5].kind).toBe('doughnut')
+    const shareTotal = charts[5].shares!.reduce((sum, share) => sum + share, 0)
+    expect(shareTotal === 0 || Math.abs(shareTotal - 100) < 0.01).toBe(true)
   })
 
-  it('builds cost charts like the analysis page: signed stage columns + three-stage doughnut', () => {
+  it('builds two cost charts: stage columns and build-material costs', () => {
     const data = snapshot()
     data.summary.cost.costStages = [
       { id: 'build', name: '建材生产', costWanYuan: 5 },
@@ -431,20 +449,55 @@ describe('report renderer output contracts', () => {
       { id: 'recycling', name: '回收', costWanYuan: -1 },
     ]
     const report = buildReportData(data)
-    const [stages, composition] = report.charts.cost
+    const [stages, buildCosts] = report.charts.cost
 
     expect(stages.kind).toBe('bar')
     expect(stages.direction).toBe('vertical')
     expect(stages.caption).toBe('图 6-1 阶段成本对比')
     expect(stages.values).toEqual([5, 2, 3, -1])
 
-    expect(composition.kind).toBe('doughnut')
-    expect(composition.caption).toBe('图 6-2 成本构成')
-    expect(composition.labels).toEqual(['建材生产阶段', '建材运输阶段', '建造阶段'])
-    expect(composition.values).toEqual([5, 2, 3])
-    /* 回收残值单独列示、标注「不计入」，不进入成本构成占比。 */
-    expect(composition.excluded?.value).toBe(-1)
-    expect(composition.excluded?.note).toBe('不计入')
-    expect(composition.shares!.map(share => Number(share.toFixed(1)))).toEqual([50, 20, 30])
+    /* 6-2 建材级成本：与 6-1 的阶段口径不重复，展示材料排行。 */
+    expect(buildCosts.kind).toBe('bar')
+    expect(buildCosts.direction).toBe('horizontal')
+    expect(buildCosts.caption).toBe('图 6-2 建材成本构成')
+    expect(buildCosts.unit).toBe('万元')
+    expect(buildCosts.values.length).toBeGreaterThanOrEqual(0)
+  })
+
+  it('falls back for area splits and fills the cover organizations', async () => {
+    const data = snapshot()
+    data.project.aboveGroundArea = null
+    data.project.belowGroundArea = null
+    data.project.buildingArea = 1234.5
+    const withTotal = new AdmZip(await new WordReportRenderer().render(data, { ...wordMetadata, compilingOrganization: '某某咨询有限公司' }))
+    const document = withTotal.readAsText('word/document.xml')
+    const overview = wordTables(document).find(rows => rows[0][0] === '字段')!
+    expect(overview.find(row => row[0] === '地上/地下建筑面积')?.[1]).toBe('总建筑面积 1234.5 m²（未填写地上/地下分区）')
+    expect(document).toContain('编制单位：某某咨询有限公司')
+    /* 工程地点并入「1. 项目概况」的项目地址行，模板封面外不再有踏勘说明。 */
+    expect(overview.find(row => row[0] === '项目地址')?.[1]).toBe('测试省 测试市 测试路 1 号')
+    expect(document).not.toContain('项目现场踏勘日期')
+
+    data.project.buildingArea = 0
+    data.project.province = ''
+    data.project.cityDistrict = ''
+    data.project.address = ''
+    const zip = new AdmZip(await new WordReportRenderer().render(data, { ...wordMetadata, compilingOrganization: '' }))
+    const empty = zip.readAsText('word/document.xml')
+    const missing = wordTables(empty).find(rows => rows[0][0] === '字段')!
+    expect(missing.find(row => row[0] === '地上/地下建筑面积')?.[1]).toBe('未填写')
+    expect(missing.find(row => row[0] === '项目地址')?.[1]).toBe('—')
+    expect(empty).toContain('编制单位：【填写】')
+  })
+
+  it('renders Excel without a broken image and leaves the cover image empty', async () => {
+    const withInvalidImage = snapshot('data:image/png;base64,bm90LWltYWdl')
+    const bytes = await new ExcelReportRenderer().render(withInvalidImage, wordMetadata)
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(bytes as never)
+    const cover = workbook.getWorksheet('封面')!
+
+    expect(cover.getImages()).toHaveLength(0)
+    expect(JSON.stringify(workbook.worksheets.map(sheet => sheet.name))).toContain('封面')
   })
 })

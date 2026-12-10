@@ -291,6 +291,7 @@ export class PdfReportRenderer {
     for (const chart of charts) {
       this.ensureChartSpace(document, this.chartHeight(chart), title)
       if (chart.kind === 'doughnut') this.drawDoughnut(document, chart)
+      else if (chart.kind === 'line') this.drawLineChart(document, chart)
       else this.drawBarChart(document, chart)
       this.drawChartCaption(document, chart)
     }
@@ -299,6 +300,8 @@ export class PdfReportRenderer {
   /** 图表块高度估算（含图注与注释）：放不下时整块换页，避免图形被页边界截断。 */
   private chartHeight(chart: ReportChart): number {
     if (chart.kind === 'doughnut') return 172
+    /* 折线图带图例、网格与两行分类名，高度与横向条形图接近但略高。 */
+    if (chart.kind === 'line') return 168
     return chart.direction === 'vertical' ? 200 : 142
   }
 
@@ -411,6 +414,91 @@ export class PdfReportRenderer {
   }
 
   /** 柱状/条形图：横向用于阶段排放（含负的回收减碳），纵向用于阶段成本（零线上下）。 */
+  /**
+   * 折线图：多系列（如市场价 / 成交价），白底、横向网格、图例在左上，
+   * 只给第一条系列标数值，避免两条线的标签互相压住。
+   */
+  private drawLineChart(document: PDFKit.PDFDocument, chart: ReportChart): void {
+    const left = document.page.margins.left
+    const available = this.contentWidth(document)
+    const height = 112
+    const top = document.y + 6
+    const plotLeft = left + 46
+    const plotRight = left + available - 8
+    const plotTop = top + 18
+    const plotBottom = plotTop + height
+    /* 没有数据点时只画一行占位说明，避免坐标计算出 NaN。 */
+    if (chart.labels.length === 0) {
+      document.fillColor(COLOR_MUTED).fontSize(8.5).text('暂无数据', left, top + 40, { width: available, align: 'center' })
+      document.y = top + 60
+      return
+    }
+    const series = (chart.series ?? [{ label: chart.title, values: chart.values }]).map((item, index) => ({
+      ...item,
+      color: item.color ?? REPORT_CHART_COLORS.series[index % REPORT_CHART_COLORS.series.length],
+      values: chart.labels.map((_, point) => Number(item.values[point]) || 0),
+    }))
+    const allValues = series.flatMap(item => item.values)
+    const maxValue = Math.max(...allValues, 0)
+    const minValue = Math.min(...allValues, 0)
+    const span = maxValue - minValue || 1
+    const count = Math.max(1, chart.labels.length)
+    const step = chart.labels.length > 1 ? (plotRight - plotLeft) / (chart.labels.length - 1) : 0
+    const xOf = (index: number) => plotLeft + step * index
+    const yOf = (value: number) => plotTop + (1 - (value - minValue) / span) * height
+
+    /* 横向网格：4 条刻度线。 */
+    const ticks = 4
+    for (let index = 0; index <= ticks; index += 1) {
+      const y = yOf(maxValue - span * (index / ticks))
+      document.moveTo(plotLeft, y).lineTo(plotRight, y).lineWidth(0.5).strokeColor(COLOR_LINE).stroke()
+    }
+
+    /* 图例：左上角一行小方块 + 系列名。 */
+    let legendX = left
+    for (const item of series) {
+      document.rect(legendX, top, 7, 7).fill(item.color)
+      document.fillColor(COLOR_MUTED).fontSize(7.5).text(`${item.label}（${chart.unit}）`, legendX + 11, top - 1, { lineBreak: false })
+      legendX += 11 + `${item.label}（${chart.unit}）`.length * 7.6 + 14
+    }
+
+    for (const item of series) {
+      document.moveTo(xOf(0), yOf(item.values[0]))
+      item.values.forEach((value, index) => {
+        if (index > 0) document.lineTo(xOf(index), yOf(value))
+      })
+      document.lineWidth(1.4).strokeColor(item.color).stroke()
+      item.values.forEach((value, index) => {
+        document.circle(xOf(index), yOf(value), 2.2).fill(item.color)
+      })
+    }
+
+    /* 数值标签只标第一条系列；首末点贴边对齐，避免超出绘图区或压住端点。 */
+    const primary = series[0]
+    if (primary) {
+      primary.values.forEach((value, index) => {
+        const last = primary.values.length - 1
+        const start = index === 0 ? xOf(index) - 2 : index === last ? xOf(index) - 30 : xOf(index) - 16
+        const align = index === 0 ? 'left' : index === last ? 'right' : 'center'
+        document.fillColor(COLOR_TEXT).fontSize(7).text(this.formatAxisValue(value, chart.decimals), start, yOf(value) - 10, { width: 32, align, lineBreak: false })
+      })
+    }
+
+    /* 分类名：等距排布，超宽截断。 */
+    const slot = Math.max(60, (plotRight - plotLeft) / count)
+    chart.labels.forEach((label, index) => {
+      document.fillColor(COLOR_MUTED).fontSize(7).text(label, xOf(index) - slot / 2, plotBottom + 6, { width: slot, align: 'center', lineBreak: false })
+    })
+
+    document.y = plotBottom + 20
+  }
+
+  /** 轴/数值标签统一格式：整数不带小数尾巴，小数保留指定位数。 */
+  private formatAxisValue(value: number, decimals: number): string {
+    const digits = Number.isInteger(value) ? 0 : Math.min(decimals, 2)
+    return value.toFixed(digits)
+  }
+
   private drawBarChart(document: PDFKit.PDFDocument, chart: ReportChart): void {
     if (chart.direction === 'vertical') this.drawColumnChart(document, chart)
     else this.drawHorizontalBarChart(document, chart)

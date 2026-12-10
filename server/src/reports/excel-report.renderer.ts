@@ -119,10 +119,17 @@ export class ExcelReportRenderer {
 
   private writeChartSheet(sheet: ExcelJS.Worksheet, title: string, chart: ReportChart): void {
     const isDoughnut = chart.kind === 'doughnut'
+    const isLine = chart.kind === 'line'
+    const series = isLine
+      ? (chart.series ?? [{ label: chart.title, values: chart.values }])
+      : []
     const headers = isDoughnut
-      ? ['阶段', `数值（${chart.unit}）`, '占比（%）']
-      : ['阶段', `数值（${chart.unit}）`]
+      ? ['分类', `数值（${chart.unit}）`, '占比（%）']
+      : isLine
+        ? ['分类', ...series.map(item => `${item.label}（${chart.unit}）`)]
+        : ['分类', `数值（${chart.unit}）`]
     const rows: string[][] = chart.labels.map((label, index) => {
+      if (isLine) return [label, ...series.map(item => formatNumber(item.values[index], chart.decimals))]
       const row = [label, formatNumber(chart.values[index], chart.decimals)]
       if (isDoughnut) row.push(formatNumber(chart.shares?.[index], 1))
       return row
@@ -133,14 +140,18 @@ export class ExcelReportRenderer {
       rows.push(excludedRow)
     }
     const valueFormat = chart.decimals > 0 ? `0.${'0'.repeat(chart.decimals)}` : '0'
+    const columns = headers.length
+    const numeric = Array.from({ length: columns - 1 }, (_, index) => index + 1)
+    const formats = ['@', ...Array.from({ length: columns - 1 }, () => valueFormat)]
+    if (isDoughnut) formats[columns - 1] = '0.0'
     const table: ReportTable = {
       headers,
       rows,
-      widths: isDoughnut ? [2400, 2400, 1800] : [2400, 2400],
-      numeric: isDoughnut ? [1, 2] : [1],
-      formats: isDoughnut ? ['@', valueFormat, '0.0'] : ['@', valueFormat],
+      widths: [2600, ...Array.from({ length: columns - 1 }, () => 2200)],
+      numeric,
+      formats,
     }
-    const chartKindLabel = isDoughnut ? '环形图' : chart.direction === 'vertical' ? '柱状图' : '条形图'
+    const chartKindLabel = isDoughnut ? '环形图' : isLine ? '折线图' : chart.direction === 'vertical' ? '柱状图' : '条形图'
     this.writeTableSheet(sheet, title, table, `图注：${chart.caption}（${chartKindLabel}）；${chart.note ?? ''}`)
   }
 

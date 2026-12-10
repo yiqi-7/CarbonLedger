@@ -342,8 +342,8 @@ export function doughnutChartSvg(options: DoughnutChartSvgOptions): string {
     leaders.push(textElement(label.x, label.y, label.text, { size: 22, bold: true }))
   }
 
-  const centerText = truncateToWidth(options.centerValue, inner * 2 - 16, 40)
-  const centerSize = fitFontSize(centerText, inner * 2 - 16, 40, 20)
+  const centerSize = fitFontSize(options.centerValue, inner * 2 - 16, 40, 15)
+  const centerText = truncateToWidth(options.centerValue, inner * 2 - 16, centerSize)
   const centerLabel = truncateToWidth(options.centerLabel, inner * 2 - 6, 17)
   const center = textElement(cx, cy + Math.round(centerSize * 0.18), centerText, { size: centerSize, bold: true, anchor: 'middle' })
     + textElement(cx, cy + 40, centerLabel, { size: 17, fill: COLOR_MUTED, anchor: 'middle' })
@@ -371,7 +371,8 @@ export function horizontalBarChartSvg(options: HorizontalBarChartSvgOptions): st
   const maxNegative = Math.max(0, ...items.map(item => Math.max(0, -item.value)))
   const span = maxPositive + maxNegative || 1
   const fontValue = 21
-  const categoryRight = MARGIN + 280
+  /* 分类名区放宽到 340px 并允许两行：运输/施工的名称较长，直接截断会丢掉货物或机械名。 */
+  const categoryRight = MARGIN + 340
   const maxNegativeText = formatValue(-maxNegative, decimals)
   const maxPositiveText = formatValue(maxPositive, decimals)
   const leftReserve = maxNegative > 0 ? estimateTextWidth(maxNegativeText, fontValue) + 20 : 12
@@ -389,7 +390,14 @@ export function horizontalBarChartSvg(options: HorizontalBarChartSvgOptions): st
 
   items.forEach((item, index) => {
     const centerY = rowTop + rowHeight * (index + 0.5)
-    parts.push(textElement(MARGIN, centerY + 8, truncateToWidth(item.label, 280, 22), { size: 22 }))
+    /* 「车辆 · 货物」这类标签按分隔符拆两行，比按字符折行更可读（不会把 HRB400 拆开）。 */
+    const split = item.label.split(' · ')
+    const labelLines = split.length === 2
+      ? [truncateToWidth(split[0], 332, 20), truncateToWidth(split[1], 332, 20)]
+      : wrapToLines(item.label, 332, 20, 2)
+    labelLines.forEach((line, lineIndex) => {
+      parts.push(textElement(MARGIN, centerY - 2 + (labelLines.length === 1 ? 6 : 0) + lineIndex * 22, line, { size: 20 }))
+    })
     const length = Math.abs(item.value) * scale
     const drawn = item.value === 0 ? 0 : Math.max(length, MIN_BAR_PX)
     if (drawn > 0) {
@@ -466,6 +474,92 @@ export function columnChartSvg(options: ColumnChartSvgOptions): string {
   return svgDocument(options.title, description, parts.join(''))
 }
 
+/* ---------------- 折线图（多系列，价格类） ---------------- */
+
+export interface LineChartSvgOptions {
+  title: string
+  unit: string
+  labels: string[]
+  series: Array<{ label: string; values: number[]; color?: string }>
+  decimals?: number
+  note?: string
+}
+
+/** 折线配色：沿用报告主色系，两条线一蓝一绿，与图例小方块一致。 */
+const LINE_COLORS = ['#4A90D9', '#2F9B80', '#E0A33E'] as const
+
+export function lineChartSvg(options: LineChartSvgOptions): string {
+  const decimals = options.decimals ?? 2
+  const series = options.series.map((item, index) => ({
+    ...item,
+    color: item.color ?? LINE_COLORS[index % LINE_COLORS.length],
+    values: options.labels.map((_, point) => finite(item.values[point])),
+  }))
+  const allValues = series.flatMap(item => item.values)
+  const maxValue = Math.max(...allValues, 0)
+  const minValue = Math.min(...allValues, 0)
+  const span = maxValue - minValue || 1
+  const plotLeft = MARGIN + 56
+  const plotRight = RIGHT - 24
+  const plotTop = 190
+  const plotBottom = 486
+  const plotHeight = plotBottom - plotTop
+  const count = Math.max(1, options.labels.length)
+  const step = options.labels.length > 1 ? (plotRight - plotLeft) / (options.labels.length - 1) : 0
+  const xOf = (index: number) => plotLeft + step * index
+  const yOf = (value: number) => plotTop + (1 - (value - minValue) / span) * plotHeight
+  const parts: string[] = [chartHeader(options.title, options.unit)]
+
+  /* 图例：图题下方一行，小方块 + 系列名。 */
+  let legendX = MARGIN
+  for (const item of series) {
+    parts.push(`<rect x="${round(legendX)}" y="112" width="22" height="22" rx="4" fill="${item.color}"/>`)
+    parts.push(textElement(legendX + 30, 130, `${item.label}（${options.unit}）`, { size: 20, fill: COLOR_MUTED }))
+    legendX += 30 + estimateTextWidth(`${item.label}（${options.unit}）`, 20) + 40
+  }
+
+  /* 横向网格与纵轴刻度：5 条刻度线，数值取曲线范围。 */
+  const ticks = 4
+  for (let index = 0; index <= ticks; index += 1) {
+    const rate = index / ticks
+    const value = maxValue - span * rate
+    const y = yOf(value)
+    parts.push(`<line x1="${round(plotLeft)}" y1="${round(y)}" x2="${round(plotRight)}" y2="${round(y)}" stroke="${COLOR_GRID}" stroke-width="1"/>`)
+    parts.push(textElement(plotLeft - 14, round(y) + 6, formatValue(value, decimals > 0 ? Math.min(decimals, 2) : 0), { size: 17, fill: COLOR_MUTED, anchor: 'end' }))
+  }
+
+  /* 折线与数据点：每条线单独一条 polyline，点上叠一个 4px 圆点。 */
+  for (const item of series) {
+    const points = item.values.map((value, index) => `${round(xOf(index))},${round(yOf(value))}`).join(' ')
+    parts.push(`<polyline points="${points}" fill="none" stroke="${item.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`)
+    item.values.forEach((value, index) => {
+      parts.push(`<circle cx="${round(xOf(index))}" cy="${round(yOf(value))}" r="5" fill="#FFFFFF" stroke="${item.color}" stroke-width="3"/>`)
+    })
+  }
+
+  /* 数值标签：只标第一条系列，避免两条线标签互相压住。 */
+  const primary = series[0]
+  if (primary) {
+    primary.values.forEach((value, index) => {
+      const anchor: 'start' | 'middle' | 'end' = index === 0 ? 'start' : index === count - 1 ? 'end' : 'middle'
+      parts.push(textElement(xOf(index), yOf(value) - 14, formatValue(value, decimals), { size: 19, anchor }))
+    })
+  }
+
+  /* 横轴分类名：等距排布，首点左对齐、末点右对齐，避免文字越过画布边缘。 */
+  const slotWidth = Math.max(80, (plotRight - plotLeft) / count)
+  options.labels.forEach((label, index) => {
+    const anchor: 'start' | 'middle' | 'end' = index === 0 ? 'start' : index === count - 1 ? 'end' : 'middle'
+    const lines = wrapToLines(label, slotWidth - 8, 17, 2)
+    lines.forEach((line, lineIndex) => {
+      parts.push(textElement(xOf(index), plotBottom + 32 + lineIndex * 22, line, { size: 17, anchor }))
+    })
+  })
+
+  const description = [`折线图：${options.title}`, `单位：${options.unit}`, options.note ?? ''].filter(Boolean).join('；')
+  return svgDocument(options.title, description, parts.join(''))
+}
+
 /* ---------------- 报告图表 → SVG ---------------- */
 
 /** 按 ReportChart 的类型/方向分派到对应生成器，保持报告数据口径不变。 */
@@ -484,6 +578,16 @@ export function chartSvg(chart: ReportChart, renderOptions: { hideTitle?: boolea
       shares: chart.shares,
       decimals: chart.decimals,
       excluded: chart.excluded,
+    })
+  }
+  if (chart.kind === 'line') {
+    return lineChartSvg({
+      title,
+      unit: chart.unit,
+      labels: chart.labels,
+      series: chart.series ?? [{ label: chart.title, values: chart.values }],
+      decimals: chart.decimals,
+      note: chart.note,
     })
   }
   const barOptions: BarChartSvgOptions = {

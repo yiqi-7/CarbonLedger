@@ -892,13 +892,16 @@ describe('CarbonLedger API (e2e)', () => {
     for (const value of Object.values(metadata)) expect(document).toContain(value)
     expect(document).not.toContain('越权修改')
     expect(document).not.toContain('NaN')
-    /* 报告现在包含四张分析图，全部以 SVG→PNG 位图（word/media/chart1~4.png）嵌入：
+    /* 报告现在包含八张分析图（5.x 六张 + 6.x 两张），全部以 SVG→PNG 位图（word/media/chart1~8.png）嵌入：
        不依赖 Word 原生图表部件，Word/WPS/预览器显示一致，标签不再重叠。 */
     const relationships = zip.readAsText('word/_rels/document.xml.rels')
     const imageRefs = [...document.matchAll(/<a:blip[^>]*r:embed="(chartImage\d+)"/g)].map(([, id]) => id)
-    expect(imageRefs).toEqual(['chartImage1', 'chartImage2', 'chartImage3', 'chartImage4'])
+    expect(imageRefs).toEqual([
+      'chartImage1', 'chartImage2', 'chartImage3', 'chartImage4',
+      'chartImage5', 'chartImage6', 'chartImage7', 'chartImage8',
+    ])
     expect(document).not.toContain('<c:chart')
-    for (const number of [1, 2, 3, 4]) {
+    for (const number of [1, 2, 3, 4, 5, 6, 7, 8]) {
       expect(relationships).toContain(`media/chart${number}.png`)
       expect(zip.getEntry(`word/charts/chart${number}.xml`)).toBeNull()
       const image = zip.readFile(`word/media/chart${number}.png`)
@@ -907,7 +910,11 @@ describe('CarbonLedger API (e2e)', () => {
       expect(metadata).toMatchObject({ format: 'png' })
       expect(metadata.width!).toBeGreaterThan(800)
     }
-    for (const caption of ['图 5-1 排放构成', '图 5-2 各阶段排放与回收减碳', '图 6-1 阶段成本对比', '图 6-2 成本构成']) {
+    for (const caption of [
+      '图 5-1 项目碳排放总览', '图 5-2 建材生产碳排放', '图 5-3 建材市场价与成交价',
+      '图 5-4 运输碳排放', '图 5-5 施工碳排放', '图 5-6 回收减碳构成',
+      '图 6-1 阶段成本对比', '图 6-2 建材成本构成',
+    ]) {
       expect(document).toContain(caption)
     }
   })
