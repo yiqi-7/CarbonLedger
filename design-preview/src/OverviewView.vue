@@ -180,7 +180,7 @@ const transportRows = computed(() => rowsOf('transportRecords').map((row, index)
   price: zero(row.transportTotalPrice),
   quantity: num(row.transportQuantity),
   distance: num(row.transportDistance),
-}))).sort((a, b) => b.value - a.value)
+})).sort((a, b) => b.value - a.value))
 const transportChart = computed(() => {
   const rows = transportRows.value
   const maxBar = Math.max(...rows.map(row => row.value), 0)
