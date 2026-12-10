@@ -84,6 +84,8 @@ export class ExcelReportRenderer {
       this.writeChartSheet(sheet, name, chart)
     }
 
+    this.applyPrintSetup(workbook)
+
     const buffer = await workbook.xlsx.writeBuffer()
     return Buffer.from(buffer as ArrayBuffer)
   }
@@ -92,6 +94,26 @@ export class ExcelReportRenderer {
    * 图表数据工作表：阶段 / 数值 / 占比（环形图才有占比），末行是灰色标注的「不计入」回收项说明。
    * 列宽、表头样式、冻结窗格沿用阶段表的写法，保证导出文件风格一致。
    */
+
+  /**
+   * 打印/导出 PDF 的页面设置：所有工作表统一缩放到一页宽，宽表横向。
+   * 不加这段时，封面标题、项目概况的长文本、10 列的阶段表在打印时会被切成多页。
+   */
+  private applyPrintSetup(workbook: ExcelJS.Workbook): void {
+    for (const sheet of workbook.worksheets) {
+      const columns = sheet.columnCount || sheet.columns?.length || 1
+      sheet.pageSetup = {
+        ...sheet.pageSetup,
+        orientation: columns > 7 ? 'landscape' : 'portrait',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        horizontalCentered: true,
+        margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+      }
+    }
+  }
+
   private writeChartSheet(sheet: ExcelJS.Worksheet, title: string, chart: ReportChart): void {
     const isDoughnut = chart.kind === 'doughnut'
     const headers = isDoughnut
@@ -127,9 +149,10 @@ export class ExcelReportRenderer {
   ): Promise<void> {
     /* 封面是版面网格：标题合并 A1:H1、元数据合并 B:F、项目图片按单元格锚定，
        列宽只用于定位，不按内容自适应。 */
+    /* 首列要放下「编制人 / 审核人 / 批准人」这类长标签，过窄时右侧对齐会把最左边的字裁掉。 */
     sheet.columns = [
-      { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 },
-      { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 },
+      { width: 26 }, { width: 16 }, { width: 16 }, { width: 16 },
+      { width: 16 }, { width: 16 }, { width: 16 }, { width: 16 },
     ]
     sheet.getCell('A1').value = data.cover.title
     sheet.mergeCells('A1:H1')
@@ -153,9 +176,12 @@ export class ExcelReportRenderer {
       sheet.getCell(`A${line}`).font = { name: '微软雅黑', size: 10, bold: true, color: { argb: 'FF5A7189' } }
       sheet.getCell(`A${line}`).alignment = { horizontal: 'right', vertical: 'middle' }
       sheet.getCell(`B${line}`).value = row[1]
-      sheet.mergeCells(`B${line}:F${line}`)
+      sheet.mergeCells(`B${line}:H${line}`)
       sheet.getCell(`B${line}`).font = { name: '微软雅黑', size: 10, color: { argb: 'FF33475B' } }
-      sheet.getRow(line).height = 20
+      sheet.getCell(`B${line}`).alignment = { vertical: 'middle', wrapText: true }
+      /* 编制依据一行含两本标准全称，按合并后的总宽估算折行高度，避免文字被裁切。 */
+      const mergedWidth = 16 * 7
+      sheet.getRow(line).height = Math.max(20, wrappedLineCount(row[1] || '', mergedWidth) * 15 + 6)
     })
 
     const imagePng = await reportImagePng(snapshot.project.modelImage)
@@ -193,7 +219,18 @@ export class ExcelReportRenderer {
     const columns = table.headers.length
     const numeric = new Set(table.numeric)
     /* 列宽按「表头 + 全部数据」的最大显示宽度估算，长内容靠折行而不是加宽列。 */
-    const widths = fitColumnWidths(table.headers, table.rows)
+    /* 数字列按 number format 格式化后再量宽度：汇总行的 1441100 用 0.000 显示成 1441100.000，
+       直接按原始值量宽度会窄一格，Excel 里会变成 ###。 */
+    const displayRows = table.rows.map(row => row.map((text, col) => {
+      if (!numeric.has(col)) return text
+      const parsed = text === '' ? Number.NaN : Number(text)
+      if (!Number.isFinite(parsed)) return text
+      const fmt = table.formats[col] ?? 'General'
+      const decimals = /0\.(0+)/.exec(fmt)?.[1]?.length ?? 0
+      const fixed = parsed.toFixed(decimals)
+      return fmt.includes('#,##0') ? `${fixed.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}` : fixed
+    }))
+    const widths = fitColumnWidths(table.headers, displayRows, { padding: 2 })
     this.applyColumnWidths(sheet, widths)
     this.writeSheetTitle(sheet, title, columns)
     this.writeHeaderRow(sheet, 2, table.headers, widths)

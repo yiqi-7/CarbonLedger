@@ -160,7 +160,8 @@ export class PdfReportRenderer {
     const top = document.y
     document.fontSize(10.5).fillColor(COLOR_TEXT)
     document.text('•', left, top, { width: indent, lineBreak: false })
-    document.text(text, left + indent, top, { width: width - indent, lineGap: 4, align: 'justify' })
+    /* 不用两端对齐：声明里含「GB/T 51366-2019」这类含半角空格的编号，PDFKit 的 justify 会把该空格拉成一个大洞。 */
+    document.text(text, left + indent, top, { width: width - indent, lineGap: 4, align: 'left' })
     document.moveDown(0.35)
   }
 
