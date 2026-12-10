@@ -177,7 +177,8 @@ const transportRows = computed(() => rowsOf('transportRecords').map((row, index)
   vehicle: shortVehicle(row.vehicleName),
   material: row.transportedMaterial || '未填写货物',
   value: zero(row.emissionAmount),
-  price: zero(row.transportTotalPrice),
+  /* 库里存的是万元；运输总价只有几十元，直接显示万元会变成 0.002，改成元更直观。 */
+  price: zero(row.transportTotalPrice) * 10000,
   quantity: num(row.transportQuantity),
   distance: num(row.transportDistance),
 })).sort((a, b) => b.value - a.value))
@@ -198,7 +199,7 @@ const transportChart = computed(() => {
     ticks: ticksOf(maxBar),
   }
 })
-/* 运输总价量级很小（万元），按大小自动给足有效位，避免全部显示成 0。 */
+/* 运输总价量级很小（几十元），按大小自动给足有效位，避免全部显示成 0。 */
 const priceText = value => {
   if (!(value > 0)) return '0'
   if (value < 0.01) return value.toFixed(3)
@@ -402,7 +403,7 @@ const summaryRows = computed(() => {
       <header class="sc-head"><i class="sc-dot"></i><h2>运输碳排放</h2></header>
       <div class="sc-legend">
         <span><i class="sc-sw" style="background:#69C4C7"></i>碳排放量（tCO₂e）</span>
-        <span v-if="transportChart.hasLine"><i class="sc-sw" style="background:#4ad6b0"></i>运输总价（万元）</span>
+        <span v-if="transportChart.hasLine"><i class="sc-sw" style="background:#4ad6b0"></i>运输总价（元）</span>
       </div>
       <div v-if="transportRows.length" class="sc-plot">
         <div class="sc-yaxis"><span v-for="(tick, i) in transportChart.ticks" :key="i">{{ n(tick, 1) }}</span></div>

@@ -127,7 +127,7 @@ const recycleDonut = computed(() => {
 /* ---------------- 记录表列定义（与 WorkspaceContent 保持一致） ---------------- */
 const columns = [
   ['材料名称', '类别', '用量（含计量单位）', '碳排放因子 (kgCO₂e/单位)', '碳排放量 (tCO₂e)', '市场价 (元/单位)', '成交价 (元/单位)', '总价 (万元)', '回收因子 (kgCO₂e/单位)', '回收系数 (0–1)'],
-  ['车辆', '运输货物', '运输量 (t)', '运距 (km)', '能源类型', '碳排放因子 (kgCO₂e/(t·km))', '碳排放量 (tCO₂e)', '运输单价 (元/km)', '总价 (万元)'],
+  ['车辆', '运输货物', '运输量 (t)', '运距 (km)', '能源类型', '碳排放因子 (kgCO₂e/(t·km))', '碳排放量 (tCO₂e)', '运输单价 (元/km)', '运输总价 (元)'],
   ['机械名称', '台班数（台班）', '能源类型', '台班能耗 (能源单位/台班)', '能源总耗 (能源单位)', '碳排放量 (tCO₂e)', '台班单价 (元)', '总价 (万元)'],
   ['回收材料', '类别', '回收量（含计量单位）', '回收因子 (kgCO₂e/单位)', '回收系数 (0–1)', '减碳量 (tCO₂e)', '回收单价 (元/单位)', '残值 (万元)']
 ]
@@ -135,7 +135,7 @@ const stageColumns = computed(() => columns[stageIndex.value] || [])
 function cells(stage, row) {
   return [
     [row.materialName || '—', row.type || '—', `${n(row.quantity)} ${row.unit || ''}`.trim(), n(row.emissionFactor, 6), n(row.emissionAmount), n(row.marketPrice), n(row.unitPrice), n(row.totalPrice), n(row.recyclingFactor, 6), n(row.recyclingCoefficient)],
-    [row.vehicleName || '—', row.transportedMaterial || '—', n(row.transportQuantity), n(row.transportDistance), row.energyType || '—', n(row.emissionFactor, 6), n(row.emissionAmount), n(row.transportUnitPrice), n(row.transportTotalPrice)],
+    [row.vehicleName || '—', row.transportedMaterial || '—', n(row.transportQuantity), n(row.transportDistance), row.energyType || '—', n(row.emissionFactor, 6), n(row.emissionAmount), n(row.transportUnitPrice), n(Number(row.transportTotalPrice) * 10000, 2)],
     [`${row.machineryName || '—'} ${row.standardSpecification || ''}`.trim(), n(row.shiftCount), row.energyType || '—', `${n(row.energyPerShift)} ${row.energyUnit || ''}`.trim(), `${n(row.totalEnergy)} ${row.energyUnit || ''}`.trim(), n((Number(row.emissionAmount) || 0) / 1000), n(row.shiftUnitPrice), n(row.totalPrice)],
     [row.materialName || '—', row.materialType || '—', `${n(row.recyclingQuantity)} ${row.unit || ''}`.trim(), n(row.recyclingFactor, 6), n(row.recyclingCoefficient), n(row.reductionAmount), n(row.recyclingUnitPrice), n(row.residualValue)]
   ][stage] || []
@@ -460,7 +460,7 @@ function previewOf(draft) {
   if (stage === 1) {
     const factor = Number(transportStandardOf(draft)?.emissionFactorKgPerTonneKm) || 0
     const emission = (Number(form.transportQuantity) || 0) * (Number(form.transportDistance) || 0) * factor / 1000
-    const total = (Number(form.transportQuantity) || 0) * (Number(form.transportDistance) || 0) * (Number(form.transportUnitPrice) || 0) / 10000
+    const total = (Number(form.transportDistance) || 0) * (Number(form.transportUnitPrice) || 0) / 10000
     return { emission, total, energy: 0 }
   }
   if (stage === 2) {
@@ -936,7 +936,7 @@ async function commitPrice(row, index) {
                 <td class="cell-readonly">{{ transportStandardOf(draft)?.energyType || '—' }}</td>
                 <td class="cell-readonly">{{ transportStandardOf(draft) ? n(transportStandardOf(draft).emissionFactorKgPerTonneKm, 3) : '—' }}</td>
                 <td class="cell-readonly">{{ n(previewOf(draft).emission) }}</td>
-                <td><input v-model="draft.form.transportUnitPrice" class="cell-input" type="number" min="0" step="any" placeholder="元/(t·km)" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
+                <td><input v-model="draft.form.transportUnitPrice" class="cell-input" type="number" min="0" step="any" placeholder="元/km" @keydown.enter.prevent="saveAll" @keydown.esc="cancelDrafts"/></td>
                 <td class="cell-readonly">{{ n(previewOf(draft).total) }}</td>
               </template>
 
