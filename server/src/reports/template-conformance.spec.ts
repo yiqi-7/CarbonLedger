@@ -339,6 +339,31 @@ describe('report follows the official template', () => {
     expect(paragraphs.indexOf('碳排放分析图')).toBeGreaterThan(paragraphs.indexOf('3.数据汇总'))
     expect(paragraphs.indexOf('成本分析图')).toBeGreaterThan(paragraphs.indexOf('碳排放分析图'))
 
+    /*
+     * 分析页四张图全部进入报告：碳排放分析图下 2 张（环形 + 条形），成本分析图下 2 张（柱状 + 环形）。
+     * 图注（图 3-1~3-4）在对应小节标题之后，图本身以 DrawingML chart 部件引用。
+     */
+    const chartRefs = [...document.matchAll(/<c:chart[^>]*r:id="(chart\d+)"/g)].map(([, id]) => id)
+    expect(chartRefs).toEqual(['chart1', 'chart2', 'chart3', 'chart4'])
+    const chartParts = chartRefs.map(id => zip.readAsText(`word/charts/${id}.xml`))
+    expect(chartParts.map(xml => xml.includes('<c:doughnutChart>'))).toEqual([true, false, false, true])
+    expect(chartParts.map(xml => xml.includes('<c:barChart>'))).toEqual([false, true, true, false])
+    expect(chartParts[1]).toContain('<c:barDir val="bar"/>')
+    expect(chartParts[2]).toContain('<c:barDir val="col"/>')
+    const captions = ['图 3-1 排放构成', '图 3-2 各阶段排放与回收减碳', '图 3-3 阶段成本对比', '图 3-4 成本构成']
+    const captionPositions = captions.map(caption => paragraphs.indexOf(caption))
+    expect(captionPositions.every(index => index >= 0)).toBe(true)
+    expect([...captionPositions].sort((a, b) => a - b)).toEqual(captionPositions)
+    expect(captionPositions[0]).toBeGreaterThan(paragraphs.indexOf('碳排放分析图'))
+    expect(captionPositions[2]).toBeGreaterThan(paragraphs.indexOf('成本分析图'))
+    expect(chartParts[0]).toContain('srgbClr val="4A90D9"')
+    expect(chartParts[1]).toContain('srgbClr val="2F9B80"')
+    /* 图注下的注释说明回收项口径：成本构成的回收残值明确标注「不计入」。 */
+    expect(paragraphs).toContain('注：回收减碳为负值，不计入排放构成占比。')
+    expect(paragraphs).toContain('注：回收残值 -454.37 万元单独抵扣，不计入成本构成占比。')
+    expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('charts/chart4.xml')
+    expect(zip.readAsText('[Content_Types].xml')).toContain('drawingml.chart+xml')
+
     /* 模板之外的说明性段落（踏勘、导出时间、表注等）不再出现。 */
     expect(paragraphs.some(text => text.includes('项目现场踏勘日期'))).toBe(false)
     expect(paragraphs.some(text => text.includes('导出时间'))).toBe(false)
@@ -357,7 +382,20 @@ describe('report follows the official template', () => {
     expect(workbook.worksheets.map(sheet => sheet.name)).toEqual([
       '封面', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段',
       '2.3 建造阶段', '2.4 回收利用', '3.数据汇总',
+      /* 分析页图表数据表：ExcelJS 不支持原生图表部件，用独立数据表 + 图注代替。 */
+      '3.1 排放构成', '3.2 各阶段排放与回收减碳', '3.3 阶段成本对比', '3.4 成本构成',
     ])
+
+    /* 图表数据表的图注说明与数据口径：回收项标注「不计入」，不进入构成占比。 */
+    const chartSheets = ['3.1 排放构成', '3.2 各阶段排放与回收减碳', '3.3 阶段成本对比', '3.4 成本构成']
+      .map(name => workbook.getWorksheet(name)!)
+    expect(chartSheets.map(sheet => String(sheet.getCell('A1').value))).toEqual([
+      '3.1 排放构成', '3.2 各阶段排放与回收减碳', '3.3 阶段成本对比', '3.4 成本构成',
+    ])
+    expect(chartSheets[0].getCell('A2').value).toBe('阶段')
+    expect(chartSheets[0].getCell('A6').value).toBe('回收减碳（不计入占比）')
+    expect(chartSheets[3].getCell('A6').value).toBe('回收残值（不计入）')
+    expect(chartSheets[3].getCell('C6').value).toBe('不计入')
 
     const headers = (name: string): string[] => {
       const sheet = workbook.getWorksheet(name)!
@@ -388,10 +426,12 @@ describe('report follows the official template', () => {
 
     expect(bytes.subarray(0, 5).toString()).toBe('%PDF-')
     const pages = (raw.match(/\/Type\s*\/Page[^s]/g) ?? []).length
-    expect(pages).toBeGreaterThanOrEqual(3)
     /* 中文字形只能来自内嵌字体 + ToUnicode 映射，两者缺一都无法提取文字。
-       CI 运行器未安装中文字体时会退回 Helvetica（无 ToUnicode），此处仅在可用字体时校验。 */
+       CI 运行器未安装中文字体时会退回 Helvetica（无 ToUnicode），此时排版更紧，页数断言放宽。 */
     const hasEmbeddedFont = /\/FontFile2|\/FontFile3/.test(raw)
+    /* 分析页四张图各占约 1/3 页：页数从基线 4 页增加到 5 页起（无中文字体时排版会变化，仅要求 ≥3）。 */
+    if (hasEmbeddedFont) expect(pages).toBeGreaterThanOrEqual(5)
+    else expect(pages).toBeGreaterThanOrEqual(3)
     if (hasEmbeddedFont) expect(raw).toContain('/ToUnicode')
     /* CI 上没有中文字体时 PDFKit 会退回 Helvetica（不嵌字体），此时跳过嵌入断言。 */
     if (hasEmbeddedFont) expect(raw).toMatch(/\/FontFile[23]?\s/)
@@ -410,5 +450,18 @@ describe('report follows the official template', () => {
     writeFileSync(join(dir, 'template-word.docx'), await new WordReportRenderer().render(sample, METADATA))
     writeFileSync(join(dir, 'template-pdf.pdf'), await new PdfReportRenderer().render(sample, METADATA))
     writeFileSync(join(dir, 'template-excel.xlsx'), await new ExcelReportRenderer().render(sample, METADATA))
+  }, 60_000)
+
+  /*
+   * 分析页四图样例（同一样例数据），供人工检查 Word/PDF 图形与 Excel 图表数据表：
+   *   $env:REPORT_CHART_SAMPLE_DIR="F:\VibeCoding指导\demo-verification"
+   */
+  it.runIf(Boolean(process.env.REPORT_CHART_SAMPLE_DIR))('writes four-chart samples for manual review', async () => {
+    const dir = process.env.REPORT_CHART_SAMPLE_DIR as string
+    mkdirSync(dir, { recursive: true })
+    const sample = snapshot(await gradientModelImage())
+    writeFileSync(join(dir, 'charts-word.docx'), await new WordReportRenderer().render(sample, METADATA))
+    writeFileSync(join(dir, 'charts-pdf.pdf'), await new PdfReportRenderer().render(sample, METADATA))
+    writeFileSync(join(dir, 'charts-excel.xlsx'), await new ExcelReportRenderer().render(sample, METADATA))
   }, 60_000)
 })

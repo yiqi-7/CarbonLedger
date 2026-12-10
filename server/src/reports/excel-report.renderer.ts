@@ -4,8 +4,10 @@ import { CELL_PADDING, fitColumnWidths, wrappedLineCount } from './column-fit'
 import {
   ACCOUNTING_STANDARD_NAMES,
   buildReportData,
+  formatNumber,
   PROJECT_TABLE_HEADERS,
   SECTION_TITLES,
+  type ReportChart,
   type ReportMetadata,
   type ReportTable,
 } from './report-data'
@@ -43,7 +45,8 @@ function sheetNameOf(heading: string): string {
 
 /**
  * Excel 导出与 Word/PDF 使用同一套报告数据，工作表名与表头沿用模板写法：
- * 封面 → 1. 项目概况 → 2.1~2.4 四个阶段 → 3.数据汇总，每个阶段一张工作表。
+ * 封面 → 1. 项目概况 → 2.1~2.4 四个阶段 → 3.数据汇总，每个阶段一张工作表；
+ * 末尾追加 3.1~3.4 四张图表数据表（ExcelJS 不支持原生图表部件，用数据表 + 图注说明代替）。
  */
 export class ExcelReportRenderer {
   async render(snapshot: ReportSnapshot, metadata: ReportMetadata = {}): Promise<Buffer> {
@@ -68,8 +71,52 @@ export class ExcelReportRenderer {
     const summary = workbook.addWorksheet(SECTION_TITLES.summary)
     this.writeTableSheet(summary, SECTION_TITLES.summary, data.summary)
 
+    /*
+     * 分析页图表：ExcelJS 不支持原生图表部件，按「3.1~3.4」独立工作表写入图表数据 +
+     * 图注说明（含图表类型与单位），原有工作表名与顺序保持不变，新表排在 3.数据汇总之后。
+     */
+    const chartSheets = [
+      ...data.charts.emission.map((chart, index) => ({ name: `3.${index + 1} ${chart.title}`, chart })),
+      ...data.charts.cost.map((chart, index) => ({ name: `3.${index + 3} ${chart.title}`, chart })),
+    ]
+    for (const { name, chart } of chartSheets) {
+      const sheet = workbook.addWorksheet(name)
+      this.writeChartSheet(sheet, name, chart)
+    }
+
     const buffer = await workbook.xlsx.writeBuffer()
     return Buffer.from(buffer as ArrayBuffer)
+  }
+
+  /**
+   * 图表数据工作表：阶段 / 数值 / 占比（环形图才有占比），末行是灰色标注的「不计入」回收项说明。
+   * 列宽、表头样式、冻结窗格沿用阶段表的写法，保证导出文件风格一致。
+   */
+  private writeChartSheet(sheet: ExcelJS.Worksheet, title: string, chart: ReportChart): void {
+    const isDoughnut = chart.kind === 'doughnut'
+    const headers = isDoughnut
+      ? ['阶段', `数值（${chart.unit}）`, '占比（%）']
+      : ['阶段', `数值（${chart.unit}）`]
+    const rows: string[][] = chart.labels.map((label, index) => {
+      const row = [label, formatNumber(chart.values[index], chart.decimals)]
+      if (isDoughnut) row.push(formatNumber(chart.shares?.[index], 1))
+      return row
+    })
+    if (chart.excluded) {
+      const excludedRow = [`${chart.excluded.label}（${chart.excluded.note}）`, formatNumber(chart.excluded.value, chart.decimals)]
+      if (isDoughnut) excludedRow.push('不计入')
+      rows.push(excludedRow)
+    }
+    const valueFormat = chart.decimals > 0 ? `0.${'0'.repeat(chart.decimals)}` : '0'
+    const table: ReportTable = {
+      headers,
+      rows,
+      widths: isDoughnut ? [2400, 2400, 1800] : [2400, 2400],
+      numeric: isDoughnut ? [1, 2] : [1],
+      formats: isDoughnut ? ['@', valueFormat, '0.0'] : ['@', valueFormat],
+    }
+    const chartKindLabel = isDoughnut ? '环形图' : chart.direction === 'vertical' ? '柱状图' : '条形图'
+    this.writeTableSheet(sheet, title, table, `图注：${chart.caption}（${chartKindLabel}）；${chart.note ?? ''}`)
   }
 
   private async fillCover(

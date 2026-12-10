@@ -3,7 +3,17 @@ import { Logger } from '@nestjs/common'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ReportSnapshot } from '@carbonledger/shared'
-import { buildReportData, PROJECT_TABLE_HEADERS, SECTION_TITLES, type ReportMetadata, type ReportTable } from './report-data'
+import {
+  buildReportData,
+  formatNumber,
+  percentText,
+  PROJECT_TABLE_HEADERS,
+  REPORT_CHART_COLORS,
+  SECTION_TITLES,
+  type ReportChart,
+  type ReportMetadata,
+  type ReportTable,
+} from './report-data'
 import { reportImagePng } from './report-image'
 
 const COLOR_TEXT = '#1F3A57'
@@ -11,13 +21,15 @@ const COLOR_MUTED = '#5A7189'
 const COLOR_LINE = '#B8CCE0'
 const COLOR_HEADER_FILL = '#E8F1F8'
 const COLOR_SUMMARY_FILL = '#F4F8FC'
-const COLOR_BAR = '#4A90D9'
-const COLOR_BAR_NEGATIVE = '#2F9B80'
+const COLOR_BAR = REPORT_CHART_COLORS.positive
+const COLOR_BAR_NEGATIVE = REPORT_CHART_COLORS.negative
+const COLOR_BAR_TRACK = '#EDF3FA'
 
 /**
  * PDF 报告与 Word/Excel 共用同一套报告数据，章节标题与模板逐字一致：
  * 封面 → 声明与签署 → 1. 项目概况 → 2.建筑碳排放与成本计算（2.1~2.4）→
- * 3.数据汇总 → 碳排放分析图 / 成本分析图。
+ * 3.数据汇总 → 碳排放分析图（环形 + 条形）→ 成本分析图（柱状 + 环形）。
+ * 图表用 PDFKit 矢量绘制：环形图用外弧/内弧扇区拼环，柱状/条形图以零线为基准区分正负。
  */
 export class PdfReportRenderer {
   private readonly logger = new Logger(PdfReportRenderer.name)
@@ -67,8 +79,9 @@ export class PdfReportRenderer {
     this.sectionTitle(document, SECTION_TITLES.summary)
     this.table(document, data.summary, 7.6)
 
-    this.chart(document, SECTION_TITLES.emissionChart, data.chartLabels, data.chartEmission)
-    this.chart(document, SECTION_TITLES.costChart, data.chartLabels, data.chartCost)
+    /* 分析页四张图：排放构成（环形）→ 各阶段排放与回收减碳（条形）→ 阶段成本对比（柱状）→ 成本构成（环形）。 */
+    this.chartSection(document, SECTION_TITLES.emissionChart, data.charts.emission)
+    this.chartSection(document, SECTION_TITLES.costChart, data.charts.cost)
 
     this.decoratePages(document, data.cover.title)
     document.end()
@@ -260,44 +273,220 @@ export class PdfReportRenderer {
     document.y += 6
   }
 
-  /** 横向条形图：正值蓝色、负值（回收减碳）绿色。 */
-  private chart(document: PDFKit.PDFDocument, title: string, labels: string[], values: number[]): void {
-    this.drawChart(document, title, labels, values)
+  /* ---------------- 分析页图表 ---------------- */
+
+  /** 图表小节：小节标题 + 依次绘制各图；整图不跨页，换页后重复小节标题。 */
+  private chartSection(document: PDFKit.PDFDocument, title: string, charts: ReportChart[]): void {
+    if (charts.length === 0) return
+    /* 小节标题必须与第一张图同页：剩余空间不足时先换页，避免标题孤零零留在页尾。 */
+    const titleHeight = 34
+    if (document.y + titleHeight + this.chartHeight(charts[0]) > this.printableBottom(document)) {
+      this.newPage(document)
+    }
+    this.sectionTitle(document, title)
+    for (const chart of charts) {
+      this.ensureChartSpace(document, this.chartHeight(chart), title)
+      if (chart.kind === 'doughnut') this.drawDoughnut(document, chart)
+      else this.drawBarChart(document, chart)
+      this.drawChartCaption(document, chart)
+    }
   }
 
-  private drawChart(document: PDFKit.PDFDocument, title: string, labels: string[], values: number[]): void {
+  /** 图表块高度估算（含图注与注释）：放不下时整块换页，避免图形被页边界截断。 */
+  private chartHeight(chart: ReportChart): number {
+    if (chart.kind === 'doughnut') return 172
+    return chart.direction === 'vertical' ? 200 : 142
+  }
+
+  private ensureChartSpace(document: PDFKit.PDFDocument, height: number, sectionTitle: string): void {
+    if (document.y + height <= this.printableBottom(document)) return
+    this.newPage(document)
+    /* 续页重复小节标题：读者不翻回上一页也知道当前图属于哪一节。 */
+    this.sectionTitle(document, sectionTitle)
+  }
+
+  private drawChartCaption(document: PDFKit.PDFDocument, chart: ReportChart): void {
+    const left = document.page.margins.left
+    const width = this.contentWidth(document)
+    /* 图题在图下，注释在图题下（与 Word 报告一致）。 */
+    document.fontSize(9).fillColor(COLOR_MUTED).text(chart.caption, left, document.y, { width, align: 'center' })
+    document.moveDown(0.2)
+    if (chart.note) {
+      document.fontSize(7.5).fillColor(COLOR_MUTED).text(`注：${chart.note}`, left, document.y, { width })
+      document.moveDown(0.45)
+    } else {
+      document.moveDown(0.3)
+    }
+  }
+
+  /** 环形图：三阶段同色系扇区 + 中心汇总 + 右侧图例（回收项灰显并标注「不计入」）。 */
+  private drawDoughnut(document: PDFKit.PDFDocument, chart: ReportChart): void {
     const left = document.page.margins.left
     const available = this.contentWidth(document)
-    const bottom = this.printableBottom(document)
-    const rowHeight = 20
-    const labelWidth = 86
-    const valueWidth = 66
-    const barWidth = available - labelWidth - valueWidth - 12
-    const maxValue = Math.max(...values.map(value => Math.abs(value)), 1)
+    const top = document.y + 4
+    const outer = 54
+    const inner = 31
+    const cx = left + outer + 10
+    const cy = top + outer
+    const total = chart.values.reduce((sum, value) => sum + Math.max(0, value), 0) || 1
 
-    document.moveDown(0.6)
-    if (document.y + 24 + values.length * rowHeight > bottom) this.newPage(document)
-    document.fontSize(11.5).fillColor(COLOR_TEXT).text(title, { width: available })
-    document.moveDown(0.35)
+    let angle = -90
+    chart.values.forEach((value, index) => {
+      const sweep = Math.max(0, value) / total * 360
+      const color = chart.colors?.[index] ?? REPORT_CHART_COLORS.slices[index % REPORT_CHART_COLORS.slices.length]
+      if (sweep > 0) this.ringSector(document, cx, cy, outer, inner, angle, angle + sweep, color)
+      angle += sweep
+    })
 
-    const baseY = document.y
-    values.forEach((value, index) => {
-      const y = baseY + index * rowHeight
-      if (y + rowHeight > bottom) return
-      const ratio = Math.min(Math.abs(value) / maxValue, 1)
-      const width = Math.max(2, barWidth * ratio)
-      document.fontSize(8.5).fillColor(COLOR_TEXT).text(labels[index] ?? '', left, y + 4, { width: labelWidth - 6 })
-      document.rect(left + labelWidth, y + 5, barWidth, 9).fill('#EDF3FA')
-      document.rect(left + labelWidth, y + 5, width, 9).fill(value < 0 ? COLOR_BAR_NEGATIVE : COLOR_BAR)
+    /* 中心文案：三阶段合计值与单位。 */
+    if (chart.center) {
+      document.fillColor(COLOR_TEXT).fontSize(11)
+        .text(chart.center.value, cx - inner, cy - 12, { width: inner * 2, align: 'center', lineBreak: false })
+      document.fontSize(6.5).fillColor(COLOR_MUTED)
+        .text(chart.center.label, cx - inner, cy + 2, { width: inner * 2, align: 'center', lineBreak: false })
+    }
+
+    /* 右侧图例：阶段 / 数值 / 占比；回收项用灰色并标注「不计入」。 */
+    const legendX = left + outer * 2 + 46
+    const right = left + available
+    const rowHeight = 19
+    let lineY = top + 2
+    const legendRow = (label: string, value: string, note: string, color: string): void => {
+      document.rect(legendX, lineY + 4, 8, 8).fill(color)
+      document.fillColor(COLOR_TEXT).fontSize(8).text(label, legendX + 13, lineY, { width: 100, lineBreak: false })
+      document.fillColor(COLOR_TEXT).fontSize(8).text(value, legendX + 116, lineY, { width: 145, align: 'right', lineBreak: false })
+      document.fillColor(COLOR_MUTED).fontSize(8).text(note, right - 46, lineY, { width: 46, align: 'right', lineBreak: false })
+      lineY += rowHeight
+    }
+    chart.labels.forEach((label, index) => {
+      const color = chart.colors?.[index] ?? REPORT_CHART_COLORS.slices[index % REPORT_CHART_COLORS.slices.length]
+      const share = chart.shares ? `${percentText(chart.shares[index])}%` : ''
+      legendRow(label, `${formatNumber(chart.values[index], chart.decimals)} ${chart.unit}`, share, color)
+    })
+    if (chart.excluded) {
+      legendRow(
+        chart.excluded.label,
+        `${formatNumber(chart.excluded.value, chart.decimals)} ${chart.unit}`,
+        chart.excluded.note,
+        REPORT_CHART_COLORS.excluded,
+      )
+    }
+
+    document.x = left
+    document.y = Math.max(cy + outer + 6, lineY) + 2
+  }
+
+  /**
+   * 环形扇区：外弧 → 内弧回扫 → 闭合填充（PDF 坐标 y 向下，角度 0 为 3 点方向、顺时针递增）。
+   * PDFKit 没有现成的圆环原语，用折线近似圆弧拼出扇区，中心留白形成环形。
+   */
+  private ringSector(
+    document: PDFKit.PDFDocument,
+    cx: number,
+    cy: number,
+    outer: number,
+    inner: number,
+    startDeg: number,
+    endDeg: number,
+    color: string,
+  ): void {
+    const steps = Math.max(2, Math.ceil((endDeg - startDeg) / 2))
+    const radians = (deg: number) => (deg * Math.PI) / 180
+    const point = (radius: number, deg: number) =>
+      `${(cx + radius * Math.cos(radians(deg))).toFixed(2)} ${(cy + radius * Math.sin(radians(deg))).toFixed(2)}`
+    const path = [`M ${point(outer, startDeg)}`]
+    for (let step = 1; step <= steps; step += 1) {
+      path.push(`L ${point(outer, startDeg + (endDeg - startDeg) * step / steps)}`)
+    }
+    path.push(`L ${point(inner, endDeg)}`)
+    for (let step = steps - 1; step >= 0; step -= 1) {
+      path.push(`L ${point(inner, startDeg + (endDeg - startDeg) * step / steps)}`)
+    }
+    path.push('Z')
+    document.path(path.join(' ')).fill(color)
+  }
+
+  /** 柱状/条形图：横向用于阶段排放（含负的回收减碳），纵向用于阶段成本（零线上下）。 */
+  private drawBarChart(document: PDFKit.PDFDocument, chart: ReportChart): void {
+    if (chart.direction === 'vertical') this.drawColumnChart(document, chart)
+    else this.drawHorizontalBarChart(document, chart)
+  }
+
+  /** 横向条形图：以零线为基准，正值向右、负值（回收减碳）向左。 */
+  private drawHorizontalBarChart(document: PDFKit.PDFDocument, chart: ReportChart): void {
+    const left = document.page.margins.left
+    const available = this.contentWidth(document)
+    const rowHeight = 22
+    const labelWidth = 96
+    const valueWidth = 82
+    const gap = 14
+    const barArea = available - labelWidth - valueWidth - gap
+    const maxPositive = Math.max(0, ...chart.values)
+    const maxNegative = Math.max(0, ...chart.values.map(value => Math.max(0, -value)))
+    const span = maxPositive + maxNegative || 1
+    const scale = barArea / span
+    /* 零线位置：负值区（回收减碳）占条形区左侧 maxNegative 比例，正值从零线向右生长。 */
+    const zeroX = left + labelWidth + maxNegative * scale
+    const top = document.y + 4
+
+    chart.values.forEach((value, index) => {
+      const y = top + index * rowHeight
+      document.fontSize(8.5).fillColor(COLOR_TEXT)
+        .text(chart.labels[index] ?? '', left, y + 4, { width: labelWidth - 8, lineBreak: false })
+      document.rect(left + labelWidth, y + 6, barArea, 9).fill(COLOR_BAR_TRACK)
+      const bar = Math.abs(value) * scale
+      if (bar > 0.5) {
+        document.rect(value >= 0 ? zeroX : zeroX - bar, y + 6, bar, 9).fill(value < 0 ? COLOR_BAR_NEGATIVE : COLOR_BAR)
+      }
       document.fillColor(COLOR_TEXT).fontSize(8.5).text(
-        value.toFixed(3),
-        left + labelWidth + barWidth + 6,
+        formatNumber(value, chart.decimals),
+        left + labelWidth + barArea + 4,
         y + 4,
-        { width: valueWidth, align: 'right' },
+        { width: valueWidth, align: 'right', lineBreak: false },
       )
     })
+    /* 零线：正负值都从这里起算，回收减碳在左侧。 */
+    document.moveTo(zeroX, top + 2).lineTo(zeroX, top + chart.values.length * rowHeight + 2)
+      .lineWidth(0.6).strokeColor(COLOR_LINE).stroke()
     document.x = left
-    document.y = baseY + values.length * rowHeight + 4
+    document.y = top + chart.values.length * rowHeight + 4
+  }
+
+  /** 纵向柱状图（阶段成本）：零线以上为正成本，以下为回收残值抵扣。 */
+  private drawColumnChart(document: PDFKit.PDFDocument, chart: ReportChart): void {
+    const left = document.page.margins.left
+    const available = this.contentWidth(document)
+    const top = document.y + 18
+    const plotHeight = 104
+    const bottom = top + plotHeight
+    const step = available / chart.values.length
+    const maxPositive = Math.max(0, ...chart.values)
+    const maxNegative = Math.max(0, ...chart.values.map(value => Math.max(0, -value)))
+    const span = maxPositive + maxNegative || 1
+    const zeroY = top + plotHeight * maxPositive / span
+    const barWidth = Math.min(54, step * 0.42)
+
+    chart.values.forEach((value, index) => {
+      const centerX = left + step * (index + 0.5)
+      const bar = Math.abs(value) / span * plotHeight
+      if (bar > 0.5) {
+        document.rect(centerX - barWidth / 2, value >= 0 ? zeroY - bar : zeroY, barWidth, bar)
+          .fill(value < 0 ? COLOR_BAR_NEGATIVE : COLOR_BAR)
+      }
+      document.fillColor(COLOR_TEXT).fontSize(8).text(
+        formatNumber(value, chart.decimals),
+        centerX - step / 2,
+        value >= 0 ? zeroY - bar - 12 : zeroY + bar + 3,
+        { width: step, align: 'center', lineBreak: false },
+      )
+      document.fillColor(COLOR_TEXT).fontSize(8)
+        .text(chart.labels[index] ?? '', centerX - step / 2, bottom + 16, { width: step, align: 'center', lineBreak: false })
+    })
+
+    /* 零线是正负成本的分界：回收残值在零线下方，与前端分析页一致。 */
+    document.moveTo(left, zeroY).lineTo(left + available, zeroY).lineWidth(0.6).strokeColor(COLOR_LINE).stroke()
+    document.x = left
+    document.y = bottom + 30
   }
 
   /** 页眉（第 2 页起）与页脚页码。 */

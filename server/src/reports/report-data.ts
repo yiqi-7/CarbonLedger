@@ -130,6 +130,56 @@ export interface ReportTable {
   summaryRow?: boolean
 }
 
+/** 报告图表类型：环形图用于构成占比，柱状/条形图用于阶段对比。 */
+export type ReportChartKind = 'doughnut' | 'bar'
+
+/** 柱状图方向：横向条形（阶段排放）或纵向柱状（阶段成本对比）。 */
+export type ReportChartDirection = 'horizontal' | 'vertical'
+
+/**
+ * 报告图表统一配色：沿用报告原主色（正=蓝、负=绿）；
+ * 环形图三色同色系，不计入占比的回收项用灰色标记。
+ */
+export const REPORT_CHART_COLORS = {
+  positive: '#4A90D9',
+  negative: '#2F9B80',
+  slices: ['#4A90D9', '#7FB2E5', '#A9CBEC'],
+  excluded: '#9AA8B5',
+} as const
+
+/**
+ * 分析页图表的结构化数据，三种导出格式共用。
+ * 数值口径与前端分析页一致：排放构成只计三个排放阶段（回收减碳不计入占比），
+ * 阶段排放/成本对比含回收（负值），成本构成三阶段占比 + 回收残值单独标注。
+ */
+export interface ReportChart {
+  /** 图表唯一键（如 emission-composition），三种格式内部定位用。 */
+  key: string
+  /** 图题（不含图号），如「排放构成」。 */
+  title: string
+  /** 图号 + 图题，如「图 3-1 排放构成」，Word/PDF 图注原样输出。 */
+  caption: string
+  kind: ReportChartKind
+  /** bar 图方向：horizontal 横向条形（默认），vertical 纵向柱状。 */
+  direction?: ReportChartDirection
+  /** 数值单位，如 tCO₂e / 万元。 */
+  unit: string
+  /** 数值精度：排放保留 3 位、成本保留 2 位，与报告正文口径一致。 */
+  decimals: number
+  labels: string[]
+  values: number[]
+  /** 环形图扇区配色（与 labels 等长）；柱状图按正负自动取色。 */
+  colors?: string[]
+  /** 环形图各扇区占比（与 labels 等长，0–100）。 */
+  shares?: number[]
+  /** 环形图中心文案。 */
+  center?: { label: string; value: string }
+  /** 不计入构成占比的单独项（回收减碳 / 回收残值），图例中灰显。 */
+  excluded?: { label: string; value: number; note: string }
+  /** 图下注释。 */
+  note?: string
+}
+
 export interface ReportStage {
   /** 章内小节编号，例如 2.1 */
   section: string
@@ -161,9 +211,8 @@ export interface ReportData {
   projectRows: [string, string][]
   stages: ReportStage[]
   summary: ReportTable
-  chartLabels: string[]
-  chartEmission: number[]
-  chartCost: number[]
+  /** 「碳排放分析图」「成本分析图」两个小节的图表数据，按输出顺序排列。 */
+  charts: { emission: ReportChart[]; cost: ReportChart[] }
   totals: {
     grossEmission: number
     netEmission: number
@@ -349,6 +398,78 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
     summaryRow: true,
   }
 
+  /*
+   * 分析页图表：碳排放分析图小节依次 2 张（排放构成环形图、各阶段排放与回收减碳条形图），
+   * 成本分析图小节依次 2 张（阶段成本对比柱状图、成本构成环形图）。
+   * 图号接在「3.数据汇总」之后，统一编为 图 3-1 ~ 图 3-4。
+   */
+  const lifecycleLabels = lifecycle.map(stage => stageLabel(stage.name))
+  const compositionLabels = stages.map(stage => stageLabel(stage.name))
+  const emissionShares = stages.map(stage => grossEmission > 0 ? Math.abs(stage.emission) / grossEmission * 100 : 0)
+  const costCompositionShares = stages.map(stage => positiveCost > 0 ? Math.max(0, stage.cost) / positiveCost * 100 : 0)
+
+  const charts: ReportData['charts'] = {
+    emission: [
+      {
+        key: 'emission-composition',
+        title: '排放构成',
+        caption: '图 3-1 排放构成',
+        kind: 'doughnut',
+        unit: 'tCO₂e',
+        decimals: 2,
+        labels: compositionLabels,
+        values: stages.map(stage => Math.max(0, stage.emission)),
+        colors: [...REPORT_CHART_COLORS.slices],
+        shares: emissionShares,
+        center: { label: 'tCO₂e 三阶段排放', value: formatNumber(grossEmission, 2) },
+        excluded: { label: '回收减碳', value: recyclingEmission, note: '不计入占比' },
+        note: '回收减碳为负值，不计入排放构成占比。',
+      },
+      {
+        key: 'emission-stages',
+        title: '各阶段排放与回收减碳',
+        caption: '图 3-2 各阶段排放与回收减碳',
+        kind: 'bar',
+        direction: 'horizontal',
+        unit: 'tCO₂e',
+        decimals: 3,
+        labels: lifecycleLabels,
+        values: lifecycle.map(stage => stage.emission),
+        note: '回收阶段为减碳量（负值），已从净排放中抵扣。',
+      },
+    ],
+    cost: [
+      {
+        key: 'cost-stages',
+        title: '阶段成本对比',
+        caption: '图 3-3 阶段成本对比',
+        kind: 'bar',
+        /* 与前端分析页一致：纵向柱状，零线以上为正成本、以下为回收残值抵扣。 */
+        direction: 'vertical',
+        unit: '万元',
+        decimals: 2,
+        labels: lifecycleLabels,
+        values: lifecycle.map(stage => stage.cost),
+        note: '回收残值为负值，用于抵扣前三阶段成本。',
+      },
+      {
+        key: 'cost-composition',
+        title: '成本构成',
+        caption: '图 3-4 成本构成',
+        kind: 'doughnut',
+        unit: '万元',
+        decimals: 2,
+        labels: compositionLabels,
+        values: stages.map(stage => Math.max(0, stage.cost)),
+        colors: [...REPORT_CHART_COLORS.slices],
+        shares: costCompositionShares,
+        center: { label: '万元 三阶段成本', value: formatNumber(positiveCost, 2) },
+        excluded: { label: '回收残值', value: recyclingCost, note: '不计入' },
+        note: `回收残值 ${wanYuanText(recyclingCost)} 万元单独抵扣，不计入成本构成占比。`,
+      },
+    ],
+  }
+
   /* 模板封面标题为「【项目名】项目建筑碳排放及成本计算分析报告」：项目名已带「项目」时不重复拼接。 */
   const projectName = (project.projectName ?? '').trim()
   const titleSubject = projectName
@@ -397,9 +518,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
       { section: '2.4', title: '回收利用', heading: '2.4 回收利用', table: recyclingTable },
     ],
     summary: summaryTable,
-    chartLabels: lifecycle.map(stage => stageLabel(stage.name)),
-    chartEmission: lifecycle.map(stage => stage.emission),
-    chartCost: lifecycle.map(stage => stage.cost),
+    charts,
     totals: { grossEmission, netEmission, netCost, recyclingEmission, recyclingCost },
   }
 }

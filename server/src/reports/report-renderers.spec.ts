@@ -5,6 +5,7 @@ import type { ReportSnapshot } from '@carbonledger/shared'
 import { ExcelReportRenderer } from './excel-report.renderer'
 import { PdfReportRenderer } from './pdf-report.renderer'
 import { WordReportRenderer } from './word-report.renderer'
+import { buildReportData } from './report-data'
 import AdmZip from 'adm-zip'
 
 async function modelImage(): Promise<string> {
@@ -104,9 +105,10 @@ describe('report renderer output contracts', () => {
     await workbook.xlsx.load(bytes as never)
 
     expect(bytes.subarray(0, 2).toString()).toBe('PK')
-    /* 工作表名沿用模板小节标题（去掉结尾冒号），章节编号一并保留。 */
+    /* 工作表名沿用模板小节标题（去掉结尾冒号），章节编号一并保留；分析页图表数据表排在其后。 */
     expect(workbook.worksheets.map(sheet => sheet.name)).toEqual([
       '封面', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用', '3.数据汇总',
+      '3.1 排放构成', '3.2 各阶段排放与回收减碳', '3.3 阶段成本对比', '3.4 成本构成',
     ])
 
     const cover = workbook.getWorksheet('封面')!
@@ -180,14 +182,29 @@ describe('report renderer output contracts', () => {
     expect(document).not.toContain('NaN')
     expect(document).not.toContain('undefined')
     expect(document.match(/<w:tbl>/g)?.length).toBeGreaterThanOrEqual(6)
-    const emissionChart = zip.readAsText('word/charts/chart1.xml')
-    const costChart = zip.readAsText('word/charts/chart2.xml')
-    expect(emissionChart).toContain('<c:barChart>')
-    expect(emissionChart).toContain('<c:ptCount val="4"/>')
-    expect(emissionChart).toContain('<c:v>0.0005</c:v>')
-    expect(emissionChart).toContain('<c:v>-0.1</c:v>')
-    expect(costChart).toContain('<c:barChart>')
-    expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('charts/chart2.xml')
+    /* 分析页四张图：2 张环形图 + 2 张柱状/条形图，图注按 图 3-1~3-4 依次出现。 */
+    const chartRefs = [...document.matchAll(/<c:chart[^>]*r:id="(chart\d+)"/g)].map(([, id]) => id)
+    expect(chartRefs).toEqual(['chart1', 'chart2', 'chart3', 'chart4'])
+    const chartParts = chartRefs.map(id => zip.readAsText(`word/charts/${id}.xml`))
+    expect(chartParts[0]).toContain('<c:doughnutChart>')
+    expect(chartParts[1]).toContain('<c:barChart>')
+    expect(chartParts[1]).toContain('<c:barDir val="bar"/>')
+    expect(chartParts[1]).toContain('<c:ptCount val="4"/>')
+    expect(chartParts[1]).toContain('<c:v>0.0005</c:v>')
+    expect(chartParts[1]).toContain('<c:v>-0.1</c:v>')
+    expect(chartParts[2]).toContain('<c:barChart>')
+    expect(chartParts[2]).toContain('<c:barDir val="col"/>')
+    expect(chartParts[3]).toContain('<c:doughnutChart>')
+    for (const caption of ['图 3-1 排放构成', '图 3-2 各阶段排放与回收减碳', '图 3-3 阶段成本对比', '图 3-4 成本构成']) {
+      expect(document).toContain(caption)
+    }
+    /* 图注之下补注释：回收项不计入构成占比（Word 图表本身无图例说明）。 */
+    expect(document).toContain('注：回收减碳为负值，不计入排放构成占比。')
+    expect(document).toContain('不计入成本构成占比。')
+    /* 环形图逐扇区上色、柱状图回收负值逐点改绿。 */
+    expect(chartParts[0]).toContain('srgbClr val="4A90D9"')
+    expect(chartParts[1]).toContain('srgbClr val="2F9B80"')
+    expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('charts/chart4.xml')
     expect(zip.readAsText('[Content_Types].xml')).toContain('drawingml.chart+xml')
   })
 
@@ -265,8 +282,9 @@ describe('report renderer output contracts', () => {
     expect(recycling.at(-1)!.slice(0, 3)).toEqual(['汇总', '', '0'])
     expect(recycling.at(-1)![5]).toBe('0.100')
     expect(recycling.at(-1)![7]).toBe('1.00')
-    const costChart = zip.readAsText('word/charts/chart2.xml')
+    const costChart = zip.readAsText('word/charts/chart3.xml')
     expect(costChart).toContain('<c:barChart>')
+    expect(costChart).toContain('<c:barDir val="col"/>')
     expect([...costChart.matchAll(/<c:pt idx="\d+"><c:v>(-?[\d.]+)<\/c:v><\/c:pt>/g)].map(([, value]) => value)).toEqual(['5', '2', '3', '-1'])
     expect(document).not.toContain('碳排放量（kgCO₂e）')
   })
@@ -385,5 +403,50 @@ describe('report renderer output contracts', () => {
 
     expect(cover.getImages()).toHaveLength(0)
     expect(JSON.stringify(workbook.worksheets.map(sheet => sheet.name))).toContain('封面')
+  })
+
+  /* 图表数据契约：数值口径与前端分析页一致（构成不计回收、阶段对比含负值）。 */
+  it('builds emission charts like the analysis page: three-stage doughnut + signed stage bars', () => {
+    const data = buildReportData(snapshot())
+    const [composition, stages] = data.charts.emission
+
+    expect(composition.kind).toBe('doughnut')
+    expect(composition.caption).toBe('图 3-1 排放构成')
+    expect(composition.labels).toEqual(['建材生产阶段', '建材运输阶段', '建造阶段'])
+    expect(composition.values).toEqual([1.25, 0.25, 0.0005])
+    /* 回收减碳是负值，不参与构成占比，仅作为灰显说明项。 */
+    expect(composition.excluded?.value).toBeCloseTo(-0.1)
+    expect(composition.shares!.reduce((sum, share) => sum + share, 0)).toBeCloseTo(100)
+
+    expect(stages.kind).toBe('bar')
+    expect(stages.direction).toBe('horizontal')
+    expect(stages.caption).toBe('图 3-2 各阶段排放与回收减碳')
+    expect(stages.values).toEqual([1.25, 0.25, 0.0005, -0.1])
+  })
+
+  it('builds cost charts like the analysis page: signed stage columns + three-stage doughnut', () => {
+    const data = snapshot()
+    data.summary.cost.costStages = [
+      { id: 'build', name: '建材生产', costWanYuan: 5 },
+      { id: 'transport', name: '建材运输', costWanYuan: 2 },
+      { id: 'construction', name: '建造', costWanYuan: 3 },
+      { id: 'recycling', name: '回收', costWanYuan: -1 },
+    ]
+    const report = buildReportData(data)
+    const [stages, composition] = report.charts.cost
+
+    expect(stages.kind).toBe('bar')
+    expect(stages.direction).toBe('vertical')
+    expect(stages.caption).toBe('图 3-3 阶段成本对比')
+    expect(stages.values).toEqual([5, 2, 3, -1])
+
+    expect(composition.kind).toBe('doughnut')
+    expect(composition.caption).toBe('图 3-4 成本构成')
+    expect(composition.labels).toEqual(['建材生产阶段', '建材运输阶段', '建造阶段'])
+    expect(composition.values).toEqual([5, 2, 3])
+    /* 回收残值单独列示、标注「不计入」，不进入成本构成占比。 */
+    expect(composition.excluded?.value).toBe(-1)
+    expect(composition.excluded?.note).toBe('不计入')
+    expect(composition.shares!.map(share => Number(share.toFixed(1)))).toEqual([50, 20, 30])
   })
 })

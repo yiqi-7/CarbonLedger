@@ -5,7 +5,9 @@ import { fitTwipsWidths } from './column-fit'
 import {
   buildReportData,
   PROJECT_TABLE_HEADERS,
+  REPORT_CHART_COLORS,
   SECTION_TITLES,
+  type ReportChart,
   type ReportMetadata,
 } from './report-data'
 import { reportImagePng } from './report-image'
@@ -31,7 +33,8 @@ const WIDTHS = {
  * 文档骨架与 PDF/Excel 完全一致，且与模板逐节对应：封面（标题 + 报告编号、编制单位、
  * 委托单位、核算基准期、签发日期）→ 分页 → 声明与签署（编制依据 + 三条声明 + 签署表）→ 分页 →
  * 1. 项目概况 → 2.建筑碳排放与成本计算（2.1~2.4 四张阶段表）→ 3.数据汇总 →
- * 碳排放分析图 → 成本分析图。数据来自 buildReportData，保证三种格式同源。
+ * 碳排放分析图（排放构成环形图 + 各阶段排放与回收减碳条形图）→
+ * 成本分析图（阶段成本对比柱状图 + 成本构成环形图）。数据来自 buildReportData，保证三种格式同源。
  */
 @Injectable()
 export class WordReportRenderer {
@@ -83,15 +86,28 @@ export class WordReportRenderer {
       summaryRow: true,
     }))
 
+    /*
+     * 分析页四张图：碳排放分析图（排放构成环形图 + 各阶段排放与回收减碳条形图）、
+     * 成本分析图（阶段成本对比柱状图 + 成本构成环形图）。
+     * 每张图占 1/3~1/2 页，图注（图 3-x）用 Caption 样式放在图下方，不重复小节标题。
+     */
+    const charts = [...data.charts.emission, ...data.charts.cost]
+    let chartIndex = 0
     blocks.push(this.h2(SECTION_TITLES.emissionChart))
-    blocks.push(this.chartBlock(1, SECTION_TITLES.emissionChart))
+    for (const chart of data.charts.emission) {
+      chartIndex += 1
+      blocks.push(this.chartBlock(chartIndex, chart))
+      blocks.push(this.caption(chart.caption))
+      if (chart.note) blocks.push(this.figureNote(chart.note))
+    }
     blocks.push(this.h2(SECTION_TITLES.costChart))
-    blocks.push(this.chartBlock(2, SECTION_TITLES.costChart))
+    for (const chart of data.charts.cost) {
+      chartIndex += 1
+      blocks.push(this.chartBlock(chartIndex, chart))
+      blocks.push(this.caption(chart.caption))
+      if (chart.note) blocks.push(this.figureNote(chart.note))
+    }
 
-    const charts = [
-      { title: SECTION_TITLES.emissionChart, labels: data.chartLabels, values: data.chartEmission },
-      { title: SECTION_TITLES.costChart, labels: data.chartLabels, values: data.chartCost },
-    ]
     return this.toDocx(blocks.join(''), charts, coverImage, {
       reportTitle: data.cover.title,
       reportNumber: data.cover.reportNumber,
@@ -174,12 +190,28 @@ export class WordReportRenderer {
     return fitTwipsWidths(widths, columns, CONTENT_WIDTH)
   }
 
-  private chartBlock(index: number, label: string): string {
-    /* 图表标题由章节标题给出，图本身不再重复图题。 */
-    /* keepLines：图表段落不允许跨页拆分，否则落在页尾时 Word 会把内联图形整段丢掉 */
-    return `<w:p><w:pPr><w:keepLines/><w:jc w:val="center"/><w:spacing w:before="60" w:after="240"/></w:pPr><w:r><w:drawing>`
-      + '<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="5486400" cy="2743200"/>'
-      + `<wp:docPr id="${100 + index}" name="${this.xml(label)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">`
+  /** 图注段落：居中灰色小字（Caption 样式），按输出顺序编号 图 3-x。 */
+  private caption(text: string): string {
+    return this.p('Caption', text)
+  }
+
+  /** 图下注释：承接图注说明回收项等特殊口径（如「不计入」）。 */
+  private figureNote(text: string): string {
+    return this.p('FigureNote', `注：${text}`)
+  }
+
+  /**
+   * 图表占位：以 DrawingML 内联图形引用 word/charts/chartN.xml。
+   * 环形图取 5in×2.6in、柱状/条形图取 6in×2.4in，单图约占 1/4~1/3 页，
+   * 保证两个小节各占一页左右、整份报告从 4 页增加到 5 页，不显著拉长篇幅。
+   */
+  private chartBlock(index: number, chart: ReportChart): string {
+    const [cx, cy] = chart.kind === 'doughnut' ? [4572000, 2377440] : [5486400, 2194560]
+    /* keepLines：图表段落不允许跨页拆分，否则落在页尾时 Word 会把内联图形整段丢掉；
+       keepNext：图、图注、注释三段落粘在一起，避免图在本页而图注被挤到下一页。 */
+    return `<w:p><w:pPr><w:keepLines/><w:keepNext/><w:jc w:val="center"/><w:spacing w:before="60" w:after="0"/></w:pPr><w:r><w:drawing>`
+      + `<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${cx}" cy="${cy}"/>`
+      + `<wp:docPr id="${100 + index}" name="${this.xml(chart.caption)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">`
       + `<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="chart${index}"/></a:graphicData>`
       + '</a:graphic></wp:inline></w:drawing></w:r></w:p>'
   }
@@ -195,17 +227,14 @@ export class WordReportRenderer {
 
   private toDocx(
     body: string,
-    charts: { title: string; labels: string[]; values: number[] }[],
+    charts: ReportChart[],
     coverImage: Buffer | null,
     header: { reportTitle: string; reportNumber: string },
   ): Buffer {
     const zip = new AdmZip()
     if (coverImage) zip.addFile('word/media/model.png', coverImage)
     charts.forEach((chart, index) => {
-      const id = index + 1
-      const categories = chart.labels.map((label, i) => `<c:pt idx="${i}"><c:v>${this.xml(label)}</c:v></c:pt>`).join('')
-      const values = chart.values.map((value, i) => `<c:pt idx="${i}"><c:v>${Number.isFinite(value) ? value : 0}</c:v></c:pt>`).join('')
-      zip.addFile(`word/charts/chart${id}.xml`, Buffer.from(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:layout/><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>${this.xml(chart.title)}</c:v></c:tx><c:cat><c:strLit><c:ptCount val="${chart.labels.length}"/>${categories}</c:strLit></c:cat><c:val><c:numLit><c:formatCode>0.00</c:formatCode><c:ptCount val="${chart.values.length}"/>${values}</c:numLit></c:val></c:ser><c:axId val="10"/><c:axId val="20"/></c:barChart><c:catAx><c:axId val="10"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="b"/><c:crossAx val="20"/><c:crosses val="autoZero"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx><c:valAx><c:axId val="20"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="l"/><c:numFmt formatCode="0.00" sourceLinked="0"/><c:crossAx val="10"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx></c:plotArea><c:plotVisOnly val="1"/></c:chart></c:chartSpace>`))
+      zip.addFile(`word/charts/chart${index + 1}.xml`, Buffer.from(this.chartXml(chart)))
     })
 
     zip.addFile('[Content_Types].xml', Buffer.from(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${coverImage ? '<Default Extension="png" ContentType="image/png"/>' : ''}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>${charts.map((_, index) => `<Override PartName="/word/charts/chart${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('')}</Types>`))
@@ -222,7 +251,8 @@ export class WordReportRenderer {
       + '<w:style w:type="paragraph" w:styleId="Bullet"><w:name w:val="Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120" w:line="360" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="both"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="180"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style>'
-      + '<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="80"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="18"/><w:color w:val="595959"/></w:rPr></w:style>'
+      + '<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="60" w:after="40"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="18"/><w:color w:val="595959"/></w:rPr></w:style>'
+      + '<w:style w:type="paragraph" w:styleId="FigureNote"><w:name w:val="Figure Note"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="120"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="16"/><w:color w:val="7F7F7F"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="16"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="CoverTitle"><w:name w:val="Cover Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="2400" w:after="240"/><w:jc w:val="center"/></w:pPr><w:rPr><w:b/><w:sz w:val="44"/></w:rPr></w:style>'
       + '<w:style w:type="paragraph" w:styleId="CoverSubtitle"><w:name w:val="Cover Subtitle"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="720"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="30"/><w:color w:val="2F5597"/></w:rPr></w:style>'
@@ -232,6 +262,76 @@ export class WordReportRenderer {
 
     zip.addFile('word/document.xml', Buffer.from(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="${PAGE_WIDTH}" w:h="${PAGE_HEIGHT}"/><w:pgMar w:top="${MARGIN_Y}" w:right="${MARGIN_X}" w:bottom="${MARGIN_Y}" w:left="${MARGIN_X}" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`))
     return zip.toBuffer()
+  }
+
+  /**
+   * 单个图表部件（word/charts/chartN.xml）。
+   * 环形图用 <c:doughnutChart>（无坐标轴，右侧图例 + 百分比标签）；
+   * 阶段排放/成本对比用 <c:barChart>，barDir=bar 为横向条形、col 为纵向柱状，
+   * 回收负值通过逐点 <c:dPt> 换成绿色，正值沿用报告主色。
+   */
+  private chartXml(chart: ReportChart): string {
+    const categories = chart.labels.map((label, index) => `<c:pt idx="${index}"><c:v>${this.xml(label)}</c:v></c:pt>`).join('')
+    const values = chart.values.map((value, index) => `<c:pt idx="${index}"><c:v>${this.chartValue(value)}</c:v></c:pt>`).join('')
+    const formatCode = this.chartFormatCode(chart)
+    const series = this.chartSeriesXml(chart, categories, values, formatCode)
+    const plot = chart.kind === 'doughnut'
+      ? `<c:doughnutChart><c:varyColors val="1"/>${series}<c:firstSliceAng val="0"/><c:holeSize val="55"/></c:doughnutChart>`
+      : `<c:barChart><c:barDir val="${chart.direction === 'vertical' ? 'col' : 'bar'}"/><c:grouping val="clustered"/><c:varyColors val="0"/>${series}<c:gapWidth val="80"/><c:axId val="10"/><c:axId val="20"/></c:barChart>`
+    const axes = chart.kind === 'bar' ? this.chartAxesXml(chart) : ''
+    const legend = chart.kind === 'doughnut' ? '<c:legend><c:legendPos val="r"/><c:overlay val="0"/></c:legend>' : ''
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+      + `<c:chart><c:autoTitleDeleted val="1"/><c:plotArea><c:layout/>${plot}${axes}</c:plotArea>${legend}<c:plotVisOnly val="1"/></c:chart></c:chartSpace>`
+  }
+
+  private chartSeriesXml(chart: ReportChart, categories: string, values: string, formatCode: string): string {
+    const tx = `<c:tx><c:v>${this.xml(chart.title)}</c:v></c:tx>`
+    const cat = `<c:cat><c:strLit><c:ptCount val="${chart.labels.length}"/>${categories}</c:strLit></c:cat>`
+    const val = `<c:val><c:numLit><c:formatCode>${formatCode}</c:formatCode><c:ptCount val="${chart.values.length}"/>${values}</c:numLit></c:val>`
+    if (chart.kind === 'doughnut') {
+      /* 环形图逐扇区上色（同色系三色），白色描边把扇区分开。 */
+      const points = chart.labels.map((_, index) => {
+        const color = chart.colors?.[index] ?? REPORT_CHART_COLORS.slices[index % REPORT_CHART_COLORS.slices.length]
+        return `<c:dPt><c:idx val="${index}"/><c:bubble3D val="0"/><c:spPr><a:solidFill><a:srgbClr val="${this.srgb(color)}"/></a:solidFill>`
+          + '<a:ln w="9525"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:dPt>'
+      }).join('')
+      const labels = '<c:dLbls><c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="1"/><c:showBubbleSize val="0"/></c:dLbls>'
+      return `<c:ser><c:idx val="0"/><c:order val="0"/>${tx}${points}${labels}${cat}${val}</c:ser>`
+    }
+    /* 柱状/条形图：回收等负值逐点改成绿色，其余沿用系列主色（蓝）。 */
+    const points = chart.values.map((value, index) => value < 0
+      ? `<c:dPt><c:idx val="${index}"/><c:invertIfNegative val="0"/><c:spPr><a:solidFill><a:srgbClr val="${this.srgb(REPORT_CHART_COLORS.negative)}"/></a:solidFill></c:spPr></c:dPt>`
+      : '').join('')
+    return `<c:ser><c:idx val="0"/><c:order val="0"/>${tx}`
+      + `<c:spPr><a:solidFill><a:srgbClr val="${this.srgb(REPORT_CHART_COLORS.positive)}"/></a:solidFill></c:spPr>`
+      + `<c:invertIfNegative val="0"/>${points}${cat}${val}</c:ser>`
+  }
+
+  /** 坐标轴：横向条形图分类轴在左、数值轴在下；纵向柱状图分类轴在下、数值轴在左。 */
+  private chartAxesXml(chart: ReportChart): string {
+    const horizontal = chart.direction !== 'vertical'
+    const formatCode = this.chartFormatCode(chart)
+    return `<c:catAx><c:axId val="10"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/>`
+      + `<c:axPos val="${horizontal ? 'l' : 'b'}"/><c:crossAx val="20"/><c:crosses val="autoZero"/><c:auto val="1"/>`
+      + `<c:lblAlgn val="${horizontal ? 'r' : 'ctr'}"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`
+      + '<c:valAx><c:axId val="20"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/>'
+      + `<c:axPos val="${horizontal ? 'b' : 'l'}"/><c:majorGridlines/><c:numFmt formatCode="${formatCode}" sourceLinked="0"/>`
+      + '<c:crossAx val="10"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>'
+  }
+
+  private chartFormatCode(chart: ReportChart): string {
+    return chart.decimals > 0 ? `0.${'0'.repeat(chart.decimals)}` : '0'
+  }
+
+  /** 图表数值：消除浮点长尾（如 0.30000000000000004），保证 chart.xml 干净。 */
+  private chartValue(value: number): string {
+    if (!Number.isFinite(value)) return '0'
+    return String(Number(value.toFixed(6)))
+  }
+
+  private srgb(color: string): string {
+    return color.replace('#', '').toUpperCase()
   }
 
   private xml(value: string) {
