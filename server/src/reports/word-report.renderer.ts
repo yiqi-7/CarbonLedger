@@ -94,6 +94,14 @@ export class WordReportRenderer {
       summaryRow: true,
     }))
 
+    /* 模板 12.10 版新增「4. 碳排放总量及强度指标」：一行六列。 */
+    blocks.push(this.h1(SECTION_TITLES.indicators))
+    blocks.push(this.table(data.indicators.headers, data.indicators.rows, data.indicators.widths, {
+      fontSize: 14,
+      numeric: data.indicators.numeric,
+      headerFill: true,
+    }))
+
     /*
      * 分析页四张图：碳排放分析图（排放构成环形图 + 各阶段排放与回收减碳条形图）、
      * 成本分析图（阶段成本对比柱状图 + 成本构成环形图）。

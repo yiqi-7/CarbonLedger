@@ -22,9 +22,9 @@ import { CHART_HEIGHT, CHART_WIDTH } from './chart-svg'
 /* 模板表头（逐字，含半角括号与 kgCO₂ 的下标 2）。 */
 const TEMPLATE_HEADERS = {
   overview: ['字段', '内容'],
-  build: ['材料名称', '类型', '用量', '碳排放因子', '碳排放量', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数'],
-  transport: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子 (kgCO₂/t·km)', '碳排放量', '运输单价（元）', '运输总价（元）'],
-  construction: ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源总耗', '碳排放因子', '碳排放量', '台班单价（元）', '台班总价（万元）'],
+  build: ['材料名称', '类型', '用量', '碳排放因子', '碳排放量', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数', '占比'],
+  transport: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子 (kgCO₂/t·km)', '碳排放量', '运输单价（元）', '运输总价（元）', '占比'],
+  construction: ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源总耗', '碳排放因子', '碳排放量', '台班单价（元）', '台班总价（万元）', '占比'],
   recycling: ['回收材料', '材料类别', '回收量', '回收因子', '回收系数', '回收减碳量', '回收单价（元）', '回收残值（万元）'],
 } as const
 
@@ -34,8 +34,17 @@ const TEMPLATE_HEADERS = {
  * （kgCO₂e/㎡、元/tCO₂e）：模板写法会让数值缩小 1000 倍或量纲反转。
  */
 const TEMPLATE_SUMMARY_HEADERS = [
-  '阶段', '碳排放总量(tCO2e)', '单位面积碳排放量(kgCO2e/㎡)', '成本（万元）',
-  '单位碳排放成本(元/tCO2e)', '碳排放占比（%）', '成本占比（%）',
+  '阶段', '碳排放总量(tCO2e)', '成本（万元）', '碳排放占比（%）', '成本占比（%）',
+]
+
+/** 模板 12.10 版新增的第 4 节：碳排放总量及强度指标（一行 6 列）。 */
+const TEMPLATE_INDICATOR_HEADERS = [
+  '项目净碳排放总量(tCO2e）',
+  '单位面积碳排放强度(kgCO2e/m²）',
+  '单位建筑面积建材碳排放强度(kgCO2e/m²）',
+  '单位建筑面积运输碳排放强度(kgCO2e/m²）',
+  '单位建筑面积施工碳排放强度(kgCO2e/m²）',
+  '单位产值碳排放强度（tCO2e/万元）',
 ]
 
 /** 模板章节标题（逐字，注意「2.」「3.」后不带空格、2.1/2.2 标题带冒号）。 */
@@ -47,9 +56,10 @@ const TEMPLATE_HEADINGS = [
   '2.2 建材运输阶段：',
   '2.3 建造阶段',
   '2.4 回收利用',
-  '3.数据汇总',
-  '碳排放分析图',
-  '成本分析图',
+  '3.碳排放及成本计算分阶段汇总',
+  '4. 碳排放总量及强度指标',
+  '5. 碳排放分析图',
+  '6. 成本分析图',
 ]
 
 /** 模板声明的三条正文（第 1 条前另有编制依据条目）。 */
@@ -334,11 +344,20 @@ describe('report follows the official template', () => {
     const summary = table('阶段')!
     expect(summary[0]).toEqual(TEMPLATE_SUMMARY_HEADERS)
     expect(summary.slice(1).map(row => row[0])).toEqual(['建材生产阶段', '建材运输阶段', '建造阶段', '回收阶段', '汇总'])
-    expect(summary.at(-1)!.slice(5)).toEqual(['-', '-'])
+    expect(summary.at(-1)!.slice(3)).toEqual(['-', '-'])
+    /* 回收阶段两项占比写「不计入」。 */
+    const recyclingRow = summary.find(row => row[0] === '回收阶段')!
+    expect(recyclingRow.slice(3)).toEqual(['不计入', '不计入'])
+
+    /* 4. 碳排放总量及强度指标：6 个指标 + 一行数值。 */
+    const indicators = tables.find(rows => rows[0]?.[0] === TEMPLATE_INDICATOR_HEADERS[0])!
+    expect(indicators[0]).toEqual(TEMPLATE_INDICATOR_HEADERS)
+    expect(indicators).toHaveLength(2)
+    expect(indicators[1]).toHaveLength(6)
 
     /* 图表标题紧随数据汇总之后。 */
-    expect(paragraphs.indexOf('碳排放分析图')).toBeGreaterThan(paragraphs.indexOf('3.数据汇总'))
-    expect(paragraphs.indexOf('成本分析图')).toBeGreaterThan(paragraphs.indexOf('碳排放分析图'))
+    expect(paragraphs.indexOf('5. 碳排放分析图')).toBeGreaterThan(paragraphs.indexOf('4. 碳排放总量及强度指标'))
+    expect(paragraphs.indexOf('6. 成本分析图')).toBeGreaterThan(paragraphs.indexOf('5. 碳排放分析图'))
 
     /*
      * 分析页四张图全部进入报告：碳排放分析图下 2 张（环形 + 条形），成本分析图下 2 张（柱状 + 环形）。
@@ -357,12 +376,12 @@ describe('report follows the official template', () => {
     /* 四张图各占一个内联图片段落（本用例没有封面图），不再有 Word 原生图表部件。 */
     expect(document.match(/<w:drawing>/g)).toHaveLength(4)
     expect(document).not.toContain('<c:chart')
-    const captions = ['图 3-1 排放构成', '图 3-2 各阶段排放与回收减碳', '图 3-3 阶段成本对比', '图 3-4 成本构成']
+    const captions = ['图 5-1 排放构成', '图 5-2 各阶段排放与回收减碳', '图 6-1 阶段成本对比', '图 6-2 成本构成']
     const captionPositions = captions.map(caption => paragraphs.indexOf(caption))
     expect(captionPositions.every(index => index >= 0)).toBe(true)
     expect([...captionPositions].sort((a, b) => a - b)).toEqual(captionPositions)
-    expect(captionPositions[0]).toBeGreaterThan(paragraphs.indexOf('碳排放分析图'))
-    expect(captionPositions[2]).toBeGreaterThan(paragraphs.indexOf('成本分析图'))
+    expect(captionPositions[0]).toBeGreaterThan(paragraphs.indexOf('5. 碳排放分析图'))
+    expect(captionPositions[2]).toBeGreaterThan(paragraphs.indexOf('6. 成本分析图'))
     /* 图注下的注释说明回收项口径：成本构成的回收残值明确标注「不计入」。 */
     expect(paragraphs).toContain('注：回收减碳为负值，不计入排放构成占比。')
     expect(paragraphs).toContain('注：回收残值 -454.37 万元单独抵扣，不计入成本构成占比。')
@@ -390,16 +409,16 @@ describe('report follows the official template', () => {
 
     expect(workbook.worksheets.map(sheet => sheet.name)).toEqual([
       '封面', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段',
-      '2.3 建造阶段', '2.4 回收利用', '3.数据汇总',
+      '2.3 建造阶段', '2.4 回收利用', '3.碳排放及成本计算分阶段汇总', '4. 碳排放总量及强度指标',
       /* 分析页图表数据表：ExcelJS 不支持原生图表部件，用独立数据表 + 图注代替。 */
-      '3.1 排放构成', '3.2 各阶段排放与回收减碳', '3.3 阶段成本对比', '3.4 成本构成',
+      '5.1 排放构成', '5.2 各阶段排放与回收减碳', '6.1 阶段成本对比', '6.2 成本构成',
     ])
 
     /* 图表数据表的图注说明与数据口径：回收项标注「不计入」，不进入构成占比。 */
-    const chartSheets = ['3.1 排放构成', '3.2 各阶段排放与回收减碳', '3.3 阶段成本对比', '3.4 成本构成']
+    const chartSheets = ['5.1 排放构成', '5.2 各阶段排放与回收减碳', '6.1 阶段成本对比', '6.2 成本构成']
       .map(name => workbook.getWorksheet(name)!)
     expect(chartSheets.map(sheet => String(sheet.getCell('A1').value))).toEqual([
-      '3.1 排放构成', '3.2 各阶段排放与回收减碳', '3.3 阶段成本对比', '3.4 成本构成',
+      '5.1 排放构成', '5.2 各阶段排放与回收减碳', '6.1 阶段成本对比', '6.2 成本构成',
     ])
     expect(chartSheets[0].getCell('A2').value).toBe('阶段')
     expect(chartSheets[0].getCell('A6').value).toBe('回收减碳（不计入占比）')
@@ -416,11 +435,12 @@ describe('report follows the official template', () => {
     expect(headers('2.2 建材运输阶段')).toEqual([...TEMPLATE_HEADERS.transport])
     expect(headers('2.3 建造阶段')).toEqual([...TEMPLATE_HEADERS.construction])
     expect(headers('2.4 回收利用')).toEqual([...TEMPLATE_HEADERS.recycling])
-    expect(headers('3.数据汇总')).toEqual(TEMPLATE_SUMMARY_HEADERS)
+    expect(headers('3.碳排放及成本计算分阶段汇总')).toEqual(TEMPLATE_SUMMARY_HEADERS)
+    expect(headers('4. 碳排放总量及强度指标')).toEqual(TEMPLATE_INDICATOR_HEADERS)
 
-    const titles = ['1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用', '3.数据汇总']
+    const titles = ['1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用', '3.碳排放及成本计算分阶段汇总', '4. 碳排放总量及强度指标']
       .map(name => String(workbook.getWorksheet(name)!.getCell('A1').value))
-    expect(titles).toEqual(['1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用', '3.数据汇总'])
+    expect(titles).toEqual(['1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用', '3.碳排放及成本计算分阶段汇总', '4. 碳排放总量及强度指标'])
 
     /* 编制依据同时写明两个国家标准，且不含省级核算导则。 */
     const shared = new AdmZip(bytes).readAsText('xl/sharedStrings.xml')

@@ -907,7 +907,7 @@ describe('CarbonLedger API (e2e)', () => {
       expect(metadata).toMatchObject({ format: 'png' })
       expect(metadata.width!).toBeGreaterThan(800)
     }
-    for (const caption of ['图 3-1 排放构成', '图 3-2 各阶段排放与回收减碳', '图 3-3 阶段成本对比', '图 3-4 成本构成']) {
+    for (const caption of ['图 5-1 排放构成', '图 5-2 各阶段排放与回收减碳', '图 6-1 阶段成本对比', '图 6-2 成本构成']) {
       expect(document).toContain(caption)
     }
   })

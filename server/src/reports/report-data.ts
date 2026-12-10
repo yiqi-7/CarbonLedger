@@ -31,9 +31,10 @@ export const SECTION_TITLES = {
   declaration: '声明与签署',
   overview: '1. 项目概况',
   calculation: '2.建筑碳排放与成本计算',
-  summary: '3.数据汇总',
-  emissionChart: '碳排放分析图',
-  costChart: '成本分析图',
+  summary: '3.碳排放及成本计算分阶段汇总',
+  indicators: '4. 碳排放总量及强度指标',
+  emissionChart: '5. 碳排放分析图',
+  costChart: '6. 成本分析图',
 } as const
 
 /** 1. 项目概况表的表头（与模板一致）。 */
@@ -211,6 +212,8 @@ export interface ReportData {
   projectRows: [string, string][]
   stages: ReportStage[]
   summary: ReportTable
+  /** 「4. 碳排放总量及强度指标」：一行 6 个指标。 */
+  indicators: ReportTable
   /** 「碳排放分析图」「成本分析图」两个小节的图表数据，按输出顺序排列。 */
   charts: { emission: ReportChart[]; cost: ReportChart[] }
   totals: {
@@ -261,11 +264,19 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
   const lifecycle = [...stages, { name: '回收', emission: recyclingEmission, cost: recyclingCost }]
 
   const stageLabel = (name: string) => `${name}阶段`
+  /* 阶段表「占比」：该行碳排放 ÷ 本阶段合计；阶段合计为 0 时显示「—」。 */
+  const stageShare = (value: unknown, total: number) => {
+    const numeric = toFiniteNumber(value) ?? 0
+    return total > 0 ? percentText(Math.abs(numeric) / total * 100) : DASH
+  }
   const emissionShare = (emission: number) => grossEmission > 0 ? percentText(emission / grossEmission * 100) : DASH
   const costShare = (cost: number) => positiveCost > 0 ? percentText(cost / positiveCost * 100) : DASH
-  const unitAreaEmission = (emission: number) => buildingArea > 0 ? unitAreaText(emission * 1000 / buildingArea) : DASH
-  const costPerEmission = (emission: number, cost: number) => emission > 0 ? unitCostText(cost * 10000 / emission) : DASH
   const gridFactor = toFiniteNumber(project.gridEmissionFactor)
+  /* 从 2024-03-01 / 2024年3月1日 这类文本里取出 4 位年份。 */
+  const yearOf = (value?: string | null): string => {
+    const matched = /(19|20)\d{2}/.exec(String(value ?? ''))
+    return matched ? matched[0] : ''
+  }
 
   const areaSplit = (): string => {
     const above = toFiniteNumber(project.aboveGroundArea)
@@ -280,11 +291,13 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
     return '未填写'
   }
 
+  /* 模板 12.10 版：2.1/2.2/2.3 每张表末列新增「占比」（该行碳排放占本阶段合计的比例，%）。 */
+  const buildTotalEmission = Number(summary.build?.totalEmission) || 0
   const buildTable: ReportTable = {
-    headers: ['材料名称', '类型', '用量', '碳排放因子', '碳排放量', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数'],
-    widths: [1900, 900, 1000, 950, 1050, 800, 800, 800, 700, 738],
-    numeric: [4, 5, 6, 7, 8, 9],
-    formats: ['@', '@', '@', '0.000', '0.000', '0.00', '0.00', '0.00', '0.000', '0.000'],
+    headers: ['材料名称', '类型', '用量', '碳排放因子', '碳排放量', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数', '占比'],
+    widths: [1650, 780, 900, 900, 1000, 760, 760, 760, 650, 650, 628],
+    numeric: [4, 5, 6, 7, 8, 9, 10],
+    formats: ['@', '@', '@', '0.000', '0.000', '0.00', '0.00', '0.00', '0.000', '0.000', '0.0'],
     rows: [
       ...snapshot.buildMaterials.map(item => [
         item.materialName,
@@ -297,17 +310,19 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
         wanYuanText(item.totalPrice),
         factorText(item.recyclingFactor),
         factorText(item.recyclingCoefficient),
+        stageShare(item.emissionAmount, buildTotalEmission),
       ]),
-      ['汇总', '', '', '', emissionText(summary.build?.totalEmission), '', '', wanYuanText(buildCost), '', ''],
+      ['汇总', '', '', '', emissionText(summary.build?.totalEmission), '', '', wanYuanText(buildCost), '', '', buildTotalEmission > 0 ? percentText(100) : DASH],
     ],
     summaryRow: true,
   }
 
+  const transportTotalEmission = Number(summary.transport?.totalEmission) || 0
   const transportTable: ReportTable = {
-    headers: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子 (kgCO₂/t·km)', '碳排放量', '运输单价（元）', '运输总价（元）'],
-    widths: [1750, 1300, 700, 700, 700, 1150, 1000, 800, 1538],
-    numeric: [2, 3, 5, 6, 7, 8],
-    formats: ['@', '@', '0.000', '0.000', '@', '0.000', '0.000', '0.00', '0.00'],
+    headers: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子 (kgCO₂/t·km)', '碳排放量', '运输单价（元）', '运输总价（元）', '占比'],
+    widths: [1500, 1150, 700, 700, 700, 1150, 1000, 800, 1300, 628],
+    numeric: [2, 3, 5, 6, 7, 8, 9],
+    formats: ['@', '@', '0.000', '0.000', '@', '0.000', '0.000', '0.00', '0.00', '0.0'],
     rows: [
       ...snapshot.transportRecords.map(item => [
         item.vehicleName,
@@ -319,17 +334,19 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
         emissionText(item.emissionAmount),
         yuanText(item.transportUnitPrice),
         yuanText(item.transportTotalPrice * 10000),
+        stageShare(item.emissionAmount, transportTotalEmission),
       ]),
-      ['汇总', '', quantityText(snapshot.transportRecords.reduce((sum, item) => sum + item.transportQuantity, 0)), '', '', '', emissionText(summary.transport?.totalEmission), '', yuanText(transportCost * 10000)],
+      ['汇总', '', quantityText(snapshot.transportRecords.reduce((sum, item) => sum + item.transportQuantity, 0)), '', '', '', emissionText(summary.transport?.totalEmission), '', yuanText(transportCost * 10000), transportTotalEmission > 0 ? percentText(100) : DASH],
     ],
     summaryRow: true,
   }
 
+  const constructionTotalEmission = (Number(summary.construction?.totalEmission) || 0) / 1000
   const constructionTable: ReportTable = {
-    headers: ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源总耗', '碳排放因子', '碳排放量', '台班单价（元）', '台班总价（万元）'],
-    widths: [1900, 700, 700, 1100, 1100, 950, 1000, 850, 1338],
-    numeric: [1, 3, 4, 5, 6, 7, 8],
-    formats: ['@', '0.000', '@', '@', '@', '0.000', '0.000', '0.00', '0.00'],
+    headers: ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源总耗', '碳排放因子', '碳排放量', '台班单价（元）', '台班总价（万元）', '占比'],
+    widths: [1600, 700, 700, 1000, 1000, 900, 950, 800, 1100, 628],
+    numeric: [1, 3, 4, 5, 6, 7, 8, 9],
+    formats: ['@', '0.000', '@', '@', '@', '0.000', '0.000', '0.00', '0.00', '0.0'],
     rows: [
       ...snapshot.constructionRecords.map(item => [
         item.machineryName,
@@ -341,8 +358,9 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
         emissionText(item.emissionAmount / 1000),
         yuanText(item.shiftUnitPrice),
         wanYuanText(item.totalPrice),
+        stageShare((Number(item.emissionAmount) || 0) / 1000, constructionTotalEmission),
       ]),
-      ['汇总', quantityText(summary.construction?.totalShiftCount), '', '', '', '', emissionText((summary.construction?.totalEmission ?? 0) / 1000), '', wanYuanText(constructionCost)],
+      ['汇总', quantityText(summary.construction?.totalShiftCount), '', '', '', '', emissionText((summary.construction?.totalEmission ?? 0) / 1000), '', wanYuanText(constructionCost), constructionTotalEmission > 0 ? percentText(100) : DASH],
     ],
     summaryRow: true,
   }
@@ -368,34 +386,54 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
     summaryRow: true,
   }
 
+  /* 模板 12.10 版「3. 碳排放及成本计算分阶段汇总」：5 列，单位面积/单位碳排放成本两列移到第 4 节指标表。 */
   const summaryTable: ReportTable = {
-    /*
-     * 列名按模板 3. 数据汇总 表：单位括号用半角、tCO2e 用普通数字（模板即如此）。
-     * 两个「单位」括号内保留本平台实际口径（kgCO₂e/㎡、元/tCO₂e）：
-     * 模板写的是 tCO2e/㎡ 与 tCO2e/万元，前者会让数值缩小 1000 倍、后者与列内数值量纲相反，
-     * 与「保留现有数值口径与单位」冲突，故只沿用列名、不沿用错误单位。
-     */
-    headers: ['阶段', '碳排放总量(tCO2e)', '单位面积碳排放量(kgCO2e/㎡)', '成本（万元）', '单位碳排放成本(元/tCO2e)', '碳排放占比（%）', '成本占比（%）'],
-    /* 第 5 列放宽：表头「单位碳排放成本(元/tCO2e)」在半角括号下需要更宽的列，否则会在「元/」处断行。 */
-    widths: [1450, 1400, 1400, 1000, 1900, 900, 688],
-    numeric: [1, 2, 3, 4],
-    formats: ['@', '0.000', '0.00', '0.00', '0', '0.0', '0.0'],
+    headers: ['阶段', '碳排放总量(tCO2e)', '成本（万元）', '碳排放占比（%）', '成本占比（%）'],
+    widths: [2400, 2200, 1800, 1600, 1638],
+    numeric: [1, 2],
+    formats: ['@', '0.000', '0.00', '0.0', '0.0'],
     rows: [
       ...lifecycle.map(stage => {
         const isRecycling = stage.name === '回收'
         return [
           stageLabel(stage.name),
           emissionText(stage.emission),
-          unitAreaEmission(stage.emission),
           wanYuanText(stage.cost),
-          costPerEmission(stage.emission, stage.cost),
           isRecycling ? '不计入' : emissionShare(stage.emission),
           isRecycling ? '不计入' : costShare(stage.cost),
         ]
       }),
-      ['汇总', emissionText(netEmission), unitAreaEmission(netEmission), wanYuanText(netCost), costPerEmission(netEmission, netCost), '-', '-'],
+      ['汇总', emissionText(netEmission), wanYuanText(netCost), '-', '-'],
     ],
     summaryRow: true,
+  }
+
+  /*
+   * 模板 12.10 版新增「4. 碳排放总量及强度指标」：一行 6 个指标。
+   * 单位建筑面积的建材/运输/施工强度按各阶段碳排放 ÷ 建筑面积换算；单位产值需要项目产值，缺省显示「—」。
+   */
+  const outputValue = toFiniteNumber(project.outputValueWanYuan)
+  const intensity = (emission: number) => buildingArea > 0 ? unitAreaText(emission * 1000 / buildingArea) : DASH
+  const indicatorTable: ReportTable = {
+    headers: [
+      '项目净碳排放总量(tCO2e）',
+      '单位面积碳排放强度(kgCO2e/m²）',
+      '单位建筑面积建材碳排放强度(kgCO2e/m²）',
+      '单位建筑面积运输碳排放强度(kgCO2e/m²）',
+      '单位建筑面积施工碳排放强度(kgCO2e/m²）',
+      '单位产值碳排放强度（tCO2e/万元）',
+    ],
+    widths: [1650, 1650, 1750, 1750, 1750, 1088],
+    numeric: [0, 1, 2, 3, 4, 5],
+    formats: ['0.000', '0.00', '0.00', '0.00', '0.00', '0.000'],
+    rows: [[
+      emissionText(netEmission),
+      intensity(netEmission),
+      intensity(stages[0].emission),
+      intensity(stages[1].emission),
+      intensity(stages[2].emission),
+      outputValue !== null && outputValue > 0 ? formatNumber(netEmission / outputValue, 3) : DASH,
+    ]],
   }
 
   /*
@@ -413,7 +451,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
       {
         key: 'emission-composition',
         title: '排放构成',
-        caption: '图 3-1 排放构成',
+        caption: '图 5-1 排放构成',
         kind: 'doughnut',
         unit: 'tCO₂e',
         decimals: 2,
@@ -428,7 +466,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
       {
         key: 'emission-stages',
         title: '各阶段排放与回收减碳',
-        caption: '图 3-2 各阶段排放与回收减碳',
+        caption: '图 5-2 各阶段排放与回收减碳',
         kind: 'bar',
         direction: 'horizontal',
         unit: 'tCO₂e',
@@ -442,7 +480,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
       {
         key: 'cost-stages',
         title: '阶段成本对比',
-        caption: '图 3-3 阶段成本对比',
+        caption: '图 6-1 阶段成本对比',
         kind: 'bar',
         /* 与前端分析页一致：纵向柱状，零线以上为正成本、以下为回收残值抵扣。 */
         direction: 'vertical',
@@ -455,7 +493,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
       {
         key: 'cost-composition',
         title: '成本构成',
-        caption: '图 3-4 成本构成',
+        caption: '图 6-2 成本构成',
         kind: 'doughnut',
         unit: '万元',
         decimals: 2,
@@ -506,8 +544,11 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
       ['建筑类型/功能', project.buildingType || DASH],
       ['地上/地下建筑面积', areaSplit()],
       ['结构形式', project.structureType || DASH],
+      /* 模板 12.10 版新增「层数/高度」：层与高度都缺失时保留【填写】占位。 */
+      ['层数/高度', `${project.floorCount?.trim() || BLANK}层${project.buildingHeight?.trim() || BLANK}米`],
       ['设计使用年限', yearText(project.designLife)],
-      ['核算期', yearText(project.accountingPeriod)],
+      /* 模板 12.10 版：「核算期」改为起止年份（优先取核算基准期，其次取开工/计划竣工年份）。 */
+      ['核算期', `${yearOf(project.reportBaselineStart) || yearOf(project.startDate) || BLANK}年到${yearOf(project.reportBaselineEnd) || yearOf(project.plannedCompletionDate) || BLANK}年`],
       ['主要能源系统', project.primaryEnergySystems || DASH],
       ['电网排放因子及年份', gridFactor === null ? DASH : `${gridFactorText(gridFactor)} kgCO₂e/kWh${project.gridEmissionFactorYear ? `（${project.gridEmissionFactorYear}年）` : ''}`],
     ],
@@ -518,6 +559,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
       { section: '2.4', title: '回收利用', heading: '2.4 回收利用', table: recyclingTable },
     ],
     summary: summaryTable,
+    indicators: indicatorTable,
     charts,
     totals: { grossEmission, netEmission, netCost, recyclingEmission, recyclingCost },
   }

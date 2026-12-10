@@ -77,7 +77,10 @@ export class PdfReportRenderer {
     }
 
     this.sectionTitle(document, SECTION_TITLES.summary)
-    this.table(document, data.summary, 7.6)
+    this.table(document, data.summary, 8)
+
+    this.sectionTitle(document, SECTION_TITLES.indicators)
+    this.table(document, data.indicators, 6.5)
 
     /* 分析页四张图：排放构成（环形）→ 各阶段排放与回收减碳（条形）→ 阶段成本对比（柱状）→ 成本构成（环形）。 */
     this.chartSection(document, SECTION_TITLES.emissionChart, data.charts.emission)

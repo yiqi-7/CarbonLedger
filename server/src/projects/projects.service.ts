@@ -135,6 +135,7 @@ export class ProjectsService implements OnModuleInit {
         reportBaselineEnd: dto.reportBaselineEnd ?? '',
         reportIssueDate: dto.reportIssueDate ?? '',
         floorCount: dto.floorCount ?? '',
+        buildingHeight: dto.buildingHeight ?? '',
         buildingType: dto.buildingType ?? '',
         structureType: dto.structureType ?? '',
         designLife: dto.designLife ?? '',
@@ -201,7 +202,7 @@ export class ProjectsService implements OnModuleInit {
   async update(projectId: number, userId: number, dto: UpdateProjectDto) {
     await this.assertOwner(projectId, userId)
     const data: Record<string, unknown> = {}
-    const textFields = ['projectName', 'province', 'cityDistrict', 'address', 'floorCount', 'buildingType', 'structureType', 'designLife', 'startDate', 'plannedCompletionDate', 'projectManager', 'accountingStandard', 'accountingPeriod', 'primaryEnergySystems', 'compilingOrganization', 'commissioningOrganization', 'reportNumber', 'reportBaselineStart', 'reportBaselineEnd', 'reportIssueDate'] as const
+    const textFields = ['projectName', 'province', 'cityDistrict', 'address', 'floorCount', 'buildingHeight', 'buildingType', 'structureType', 'designLife', 'startDate', 'plannedCompletionDate', 'projectManager', 'accountingStandard', 'accountingPeriod', 'primaryEnergySystems', 'compilingOrganization', 'commissioningOrganization', 'reportNumber', 'reportBaselineStart', 'reportBaselineEnd', 'reportIssueDate'] as const
     for (const field of textFields) {
       if (dto[field] !== undefined) data[field] = dto[field]
     }

@@ -54,6 +54,7 @@ export class AnalysisDataLoader {
         address: project.address,
         buildingArea: project.buildingArea,
         floorCount: project.floorCount,
+        buildingHeight: project.buildingHeight,
         buildingType: project.buildingType,
         structureType: project.structureType,
         designLife: project.designLife,

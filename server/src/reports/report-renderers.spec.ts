@@ -108,8 +108,9 @@ describe('report renderer output contracts', () => {
     expect(bytes.subarray(0, 2).toString()).toBe('PK')
     /* 工作表名沿用模板小节标题（去掉结尾冒号），章节编号一并保留；分析页图表数据表排在其后。 */
     expect(workbook.worksheets.map(sheet => sheet.name)).toEqual([
-      '封面', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用', '3.数据汇总',
-      '3.1 排放构成', '3.2 各阶段排放与回收减碳', '3.3 阶段成本对比', '3.4 成本构成',
+      '封面', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用',
+      '3.碳排放及成本计算分阶段汇总', '4. 碳排放总量及强度指标',
+      '5.1 排放构成', '5.2 各阶段排放与回收减碳', '6.1 阶段成本对比', '6.2 成本构成',
     ])
 
     const cover = workbook.getWorksheet('封面')!
@@ -126,16 +127,16 @@ describe('report renderer output contracts', () => {
     expect(build.getCell('A2').value).toBe('材料名称')
     expect(build.getCell('A3').value).toBe('汇总')
 
-    const summary = workbook.getWorksheet('3.数据汇总')!
-    expect(summary.getCell('F2').value).toBe('碳排放占比（%）')
+    const summary = workbook.getWorksheet('3.碳排放及成本计算分阶段汇总')!
+    expect(summary.getCell('D2').value).toBe('碳排放占比（%）')
     const summaryRows = new Map<string, ExcelJS.Row>()
     summary.eachRow(row => {
       const key = String(row.getCell(1).value ?? '')
       if (key) summaryRows.set(key, row)
     })
     expect(summaryRows.get('建材生产阶段')!.getCell(2).value).toBe(1.25)
-    expect(summaryRows.get('回收阶段')!.getCell(6).value).toBe('不计入')
-    expect(summaryRows.get('汇总')!.getCell(6).value).toBe('-')
+    expect(summaryRows.get('回收阶段')!.getCell(4).value).toBe('不计入')
+    expect(summaryRows.get('汇总')!.getCell(4).value).toBe('-')
   })
 
   it('renders a PDF document buffer with the report header and snapshot details', async () => {
@@ -176,7 +177,8 @@ describe('report renderer output contracts', () => {
     expect(document).toContain('编制单位')
     expect(document).toContain('建材生产')
     expect(document).toContain('成本分析图')
-    expect(document).toContain('数据汇总')
+    expect(document).toContain('碳排放及成本计算分阶段汇总')
+    expect(document).toContain('碳排放总量及强度指标')
     expect(document).toContain('张编制')
     expect(document).toContain('李审核')
     expect(document).toContain('王批准')
@@ -193,7 +195,7 @@ describe('report renderer output contracts', () => {
       expect(image).not.toBeNull()
       expect(await sharp(image!).metadata()).toMatchObject({ format: 'png', width: CHART_WIDTH, height: CHART_HEIGHT })
     }
-    for (const caption of ['图 3-1 排放构成', '图 3-2 各阶段排放与回收减碳', '图 3-3 阶段成本对比', '图 3-4 成本构成']) {
+    for (const caption of ['图 5-1 排放构成', '图 5-2 各阶段排放与回收减碳', '图 6-1 阶段成本对比', '图 6-2 成本构成']) {
       expect(document).toContain(caption)
     }
     /* 图注之下补注释：回收项不计入构成占比（位图里的图例另有灰显说明）。 */
@@ -251,18 +253,16 @@ describe('report renderer output contracts', () => {
     expect(construction[1][6]).toBe('2.500')
     expect(construction[2][6]).toBe('2.500')
     const lifecycle = tables.find(rows => rows[0][0] === '阶段')!
-    /* 列名沿用模板 3. 数据汇总 表；两个「单位」括号里保留本平台实际口径。 */
+    /* 模板 12.10 版：5 列；单位面积/单位碳排放成本移到第 4 节指标表。 */
     expect(lifecycle[0][1]).toBe('碳排放总量(tCO2e)')
-    expect(lifecycle[0][2]).toBe('单位面积碳排放量(kgCO2e/㎡)')
-    expect(lifecycle[0][3]).toBe('成本（万元）')
-    expect(lifecycle[0][4]).toBe('单位碳排放成本(元/tCO2e)')
+    expect(lifecycle[0][2]).toBe('成本（万元）')
+    expect(lifecycle[0][3]).toBe('碳排放占比（%）')
+    expect(lifecycle[0][4]).toBe('成本占比（%）')
     expect(lifecycle.slice(1).map(row => row[1])).toEqual(['1.250', '0.250', '2.500', '-0.100', '3.900'])
-    expect(lifecycle.slice(1).map(row => row[2])).toEqual(['12.50', '2.50', '25.00', '-1.00', '39.00'])
-    expect(lifecycle.slice(1).map(row => row[3])).toEqual(['5.00', '2.00', '3.00', '-1.00', '9.00'])
-    expect(lifecycle.slice(1).map(row => row[4])).toEqual(['40000', '80000', '12000', '—', '23077'])
+    expect(lifecycle.slice(1).map(row => row[2])).toEqual(['5.00', '2.00', '3.00', '-1.00', '9.00'])
     // 占比分母为正排放/正成本之和；回收与再利用为减碳抵扣，不参与占比
-    expect(lifecycle.slice(1).map(row => row[5])).toEqual(['31.3', '6.3', '62.5', '不计入', '-'])
-    expect(lifecycle.slice(1).map(row => row[6])).toEqual(['50.0', '20.0', '30.0', '不计入', '-'])
+    expect(lifecycle.slice(1).map(row => row[3])).toEqual(['31.3', '6.3', '62.5', '不计入', '-'])
+    expect(lifecycle.slice(1).map(row => row[4])).toEqual(['50.0', '20.0', '30.0', '不计入', '-'])
     const build = tables.find(rows => rows[0][0] === '材料名称')!
     expect(build.at(-1)!.slice(0, 1)).toEqual(['汇总'])
     expect(build.at(-1)![4]).toBe('1.250')
@@ -286,21 +286,18 @@ describe('report renderer output contracts', () => {
     expect(document).not.toContain('碳排放量（kgCO₂e）')
   })
 
-  it.each([0, -2])('shows a dash for Word cost per tonne on non-positive emissions (%s)', async emission => {
+  it('shows a dash for Word intensity indicators when the building area is missing', async () => {
     const data = snapshot()
-    data.summary.build.totalEmission = emission
-    data.summary.build.totalMaterialCost = 5
-    data.summary.transport.totalEmission = 1
-    data.summary.emission.netEmission = emission
+    data.project.buildingArea = 0
+    data.project.outputValueWanYuan = null
+    data.summary.emission.netEmission = 12.5
     const zip = new AdmZip(await new WordReportRenderer().render(data, wordMetadata))
-    const table = [...zip.readAsText('word/document.xml').matchAll(/<w:tbl>.*?<\/w:tbl>/g)]
-      .map(([value]) => value).find(value => value.includes('单位碳排放成本(元/tCO2e)'))!
-    const rows = [...table.matchAll(/<w:tr>(.*?)<\/w:tr>/g)].map(([, row]) =>
-      [...row.matchAll(/<w:t xml:space="preserve">(.*?)<\/w:t>/g)].map(([, value]) => value))
-    expect(rows[1][4]).toBe('—')
-    expect(rows[2][4]).toBe('0') // Positive emissions with zero cost still have a valid zero ratio.
-    expect(rows.at(-1)![4]).toBe('—')
-    expect(table).not.toMatch(/NaN|Infinity/)
+    const document = zip.readAsText('word/document.xml')
+    const indicators = wordTables(document).find(rows => rows[0][0] === '项目净碳排放总量(tCO2e）')!
+    /* 总面积缺失时：面积类强度与产值类强度显示「—」，净碳排放总量照常输出。 */
+    expect(indicators[1].slice(1)).toEqual(['—', '—', '—', '—', '—'])
+    expect(indicators[1][0]).toBe('12.500')
+    expect(document).not.toMatch(/NaN|Infinity/)
   })
 
   it('formats Word numbers with fixed decimals, no float tails and no exponent notation', async () => {
@@ -345,21 +342,25 @@ describe('report renderer output contracts', () => {
     expect(runs.filter(run => /\d\.\d{5,}/.test(run))).toEqual([])
 
     const build = tables.find(rows => rows[0][0] === '材料名称')!
-    expect(build[1].slice(2)).toEqual(['324 t', '1240.000', '401.760', '—', '900.00', '29.16', '0.000', '0.000'])
+    expect(build[1].slice(2)).toEqual(['324 t', '1240.000', '401.760', '—', '900.00', '29.16', '0.000', '0.000', '51.0'])
     const transport = tables.find(rows => rows[0][0] === '车辆')!
-    expect(transport[1].slice(5)).toEqual(['0.334', '2.044', '0.80', '24.00'])
+    expect(transport[1].slice(5)).toEqual(['0.334', '2.044', '0.80', '24.00', '13.2'])
     const construction = tables.find(rows => rows[0][0] === '机械名称')!
-    expect(construction[1].slice(3)).toEqual(['52.93 kg', '1693.76 kg', '2.632', '4.458', '1120.00', '3.58'])
+    expect(construction[1].slice(3)).toEqual(['52.93 kg', '1693.76 kg', '2.632', '4.458', '1120.00', '3.58', '43.6'])
     const recycling = tables.find(rows => rows[0][0] === '回收材料')!
     expect(recycling[1].slice(2)).toEqual(['65.4 t', '478.000', '0.800', '25.009', '2600.00', '17.00'])
     const lifecycle = tables.find(rows => rows[0][0] === '阶段')!
     expect(lifecycle.slice(1).map(row => row[1])).toEqual(['788.102', '15.504', '10.234', '-314.859', '498.981'])
-    expect(lifecycle[1][2]).toBe('9.12') // 788.102 t ÷ 86400 ㎡ × 1000 = 9.1215… kgCO₂e/㎡
-    expect(lifecycle[1][4]).toBe('2522') // 198.76 万元 × 10000 ÷ 788.102 t = 2522.0085…
-    expect(lifecycle.at(-1)!.slice(1, 6)).toEqual(['498.981', '5.78', '127.59', '2557', '-'])
-    // 分母分别为正排放 813.839…、正成本 202.3464；回收与再利用不参与占比，显示“不计入”
-    expect(lifecycle.slice(1).map(row => row[5])).toEqual(['96.8', '1.9', '1.3', '不计入', '-'])
-    expect(lifecycle.slice(1).map(row => row[6])).toEqual(['98.2', '0.0', '1.8', '不计入', '-'])
+    expect(lifecycle[1][2]).toBe('198.76') // 建材成本（万元）
+    expect(lifecycle.slice(1).map(row => row[2])).toEqual(['198.76', '0.00', '3.58', '-74.75', '127.59'])
+    expect(lifecycle.at(-1)!.slice(1)).toEqual(['498.981', '127.59', '-', '-'])
+    // 分母分别为正排放 813.839…、正成本 202.344；回收与再利用不参与占比，显示“不计入”
+    expect(lifecycle.slice(1).map(row => row[3])).toEqual(['96.8', '1.9', '1.3', '不计入', '-'])
+    expect(lifecycle.slice(1).map(row => row[4])).toEqual(['98.2', '0.0', '1.8', '不计入', '-'])
+    /* 单位面积强度移到第 4 节指标表：788.102 t ÷ 86400 ㎡ × 1000 = 9.12 kgCO₂e/㎡。 */
+    const indicators = tables.find(rows => rows[0][0] === '项目净碳排放总量(tCO2e）')!
+    expect(indicators[1][0]).toBe('498.981')
+    expect(indicators[1][1]).toBe('5.78')
     expect(document).toContain('建材生产阶段')
     expect(document).toContain('2.4 回收利用')
     expect(document).not.toContain('碳排放量（kgCO₂e）')
@@ -408,7 +409,7 @@ describe('report renderer output contracts', () => {
     const [composition, stages] = data.charts.emission
 
     expect(composition.kind).toBe('doughnut')
-    expect(composition.caption).toBe('图 3-1 排放构成')
+    expect(composition.caption).toBe('图 5-1 排放构成')
     expect(composition.labels).toEqual(['建材生产阶段', '建材运输阶段', '建造阶段'])
     expect(composition.values).toEqual([1.25, 0.25, 0.0005])
     /* 回收减碳是负值，不参与构成占比，仅作为灰显说明项。 */
@@ -417,7 +418,7 @@ describe('report renderer output contracts', () => {
 
     expect(stages.kind).toBe('bar')
     expect(stages.direction).toBe('horizontal')
-    expect(stages.caption).toBe('图 3-2 各阶段排放与回收减碳')
+    expect(stages.caption).toBe('图 5-2 各阶段排放与回收减碳')
     expect(stages.values).toEqual([1.25, 0.25, 0.0005, -0.1])
   })
 
@@ -434,11 +435,11 @@ describe('report renderer output contracts', () => {
 
     expect(stages.kind).toBe('bar')
     expect(stages.direction).toBe('vertical')
-    expect(stages.caption).toBe('图 3-3 阶段成本对比')
+    expect(stages.caption).toBe('图 6-1 阶段成本对比')
     expect(stages.values).toEqual([5, 2, 3, -1])
 
     expect(composition.kind).toBe('doughnut')
-    expect(composition.caption).toBe('图 3-4 成本构成')
+    expect(composition.caption).toBe('图 6-2 成本构成')
     expect(composition.labels).toEqual(['建材生产阶段', '建材运输阶段', '建造阶段'])
     expect(composition.values).toEqual([5, 2, 3])
     /* 回收残值单独列示、标注「不计入」，不进入成本构成占比。 */

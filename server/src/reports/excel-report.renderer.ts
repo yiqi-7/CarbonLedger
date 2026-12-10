@@ -45,7 +45,7 @@ function sheetNameOf(heading: string): string {
 
 /**
  * Excel 导出与 Word/PDF 使用同一套报告数据，工作表名与表头沿用模板写法：
- * 封面 → 1. 项目概况 → 2.1~2.4 四个阶段 → 3.数据汇总，每个阶段一张工作表；
+ * 封面 → 1. 项目概况 → 2.1~2.4 四个阶段 → 3.分阶段汇总 → 4.指标，每个阶段一张工作表；
  * 末尾追加 3.1~3.4 四张图表数据表（ExcelJS 不支持原生图表部件，用数据表 + 图注说明代替）。
  */
 export class ExcelReportRenderer {
@@ -71,13 +71,16 @@ export class ExcelReportRenderer {
     const summary = workbook.addWorksheet(SECTION_TITLES.summary)
     this.writeTableSheet(summary, SECTION_TITLES.summary, data.summary)
 
+    const indicators = workbook.addWorksheet(SECTION_TITLES.indicators)
+    this.writeTableSheet(indicators, SECTION_TITLES.indicators, data.indicators)
+
     /*
-     * 分析页图表：ExcelJS 不支持原生图表部件，按「3.1~3.4」独立工作表写入图表数据 +
-     * 图注说明（含图表类型与单位），原有工作表名与顺序保持不变，新表排在 3.数据汇总之后。
+     * 分析页图表：ExcelJS 不支持原生图表部件，按「5.1~5.2 / 6.1~6.2」独立工作表写入图表数据 +
+     * 图注说明（含图表类型与单位），工作表顺序与报告章节（5. 碳排放分析图、6. 成本分析图）一致。
      */
     const chartSheets = [
-      ...data.charts.emission.map((chart, index) => ({ name: `3.${index + 1} ${chart.title}`, chart })),
-      ...data.charts.cost.map((chart, index) => ({ name: `3.${index + 3} ${chart.title}`, chart })),
+      ...data.charts.emission.map((chart, index) => ({ name: `5.${index + 1} ${chart.title}`, chart })),
+      ...data.charts.cost.map((chart, index) => ({ name: `6.${index + 1} ${chart.title}`, chart })),
     ]
     for (const { name, chart } of chartSheets) {
       const sheet = workbook.addWorksheet(name)

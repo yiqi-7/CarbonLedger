@@ -20,6 +20,11 @@ export class CreateProjectDto {
   @IsString() @MaxLength(50) cityDistrict: string = ''
   @IsString() @MaxLength(200) address: string = ''
   @IsString() @MaxLength(50) floorCount: string = ''
+
+  /** 建筑高度（米），与层数一起输出到报告「层数/高度」一行 */
+  @IsOptional()
+  @IsString() @MaxLength(50)
+  buildingHeight?: string = ''
   @IsString() @MaxLength(50) buildingType: string = ''
   @IsString() @MaxLength(100) structureType: string = ''
   @IsString() @MaxLength(50) designLife: string = ''
@@ -64,6 +69,8 @@ export class UpdateProjectDto {
   @IsOptional() @IsString() @MaxLength(50) cityDistrict?: string
   @IsOptional() @IsString() @MaxLength(200) address?: string
   @IsOptional() @IsString() @MaxLength(50) floorCount?: string
+
+  @IsOptional() @IsString() @MaxLength(50) buildingHeight?: string
   @IsOptional() @IsString() @MaxLength(50) buildingType?: string
   @IsOptional() @IsString() @MaxLength(100) structureType?: string
   @IsOptional() @IsString() @MaxLength(50) designLife?: string

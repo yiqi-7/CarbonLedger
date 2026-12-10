@@ -8,6 +8,8 @@ export interface ProjectInfo {
   address: string
   buildingArea: number
   floorCount: string
+  /** 建筑高度（米），模板「层数/高度」一行使用 */
+  buildingHeight?: string
   buildingType: string
   structureType: string
   designLife: string

@@ -71,6 +71,7 @@ model Project {
   reportReviewer            String   @default("")
   reportApprover            String   @default("")
   floorCount                String   @default("")
+  buildingHeight            String   @default("")
   buildingType              String   @default("")
   structureType             String   @default("")
   designLife                String   @default("")

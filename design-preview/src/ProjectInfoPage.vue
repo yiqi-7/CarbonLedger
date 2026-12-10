@@ -35,6 +35,7 @@ function formOf(project) {
     city: project?.cityDistrict || '',
     area: String(project?.buildingArea ?? ''),
     floors: project?.floorCount || '',
+    height: project?.buildingHeight || '',
     buildingType: project?.buildingType || '公共建筑',
     structure: project?.structureType || '',
     life: project?.designLife || '',
@@ -109,6 +110,7 @@ async function save() {
       buildingType: f.buildingType,
       buildingArea: area,
       floorCount: f.floors,
+      buildingHeight: f.height,
       structureType: f.structure,
       designLife: f.life,
       startDate: f.start,
@@ -187,6 +189,7 @@ async function removeProjectImage() {
               <label>建筑类型 / 功能<select v-model="form.buildingType"><option v-for="t in buildingTypes" :key="t">{{t}}</option></select></label>
               <label>总建筑面积（㎡）<input v-model="form.area" type="number" min="0.000001" placeholder="例如：48600"/></label>
               <label>楼层数<input v-model="form.floors" placeholder="例如：地上18层 / 地下2层"/></label>
+              <label>建筑高度（米）<input v-model="form.height" placeholder="例如：45"/></label>
               <label>结构形式<input v-model="form.structure" placeholder="如 框架剪力墙结构"/></label>
               <label>设计使用年限<input v-model="form.life" placeholder="如 50 年"/></label>
               <label>核算期<select v-model="form.period" @change="applyRegionalFactor"><option value="">请选择核算年度</option><option v-for="y in ACCOUNTING_YEARS" :key="y" :value="String(y)">{{y}} 年度</option><option v-if="form.period && !ACCOUNTING_YEARS.includes(Number(form.period))" :value="form.period">{{form.period}}（历史填写）</option></select></label>
