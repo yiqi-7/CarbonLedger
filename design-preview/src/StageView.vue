@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Plus, Upload, Download, Trash2, X, RefreshCw, Save } from 'lucide-vue-next'
+import { Plus, Upload, Download, Trash2, X, RefreshCw, Save, Check } from 'lucide-vue-next'
 import { useWorkspace, number as n, stageNames } from './useWorkspace.js'
 import { apiRequest } from './api.js'
 import { defaultTransportDistance } from './transportDefaults.js'
@@ -165,6 +165,7 @@ async function refreshData() {
   error.value = ''
   try {
     await props.refresh?.()
+    priceEdits.value = {}
   } catch (e) {
     error.value = e.message || '刷新失败，请重试'
   } finally {
@@ -175,6 +176,9 @@ async function refreshData() {
 watch(() => props.page, () => {
   importMessage.value = ''
   cancelDrafts()
+  priceEdits.value = {}
+  priceHint.value = ''
+  clearTimeout(priceHintTimer)
   // 建材阶段的材料名称依赖项目级因子库，进页就先拉一次（失败会降级成纯文本输入）
   if (stageIndex.value === 0) loadBuildFactors()
 })
@@ -224,6 +228,8 @@ watch([stageIndex, () => stageRows.value.length], () => {
   if (tablePage.value > tablePageCount.value) tablePage.value = tablePageCount.value
   if (stageRows.value.length <= tablePageSize.value) tablePage.value = 1
 })
+/* 翻页/切换每页条数时丢弃未提交的价格输入，避免旧页面的编辑值串到新页面 */
+watch([tablePage, tablePageSize], () => { priceEdits.value = {} })
 
 /* 草稿行数组：每项 = { key, form, distanceTouched, invalid }
    key 用于 :key 与聚焦定位；distanceTouched / invalid 是「这一行」的状态，不跨行共享。 */
@@ -231,6 +237,10 @@ const drafts = ref([])
 const inlineSaving = ref(false)
 const inlineError = ref('')
 const inlineMessage = ref('')
+/* 已有记录价格列的行内编辑状态：key = 阶段:记录 id:字段 */
+const priceEdits = ref({})
+const priceHint = ref('')
+let priceHintTimer = 0
 const tableEl = ref(null)
 const transportStandards = ref([])
 const machineryStandards = ref([])
@@ -581,6 +591,153 @@ async function saveAll() {
     inlineError.value = created > 0 ? `另有 ${failed.length} 行保存失败（${detail}），已保留在表格里` : `保存失败（${detail}）`
   }
 }
+
+/* ---------------- 已有记录的价格行内编辑 ----------------
+   价格列在表格里直接改：失焦（change）或回车时校验并 PATCH 保存；
+   保存成功后重新拉取本阶段数据，服务端重算的总价/残值随表格一起更新。
+   新增记录的多行草稿仍走原来的「保存全部」，两套状态互不干扰。 */
+const PRICE_EDITORS = [
+  {
+    5: { field: 'marketPrice', label: '市场价', rule: 'nonNegative', nullable: true, placeholder: '选填' },
+    6: { field: 'unitPrice', label: '成交价', rule: 'positive', nullable: false, placeholder: '必填' },
+  },
+  { 7: { field: 'transportUnitPrice', label: '运输单价', rule: 'nonNegative', nullable: false, placeholder: '必填' } },
+  { 6: { field: 'shiftUnitPrice', label: '台班单价', rule: 'nonNegative', nullable: false, placeholder: '必填' } },
+  { 6: { field: 'recyclingUnitPrice', label: '回收单价', rule: 'nonNegative', nullable: false, placeholder: '必填' } },
+]
+const priceEditorOf = (stage, index) => PRICE_EDITORS[stage]?.[index] || null
+const priceStateKey = (stage, row, field) => `${stage}:${row.id}:${field}`
+const priceTextOf = value => value == null || value === '' ? '' : String(value)
+function priceStateOf(row, index) {
+  const editor = priceEditorOf(stageIndex.value, index)
+  return editor ? priceEdits.value[priceStateKey(stageIndex.value, row, editor.field)] || null : null
+}
+function priceValueOf(row, index) {
+  const editor = priceEditorOf(stageIndex.value, index)
+  if (!editor) return ''
+  const state = priceEdits.value[priceStateKey(stageIndex.value, row, editor.field)]
+  return state ? state.value : priceTextOf(row[editor.field])
+}
+const priceSavingOf = (row, index) => priceStateOf(row, index)?.saving === true
+const priceInvalidOf = (row, index) => priceStateOf(row, index)?.invalid === true
+function flashPriceHint(text) {
+  clearTimeout(priceHintTimer)
+  priceHint.value = text
+  priceHintTimer = setTimeout(() => { priceHint.value = '' }, 2400)
+}
+function onPriceInput(row, index, event) {
+  const editor = priceEditorOf(stageIndex.value, index)
+  if (!editor) return
+  const key = priceStateKey(stageIndex.value, row, editor.field)
+  const state = priceEdits.value[key]
+  if (state) {
+    state.value = event.target.value
+    state.invalid = false
+    return
+  }
+  priceEdits.value[key] = { value: event.target.value, saving: false, invalid: false, pending: false, submittingValue: '' }
+}
+/* Esc 放弃本次输入，恢复服务端值（不发请求） */
+function resetPrice(row, index) {
+  const editor = priceEditorOf(stageIndex.value, index)
+  if (!editor) return
+  const key = priceStateKey(stageIndex.value, row, editor.field)
+  if (priceEdits.value[key]?.saving) return
+  delete priceEdits.value[key]
+}
+/* 校验或请求失败：把输入框还原成旧值，并沿用现有的 inline-error 条提示原因 */
+function rejectPrice(key, editor, original, message) {
+  const state = priceEdits.value[key]
+  if (state) {
+    state.value = priceTextOf(original)
+    state.invalid = true
+    state.saving = false
+    state.pending = false
+    setTimeout(() => {
+      const current = priceEdits.value[key]
+      if (current && !current.saving) current.invalid = false
+    }, 2400)
+  }
+  inlineError.value = `${message}，已还原原值`
+}
+function priceFailureText(error) {
+  const message = String(error?.message || '').trim()
+  if (!message || /failed to fetch|networkerror|load failed|network request failed/i.test(message)) {
+    return '网络异常，请检查连接后重试'
+  }
+  return message
+}
+async function commitPrice(row, index) {
+  const stage = stageIndex.value
+  const editor = priceEditorOf(stage, index)
+  if (!editor || row.id == null) return
+  const key = priceStateKey(stage, row, editor.field)
+  const state = priceEdits.value[key]
+  if (!state) return
+  if (state.saving) {
+    // 保存中再次触发：值变了就记下来，等当前请求结束后以最后一次为准
+    if (String(state.value ?? '').trim() !== state.submittingValue) state.pending = true
+    return
+  }
+  const projectId = props.project?.id
+  if (!projectId) { inlineError.value = '缺少项目信息，无法保存价格'; return }
+  const target = stageRows.value.find(item => item.id === row.id) || row
+  const original = target[editor.field]
+  const originalText = priceTextOf(original)
+  const raw = String(state.value ?? '').trim()
+  // 值没变化（含小数写法/首尾空格不同）就不发请求，直接恢复服务端展示
+  if (raw === originalText || (raw !== '' && original != null && Number(raw) === Number(original))) {
+    delete priceEdits.value[key]
+    return
+  }
+  let value = null
+  if (raw === '') {
+    if (!editor.nullable) { rejectPrice(key, editor, original, `${editor.label}不能为空`); return }
+  } else {
+    const parsed = Number(raw)
+    const valid = Number.isFinite(parsed) && (editor.rule === 'positive' ? parsed > 0 : parsed >= 0)
+    if (!valid) {
+      rejectPrice(key, editor, original, editor.rule === 'positive' ? `${editor.label}必须大于 0` : `${editor.label}不能小于 0`)
+      return
+    }
+    value = parsed
+  }
+  state.saving = true
+  state.invalid = false
+  state.submittingValue = raw
+  inlineError.value = ''
+  try {
+    await apiRequest(`/projects/${projectId}/${paths[stage]}/${target.id}`, {
+      method: 'PATCH',
+      body: { [editor.field]: value },
+    })
+  } catch (error) {
+    rejectPrice(key, editor, original, `${editor.label}保存失败：${priceFailureText(error)}`)
+    return
+  }
+  let refreshed = true
+  try {
+    await props.refresh?.()
+  } catch {
+    // 刷新失败不掩盖「已保存」：保留刚提交的值，用户可手动点「刷新数据」
+    refreshed = false
+  }
+  const pending = state.pending === true
+  state.saving = false
+  state.pending = false
+  if (refreshed && !pending) {
+    delete priceEdits.value[key]
+  } else if (!pending) {
+    // 只有「刷新失败」时才需要保留刚提交的值；有待提交的新值时不能覆盖用户后输入的内容
+    state.value = priceTextOf(value)
+  }
+  flashPriceHint(`已保存 · ${editor.label}`)
+  if (pending) {
+    // 后一次输入覆盖前一次：用最新值再提交一遍
+    const latest = stageRows.value.find(item => item.id === target.id) || target
+    if (stage === stageIndex.value) await commitPrice(latest, index)
+  }
+}
 </script>
 
 <template>
@@ -621,7 +778,7 @@ async function saveAll() {
       <header class="stage-analysis-head">
         <div class="stage-head-main"><h2>{{ analysisTitles[stageIndex] }}</h2></div>
         <div v-if="stageIndex === 0" class="stage-head-side">
-          <a class="price-guide-link stage-price-link" href="https://www.zjzj.net/" target="_blank" rel="noopener noreferrer">市场指导价格</a>
+          <a class="price-guide-link stage-price-link" href="https://www.zjzj.net/index?m=index" target="_blank" rel="noopener noreferrer">市场指导价格</a>
         </div>
         <div v-if="stageIndex === 0" class="stage-head-tail" aria-hidden="true"></div>
       </header>
@@ -705,6 +862,7 @@ async function saveAll() {
           <h2>{{ importTitles[stageIndex] }} · 分项导入清单</h2>
         </div>
         <div class="stage-import-actions">
+          <span v-if="priceHint" class="price-save-hint" role="status"><Check :size="13"/>{{ priceHint }}</span>
           <template v-if="drafts.length && stageIndex !== 3">
             <button class="outline-btn" type="button" :disabled="inlineSaving" @click="cancelDrafts"><X :size="15"/>取消</button>
             <button class="primary-btn" type="button" :disabled="inlineSaving || busy" @click="saveAll"><Save :size="16"/>{{ inlineSaving ? '保存中…' : '保存全部' }}</button>
@@ -720,7 +878,28 @@ async function saveAll() {
           <thead><tr><th v-for="header in stageColumns" :key="header">{{ header }}</th><th>操作</th></tr></thead>
           <tbody>
             <tr v-for="(row, index) in pagedRows" :key="row.id || index">
-              <td v-for="(cell, cellIndex) in cells(stageIndex, row)" :key="cellIndex"><span :class="{ 'tabular-nums': isNumericCell(stageIndex, cellIndex) }">{{ cell }}</span></td>
+              <td v-for="(cell, cellIndex) in cells(stageIndex, row)" :key="cellIndex">
+                <!-- 已有记录的价格列直接可改：失焦或回车自动 PATCH，其余列保持只读文本 -->
+                <input
+                  v-if="row.id != null && priceEditorOf(stageIndex, cellIndex)"
+                  class="cell-input price-inline"
+                  :class="{ 'is-saving': priceSavingOf(row, cellIndex), 'is-invalid': priceInvalidOf(row, cellIndex) }"
+                  type="number"
+                  step="any"
+                  :value="priceValueOf(row, cellIndex)"
+                  :placeholder="priceEditorOf(stageIndex, cellIndex).placeholder"
+                  :disabled="priceSavingOf(row, cellIndex)"
+                  :aria-label="priceEditorOf(stageIndex, cellIndex).label"
+                  :title="`${priceEditorOf(stageIndex, cellIndex).label}：失焦或回车自动保存`"
+                  :data-record-id="row.id"
+                  :data-price-field="priceEditorOf(stageIndex, cellIndex).field"
+                  @input="onPriceInput(row, cellIndex, $event)"
+                  @change="commitPrice(row, cellIndex)"
+                  @keydown.enter.prevent="commitPrice(row, cellIndex)"
+                  @keydown.esc.prevent="resetPrice(row, cellIndex)"
+                />
+                <span v-else :class="{ 'tabular-nums': isNumericCell(stageIndex, cellIndex) }">{{ cell }}</span>
+              </td>
               <td><button class="mini-btn reject" type="button" :disabled="busy" @click="deleteRecord(stageIndex, row)"><Trash2 :size="14"/>删除</button></td>
             </tr>
 
@@ -821,13 +1000,25 @@ async function saveAll() {
 /* ---------- 行内录入行 ---------- */
 .inline-error { margin-top: -6px; }
 .stage-table .inline-row > td { vertical-align: middle; padding: 8px 8px; background: #f6fbff; }
-.stage-table .inline-row .cell-input {
+.stage-table .inline-row .cell-input,
+.stage-table .price-inline {
   width: 100%; min-width: 64px; height: 34px; box-sizing: border-box;
   padding: 0 8px; font-size: 13px; color: #1f3b57;
   border: 1px solid #cbddec; border-radius: 6px; background: #fff;
   font-family: inherit;
 }
-.stage-table .inline-row .cell-input:focus { outline: none; border-color: #6fb2ee; box-shadow: 0 0 0 2px #6fb2ee33; }
+.stage-table .inline-row .cell-input:focus,
+.stage-table .price-inline:focus { outline: none; border-color: #6fb2ee; box-shadow: 0 0 0 2px #6fb2ee33; }
+/* 已有记录的价格输入：紧凑一点，避免把整张表撑得过宽 */
+.stage-table .price-inline { width: 96px; min-width: 96px; height: 32px; padding: 0 7px; font-variant-numeric: tabular-nums; }
+.stage-table .price-inline.is-saving { opacity: .55; cursor: progress; }
+.stage-table .price-inline.is-invalid { border-color: #d9a79f; background: #fff4f1; }
+/* 价格自动保存的轻量提示：只在表格标题栏短暂出现，不遮挡内容 */
+.price-save-hint {
+  display: inline-flex; align-items: center; gap: 5px; margin-right: auto;
+  padding: 5px 10px; border-radius: 999px; background: #e8f7f1;
+  color: #1f7a5e; font-size: 12.5px; font-weight: 600; white-space: nowrap;
+}
 .stage-table .inline-row .cell-pair { display: flex; gap: 6px; align-items: center; }
 .stage-table .inline-row .cell-pair .cell-input { min-width: 0; }
 .stage-table .inline-row .cell-pair .unit-input { width: 58px; flex: 0 0 58px; }
