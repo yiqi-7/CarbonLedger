@@ -229,7 +229,7 @@ export class WordReportRenderer {
 
   /** SVG（纯函数生成）→ PNG：白底铺平去掉 alpha，2x 位图嵌入 docx。 */
   private async chartPng(chart: ReportChart): Promise<Buffer> {
-    return sharp(Buffer.from(chartSvg(chart), 'utf8'))
+    return sharp(Buffer.from(chartSvg(chart, { hideTitle: true }), 'utf8'))
       .flatten({ background: '#FFFFFF' })
       .png({ compressionLevel: 9 })
       .toBuffer()

@@ -179,8 +179,9 @@ function svgDocument(title: string, description: string, body: string): string {
 function chartHeader(title: string, unit?: string): string {
   const unitText = unit ? `单位：${unit}` : ''
   const unitWidth = unitText ? estimateTextWidth(unitText, 20) + 32 : 0
-  const titleText = truncateToWidth(title, RIGHT - MARGIN - unitWidth, 30)
-  return textElement(MARGIN, 64, titleText, { size: 30, bold: true })
+  /* 图题留空时不画标题：报告里图下方已有「图 3-x xxx」图注，避免重复。 */
+  const titleText = title.trim() ? truncateToWidth(title, RIGHT - MARGIN - unitWidth, 30) : ''
+  return (titleText ? textElement(MARGIN, 64, titleText, { size: 30, bold: true }) : '')
     + (unitText ? textElement(RIGHT, 64, truncateToWidth(unitText, 300, 20), { size: 20, fill: COLOR_MUTED, anchor: 'end' }) : '')
 }
 
@@ -468,10 +469,11 @@ export function columnChartSvg(options: ColumnChartSvgOptions): string {
 /* ---------------- 报告图表 → SVG ---------------- */
 
 /** 按 ReportChart 的类型/方向分派到对应生成器，保持报告数据口径不变。 */
-export function chartSvg(chart: ReportChart): string {
+export function chartSvg(chart: ReportChart, renderOptions: { hideTitle?: boolean } = {}): string {
+  const title = renderOptions.hideTitle ? '' : chart.title
   if (chart.kind === 'doughnut') {
     return doughnutChartSvg({
-      title: chart.title,
+      title,
       unit: chart.unit,
       labels: chart.labels,
       values: chart.values,
@@ -484,13 +486,13 @@ export function chartSvg(chart: ReportChart): string {
       excluded: chart.excluded,
     })
   }
-  const options: BarChartSvgOptions = {
-    title: chart.title,
+  const barOptions: BarChartSvgOptions = {
+    title,
     unit: chart.unit,
     labels: chart.labels,
     values: chart.values,
     decimals: chart.decimals,
     note: chart.note,
   }
-  return chart.direction === 'vertical' ? columnChartSvg(options) : horizontalBarChartSvg(options)
+  return chart.direction === 'vertical' ? columnChartSvg(barOptions) : horizontalBarChartSvg(barOptions)
 }
