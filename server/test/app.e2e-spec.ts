@@ -891,17 +891,24 @@ describe('CarbonLedger API (e2e)', () => {
     for (const value of Object.values(metadata)) expect(document).toContain(value)
     expect(document).not.toContain('越权修改')
     expect(document).not.toContain('NaN')
-    expect(document.match(/<c:chart\s/g)).toHaveLength(2)
+    /* 报告现在包含四张分析图：排放构成、各阶段排放、阶段成本对比、成本构成。 */
+    expect(document.match(/<c:chart\s/g)).toHaveLength(4)
     const relationships = zip.readAsText('word/_rels/document.xml.rels')
-    for (const number of [1, 2]) {
+    for (const number of [1, 2, 3, 4]) {
       expect(relationships).toContain(`charts/chart${number}.xml`)
       const chart = zip.readAsText(`word/charts/chart${number}.xml`)
-      expect(chart).toContain('<c:barChart>')
-      expect(chart).toContain('<c:ptCount val="4"/>')
       expect(chart).not.toContain('NaN')
     }
-    expect(zip.readAsText('word/charts/chart1.xml')).toContain('碳排放分析图')
-    expect(zip.readAsText('word/charts/chart2.xml')).toContain('成本分析图')
+    /* 前两张（排放构成、排放明细）为环形/条形，后两张（成本对比、成本构成）为柱状/环形。 */
+    expect(zip.readAsText('word/charts/chart1.xml')).toContain('<c:doughnutChart>')
+    expect(zip.readAsText('word/charts/chart2.xml')).toContain('<c:barChart>')
+    expect(zip.readAsText('word/charts/chart3.xml')).toContain('<c:barChart>')
+    expect(zip.readAsText('word/charts/chart4.xml')).toContain('<c:doughnutChart>')
+    /* 图标题按小节改为具体图名，四个图各一张。 */
+    expect(zip.readAsText('word/charts/chart1.xml')).toContain('排放构成')
+    expect(zip.readAsText('word/charts/chart2.xml')).toContain('各阶段排放')
+    expect(zip.readAsText('word/charts/chart3.xml')).toContain('阶段成本对比')
+    expect(zip.readAsText('word/charts/chart4.xml')).toContain('成本构成')
   })
 
   it('报告导出自动留痕：同编号两次导出指纹不同；模板对齐后不再输出导出时间', async () => {
