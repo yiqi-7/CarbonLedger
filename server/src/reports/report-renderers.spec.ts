@@ -5,6 +5,7 @@ import type { ReportSnapshot } from '@carbonledger/shared'
 import { ExcelReportRenderer } from './excel-report.renderer'
 import { PdfReportRenderer } from './pdf-report.renderer'
 import { WordReportRenderer } from './word-report.renderer'
+import { CHART_HEIGHT, CHART_WIDTH, chartSvg } from './chart-svg'
 import { buildReportData } from './report-data'
 import AdmZip from 'adm-zip'
 
@@ -182,30 +183,25 @@ describe('report renderer output contracts', () => {
     expect(document).not.toContain('NaN')
     expect(document).not.toContain('undefined')
     expect(document.match(/<w:tbl>/g)?.length).toBeGreaterThanOrEqual(6)
-    /* 分析页四张图：2 张环形图 + 2 张柱状/条形图，图注按 图 3-1~3-4 依次出现。 */
-    const chartRefs = [...document.matchAll(/<c:chart[^>]*r:id="(chart\d+)"/g)].map(([, id]) => id)
-    expect(chartRefs).toEqual(['chart1', 'chart2', 'chart3', 'chart4'])
-    const chartParts = chartRefs.map(id => zip.readAsText(`word/charts/${id}.xml`))
-    expect(chartParts[0]).toContain('<c:doughnutChart>')
-    expect(chartParts[1]).toContain('<c:barChart>')
-    expect(chartParts[1]).toContain('<c:barDir val="bar"/>')
-    expect(chartParts[1]).toContain('<c:ptCount val="4"/>')
-    expect(chartParts[1]).toContain('<c:v>0.0005</c:v>')
-    expect(chartParts[1]).toContain('<c:v>-0.1</c:v>')
-    expect(chartParts[2]).toContain('<c:barChart>')
-    expect(chartParts[2]).toContain('<c:barDir val="col"/>')
-    expect(chartParts[3]).toContain('<c:doughnutChart>')
+    /* 分析页四张图以 SVG→PNG 位图嵌入：口径仍是 2 张环形 + 2 张柱状/条形，图注按 图 3-1~3-4 依次出现。 */
+    const imageRefs = [...document.matchAll(/<a:blip[^>]*r:embed="(chartImage\d+)"/g)].map(([, id]) => id)
+    expect(imageRefs).toEqual(['chartImage1', 'chartImage2', 'chartImage3', 'chartImage4'])
+    expect(document.match(/<w:drawing>/g)).toHaveLength(4)
+    expect(document).not.toContain('<c:chart')
+    for (const number of [1, 2, 3, 4]) {
+      const image = zip.readFile(`word/media/chart${number}.png`)
+      expect(image).not.toBeNull()
+      expect(await sharp(image!).metadata()).toMatchObject({ format: 'png', width: CHART_WIDTH, height: CHART_HEIGHT })
+    }
     for (const caption of ['图 3-1 排放构成', '图 3-2 各阶段排放与回收减碳', '图 3-3 阶段成本对比', '图 3-4 成本构成']) {
       expect(document).toContain(caption)
     }
-    /* 图注之下补注释：回收项不计入构成占比（Word 图表本身无图例说明）。 */
+    /* 图注之下补注释：回收项不计入构成占比（位图里的图例另有灰显说明）。 */
     expect(document).toContain('注：回收减碳为负值，不计入排放构成占比。')
     expect(document).toContain('不计入成本构成占比。')
-    /* 环形图逐扇区上色、柱状图回收负值逐点改绿。 */
-    expect(chartParts[0]).toContain('srgbClr val="4A90D9"')
-    expect(chartParts[1]).toContain('srgbClr val="2F9B80"')
-    expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('charts/chart4.xml')
-    expect(zip.readAsText('[Content_Types].xml')).toContain('drawingml.chart+xml')
+    expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('media/chart4.png')
+    expect(zip.readAsText('word/_rels/document.xml.rels')).not.toContain('charts/chart')
+    expect(zip.readAsText('[Content_Types].xml')).toContain('<Default Extension="png" ContentType="image/png"/>')
   })
 
   it('embeds the snapshot model image on the Word cover with a valid image relationship', async () => {
@@ -282,10 +278,11 @@ describe('report renderer output contracts', () => {
     expect(recycling.at(-1)!.slice(0, 3)).toEqual(['汇总', '', '0'])
     expect(recycling.at(-1)![5]).toBe('0.100')
     expect(recycling.at(-1)![7]).toBe('1.00')
-    const costChart = zip.readAsText('word/charts/chart3.xml')
-    expect(costChart).toContain('<c:barChart>')
-    expect(costChart).toContain('<c:barDir val="col"/>')
-    expect([...costChart.matchAll(/<c:pt idx="\d+"><c:v>(-?[\d.]+)<\/c:v><\/c:pt>/g)].map(([, value]) => value)).toEqual(['5', '2', '3', '-1'])
+    /* 阶段成本对比仍按万元口径生成柱状图：正成本在零线以上，回收残值（-1）向下。 */
+    const costSvg = chartSvg(buildReportData(data).charts.cost[0])
+    expect(costSvg).toContain('阶段成本对比')
+    expect(costSvg).toContain('单位：万元')
+    for (const value of ['5.00', '2.00', '3.00', '-1.00']) expect(costSvg).toContain(`>${value}</text>`)
     expect(document).not.toContain('碳排放量（kgCO₂e）')
   })
 

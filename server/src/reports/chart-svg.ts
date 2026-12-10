@@ -1,0 +1,496 @@
+import { REPORT_CHART_COLORS, type ReportChart } from './report-data'
+
+/**
+ * 分析图 SVG 生成器（纯函数）。
+ *
+ * Word 里的原生 DrawingML 图表在 Word/WPS 下标签重叠、坐标轴倾斜、外框难看，
+ * 因此改为「SVG → PNG（sharp）→ 嵌入 docx」的稳定管线：同一张图在任何阅读器里
+ * 都显示一致。画布固定 1200×620（2x），白底、无外框，按 1200:620 比例嵌入。
+ */
+
+export const CHART_WIDTH = 1200
+export const CHART_HEIGHT = 620
+
+/** Word/WPS 主要在 Windows 下打开，中文字体族按 Windows → macOS → Linux 顺序回退。 */
+const FONT_FAMILY = 'Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif'
+
+const MARGIN = 48
+const RIGHT = CHART_WIDTH - MARGIN
+const COLOR_TEXT = '#1F3A57'
+const COLOR_MUTED = '#7F8C99'
+const COLOR_RULE = '#B8CCE0'
+const COLOR_GRID = '#E6EDF4'
+const COLOR_EMPTY = '#E3EAF1'
+const COLOR_POSITIVE = REPORT_CHART_COLORS.positive
+const COLOR_NEGATIVE = REPORT_CHART_COLORS.negative
+const COLOR_EXCLUDED = REPORT_CHART_COLORS.excluded
+
+/** 负值条形/柱子至少要画出来的像素长度，避免量级悬殊时小值完全消失（数值标签另行标注真实值）。 */
+const MIN_BAR_PX = 6
+
+export interface DoughnutChartSvgOptions {
+  /** 图题，如「排放构成」。 */
+  title: string
+  /** 数值单位，如 tCO₂e / 万元（环形图用于图例表头，不重复画在标题旁）。 */
+  unit: string
+  labels: string[]
+  values: number[]
+  /** 环心文案：数值（已格式化）与说明。 */
+  centerValue: string
+  centerLabel: string
+  /** 图下注释；Word 报告中该注释单独成段，这里只写入 SVG 的 <desc> 便于无障碍读取。 */
+  note?: string
+  /** 扇区配色（与 labels 等长）；缺省用报告三色。 */
+  colors?: readonly string[]
+  /** 各扇区占比（0–100）；缺省按正值合计现算。 */
+  shares?: readonly number[]
+  /** 数值精度（图例数值的小数位）。 */
+  decimals?: number
+  /** 不计入占比的单独项（回收减碳 / 回收残值），图例灰显。 */
+  excluded?: { label: string; value: number; note: string }
+}
+
+export interface BarChartSvgOptions {
+  /** 图题，如「各阶段排放与回收减碳」。 */
+  title: string
+  /** 数值单位（画在右上角）。 */
+  unit: string
+  labels: string[]
+  values: number[]
+  /** 数值精度。 */
+  decimals?: number
+  /** 图下注释；仅写入 <desc>，正文注释由 Word 段落输出。 */
+  note?: string
+}
+
+export type HorizontalBarChartSvgOptions = BarChartSvgOptions
+export type ColumnChartSvgOptions = BarChartSvgOptions
+
+/* ---------------- 通用小工具 ---------------- */
+
+const round = (value: number): number => Math.round(value * 10) / 10
+
+function finite(value: unknown): number {
+  const numeric = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(numeric) ? numeric : 0
+}
+
+/** 固定小数位并去掉「-0」，保证图表里不出现 NaN / 浮点长尾。 */
+function formatValue(value: number, decimals: number): string {
+  const numeric = finite(value)
+  if (!Number.isFinite(numeric)) return '—'
+  const text = numeric.toFixed(decimals)
+  return /^-0(?:\.0+)?$/.test(text) ? text.slice(1) : text
+}
+
+function xml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+/**
+ * 粗略估算文字像素宽度：CJK/全角按 1em，数字/拉丁按 0.58em，占位小的标点更窄。
+ * 只用于截断与自适应字号，宁可略保守，保证文字不溢出画布。
+ */
+function estimateTextWidth(content: string, fontSize: number): number {
+  let width = 0
+  for (const char of content) {
+    const code = char.codePointAt(0) ?? 0
+    if ((code >= 0x2e80 && code <= 0x9fff) || (code >= 0xff00 && code <= 0xffef)) width += fontSize
+    else if (code >= 0x2080 && code <= 0x2089) width += fontSize * 0.45
+    else if (char === ' ') width += fontSize * 0.3
+    else if ('.,:;%'.includes(char)) width += fontSize * 0.36
+    else if (char === '-' || char === '−') width += fontSize * 0.42
+    else if (char === '/' || char === '(' || char === ')' || char === '（' || char === '）') width += fontSize * 0.42
+    else width += fontSize * 0.58
+  }
+  return width
+}
+
+function ellipsize(content: string, maxWidth: number, fontSize: number): string {
+  if (estimateTextWidth(`${content}…`, fontSize) <= maxWidth) return `${content}…`
+  let result = ''
+  for (const char of content) {
+    if (estimateTextWidth(`${result}${char}…`, fontSize) > maxWidth) break
+    result += char
+  }
+  return `${result}…`
+}
+
+function truncateToWidth(content: string, maxWidth: number, fontSize: number): string {
+  if (estimateTextWidth(content, fontSize) <= maxWidth) return content
+  return ellipsize(content, maxWidth, fontSize)
+}
+
+/** 分类名换行：最多两行，仍放不下时最后一行用省略号收尾。 */
+function wrapToLines(content: string, maxWidth: number, fontSize: number, maxLines = 2): string[] {
+  if (!content) return ['']
+  if (estimateTextWidth(content, fontSize) <= maxWidth) return [content]
+  const lines: string[] = []
+  let current = ''
+  for (const char of content) {
+    const next = current + char
+    if (current && estimateTextWidth(next, fontSize) > maxWidth) {
+      lines.push(current)
+      current = char
+    } else {
+      current = next
+    }
+  }
+  if (current) lines.push(current)
+  if (lines.length <= maxLines) return lines
+  const kept = lines.slice(0, maxLines)
+  kept[maxLines - 1] = ellipsize(kept[maxLines - 1], maxWidth, fontSize)
+  return kept
+}
+
+function fitFontSize(content: string, maxWidth: number, baseSize: number, minSize = 14): number {
+  const measured = estimateTextWidth(content, baseSize)
+  if (measured <= maxWidth) return baseSize
+  return Math.max(minSize, Math.floor(baseSize * maxWidth / measured))
+}
+
+interface TextOptions {
+  size: number
+  fill?: string
+  anchor?: 'start' | 'middle' | 'end'
+  bold?: boolean
+}
+
+function textElement(x: number, y: number, content: string, options: TextOptions): string {
+  const anchor = options.anchor ?? 'start'
+  const anchorAttr = anchor === 'start' ? '' : ` text-anchor="${anchor}"`
+  const boldAttr = options.bold ? ' font-weight="bold"' : ''
+  return `<text x="${round(x)}" y="${round(y)}" font-size="${options.size}"${boldAttr} fill="${options.fill ?? COLOR_TEXT}"${anchorAttr}>${xml(content)}</text>`
+}
+
+function svgDocument(title: string, description: string, body: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" viewBox="0 0 ${CHART_WIDTH} ${CHART_HEIGHT}" font-family="${FONT_FAMILY}">`
+    + `<title>${xml(title)}</title><desc>${xml(description)}</desc>`
+    + `<rect width="${CHART_WIDTH}" height="${CHART_HEIGHT}" fill="#FFFFFF"/>`
+    + `${body}</svg>`
+}
+
+/** 图题（左上、粗体）+ 单位（右上、灰色小字），单位可以省略（环形图把单位放进图例表头）。 */
+function chartHeader(title: string, unit?: string): string {
+  const unitText = unit ? `单位：${unit}` : ''
+  const unitWidth = unitText ? estimateTextWidth(unitText, 20) + 32 : 0
+  const titleText = truncateToWidth(title, RIGHT - MARGIN - unitWidth, 30)
+  return textElement(MARGIN, 64, titleText, { size: 30, bold: true })
+    + (unitText ? textElement(RIGHT, 64, truncateToWidth(unitText, 300, 20), { size: 20, fill: COLOR_MUTED, anchor: 'end' }) : '')
+}
+
+/* ---------------- 环形图 ---------------- */
+
+function ringShape(cx: number, cy: number, outer: number, inner: number, color: string): string {
+  const middle = (outer + inner) / 2
+  return `<circle cx="${cx}" cy="${cy}" r="${middle}" fill="none" stroke="${color}" stroke-width="${outer - inner}"/>`
+}
+
+function annularSector(
+  cx: number,
+  cy: number,
+  outer: number,
+  inner: number,
+  startDeg: number,
+  endDeg: number,
+  color: string,
+): string {
+  const point = (radius: number, degree: number): [number, number] => {
+    const radians = degree * Math.PI / 180
+    return [round(cx + radius * Math.cos(radians)), round(cy + radius * Math.sin(radians))]
+  }
+  const [ox1, oy1] = point(outer, startDeg)
+  const [ox2, oy2] = point(outer, endDeg)
+  const [ix2, iy2] = point(inner, endDeg)
+  const [ix1, iy1] = point(inner, startDeg)
+  const largeArc = endDeg - startDeg > 180 ? 1 : 0
+  const d = `M ${ox1} ${oy1} A ${outer} ${outer} 0 ${largeArc} 1 ${ox2} ${oy2} L ${ix2} ${iy2} A ${inner} ${inner} 0 ${largeArc} 0 ${ix1} ${iy1} Z`
+  return `<path d="${d}" fill="${color}" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>`
+}
+
+interface ExternalLabel {
+  angle: number
+  x: number
+  y: number
+  anchor: 'start' | 'end'
+  text: string
+  color: string
+}
+
+/** 同侧标签按 y 排序后强制最小间距，避免小扇区的百分比标签互相压住。 */
+function spreadLabels(labels: ExternalLabel[], minGap: number): void {
+  if (!labels.length) return
+  const minY = 112
+  const maxY = CHART_HEIGHT - 46
+  labels.sort((a, b) => a.y - b.y)
+  labels[0].y = Math.max(labels[0].y, minY)
+  for (let index = 1; index < labels.length; index += 1) {
+    labels[index].y = Math.max(labels[index].y, labels[index - 1].y + minGap)
+  }
+  const overflow = labels[labels.length - 1].y - maxY
+  if (overflow > 0) for (const label of labels) label.y -= overflow
+  const underflow = minY - labels[0].y
+  if (underflow > 0) for (const label of labels) label.y += underflow
+}
+
+function doughnutLegend(
+  options: DoughnutChartSvgOptions,
+  shares: readonly number[],
+  colors: readonly string[],
+  decimals: number,
+): string {
+  /* 图例：色块 + 阶段名 + 数值 + 占比；不计入占比的回收项灰显。 */
+  const swatchX = 584
+  const labelX = swatchX + 32
+  const valueRight = 1024
+  const shareRight = RIGHT
+  const rowGap = 52
+  const headerY = 218
+  const firstRowY = 280
+  const labelWidth = valueRight - 220 - labelX
+  const parts: string[] = [
+    textElement(labelX, headerY, '阶段', { size: 16, fill: COLOR_MUTED }),
+    textElement(valueRight, headerY, `数值（${options.unit}）`, { size: 16, fill: COLOR_MUTED, anchor: 'end' }),
+    textElement(shareRight, headerY, '占比', { size: 16, fill: COLOR_MUTED, anchor: 'end' }),
+    `<line x1="${swatchX}" y1="${headerY + 13}" x2="${shareRight}" y2="${headerY + 13}" stroke="${COLOR_GRID}" stroke-width="1.5"/>`,
+  ]
+  options.labels.forEach((label, index) => {
+    const rowY = firstRowY + index * rowGap
+    const color = colors[index % colors.length] ?? COLOR_POSITIVE
+    const valueText = `${formatValue(finite(options.values[index]), decimals)} ${options.unit}`
+    parts.push(`<rect x="${swatchX}" y="${round(rowY - 15)}" width="18" height="18" rx="4" fill="${color}"/>`)
+    parts.push(textElement(labelX, rowY, truncateToWidth(label, labelWidth, 22), { size: 22 }))
+    parts.push(textElement(valueRight, rowY, truncateToWidth(valueText, 200, 21), { size: 21, anchor: 'end' }))
+    parts.push(textElement(shareRight, rowY, `${formatValue(finite(shares[index]), 1)}%`, { size: 21, fill: COLOR_MUTED, anchor: 'end' }))
+  })
+  if (options.excluded) {
+    const rowY = firstRowY + options.labels.length * rowGap
+    parts.push(`<rect x="${swatchX}" y="${round(rowY - 15)}" width="18" height="18" rx="4" fill="${COLOR_EXCLUDED}"/>`)
+    parts.push(textElement(labelX, rowY, truncateToWidth(options.excluded.label, labelWidth, 22), { size: 22, fill: COLOR_MUTED }))
+    const valueText = `${formatValue(options.excluded.value, decimals)} ${options.unit}`
+    parts.push(textElement(valueRight, rowY, truncateToWidth(valueText, 200, 21), { size: 21, fill: COLOR_MUTED, anchor: 'end' }))
+    parts.push(textElement(shareRight, rowY, options.excluded.note, { size: 18, fill: COLOR_MUTED, anchor: 'end' }))
+  }
+  return parts.join('')
+}
+
+export function doughnutChartSvg(options: DoughnutChartSvgOptions): string {
+  const decimals = options.decimals ?? 2
+  const values = options.labels.map((_, index) => Math.max(0, finite(options.values[index])))
+  const total = values.reduce((sum, value) => sum + value, 0)
+  const shares = options.shares && options.shares.length === options.labels.length
+    ? options.shares.map(share => finite(share))
+    : values.map(value => total > 0 ? value / total * 100 : 0)
+  const colors = options.colors && options.colors.length > 0 ? options.colors : REPORT_CHART_COLORS.slices
+  const cx = 340
+  const cy = 340
+  const outer = 160
+  const inner = 88
+
+  const slices: string[] = []
+  const external: ExternalLabel[] = []
+  let angle = -90
+  if (total > 0) {
+    values.forEach((value, index) => {
+      const sweep = value / total * 360
+      if (sweep <= 0) return
+      const color = colors[index % colors.length] ?? COLOR_POSITIVE
+      slices.push(sweep >= 359.99
+        ? ringShape(cx, cy, outer, inner, color)
+        : annularSector(cx, cy, outer, inner, angle, angle + sweep, color))
+      const share = shares[index] ?? 0
+      if (share >= 3) {
+        const radians = (angle + sweep / 2) * Math.PI / 180
+        const cos = Math.cos(radians)
+        const sin = Math.sin(radians)
+        const text = `${formatValue(share, 1)}%`
+        const width = estimateTextWidth(text, 22)
+        const anchor: 'start' | 'end' = cos >= 0 ? 'start' : 'end'
+        const x = anchor === 'start'
+          ? Math.min(cx + cos * (outer + 50), RIGHT - width)
+          : Math.max(cx + cos * (outer + 50), MARGIN + width)
+        external.push({ angle: angle + sweep / 2, x, y: cy + sin * (outer + 50) + 8, anchor, text, color })
+      }
+      angle += sweep
+    })
+  } else {
+    slices.push(ringShape(cx, cy, outer, inner, COLOR_EMPTY))
+  }
+
+  /* 先做同侧避让，再按最终坐标画引线与文字，引线不会和文字错位。 */
+  spreadLabels(external.filter(label => label.anchor === 'start'), 34)
+  spreadLabels(external.filter(label => label.anchor === 'end'), 34)
+  const leaders: string[] = []
+  for (const label of external) {
+    const radians = label.angle * Math.PI / 180
+    const cos = Math.cos(radians)
+    const sin = Math.sin(radians)
+    const startX = cx + cos * (outer + 6)
+    const startY = cy + sin * (outer + 6)
+    const elbowX = cx + cos * (outer + 24)
+    const elbowY = cy + sin * (outer + 24)
+    const endX = label.anchor === 'start' ? label.x - 10 : label.x + 10
+    const endY = label.y - 8
+    leaders.push(`<polyline points="${round(startX)},${round(startY)} ${round(elbowX)},${round(elbowY)} ${round(endX)},${round(endY)}" fill="none" stroke="${label.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`)
+    leaders.push(`<circle cx="${round(startX)}" cy="${round(startY)}" r="3" fill="${label.color}"/>`)
+    leaders.push(textElement(label.x, label.y, label.text, { size: 22, bold: true }))
+  }
+
+  const centerText = truncateToWidth(options.centerValue, inner * 2 - 16, 40)
+  const centerSize = fitFontSize(centerText, inner * 2 - 16, 40, 20)
+  const centerLabel = truncateToWidth(options.centerLabel, inner * 2 - 6, 17)
+  const center = textElement(cx, cy + Math.round(centerSize * 0.18), centerText, { size: centerSize, bold: true, anchor: 'middle' })
+    + textElement(cx, cy + 40, centerLabel, { size: 17, fill: COLOR_MUTED, anchor: 'middle' })
+
+  const description = [
+    `环形图：${options.title}`,
+    options.excluded ? `${options.excluded.label}（${options.excluded.note}）` : '',
+    options.note ?? '',
+  ].filter(Boolean).join('；')
+  return svgDocument(options.title, description, [
+    chartHeader(options.title),
+    ...slices,
+    ...leaders,
+    center,
+    doughnutLegend(options, shares, colors, decimals),
+  ].join(''))
+}
+
+/* ---------------- 水平条形图（含负值） ---------------- */
+
+export function horizontalBarChartSvg(options: HorizontalBarChartSvgOptions): string {
+  const decimals = options.decimals ?? 2
+  const items = options.labels.map((label, index) => ({ label, value: finite(options.values[index]) }))
+  const maxPositive = Math.max(0, ...items.map(item => Math.max(0, item.value)))
+  const maxNegative = Math.max(0, ...items.map(item => Math.max(0, -item.value)))
+  const span = maxPositive + maxNegative || 1
+  const fontValue = 21
+  const categoryRight = MARGIN + 280
+  const maxNegativeText = formatValue(-maxNegative, decimals)
+  const maxPositiveText = formatValue(maxPositive, decimals)
+  const leftReserve = maxNegative > 0 ? estimateTextWidth(maxNegativeText, fontValue) + 20 : 12
+  const rightReserve = maxPositive > 0 ? estimateTextWidth(maxPositiveText, fontValue) + 22 : 80
+  const barsLeft = categoryRight + 12 + leftReserve
+  const barsRight = RIGHT - rightReserve
+  const scale = (barsRight - barsLeft) / span
+  const zeroX = barsLeft + maxNegative * scale
+  const rowTop = 158
+  const rowHeight = 96
+  const barHeight = 30
+  const plotTop = rowTop - 16
+  const plotBottom = rowTop + rowHeight * Math.max(1, items.length) + 8
+  const parts: string[] = [chartHeader(options.title, options.unit)]
+
+  items.forEach((item, index) => {
+    const centerY = rowTop + rowHeight * (index + 0.5)
+    parts.push(textElement(MARGIN, centerY + 8, truncateToWidth(item.label, 280, 22), { size: 22 }))
+    const length = Math.abs(item.value) * scale
+    const drawn = item.value === 0 ? 0 : Math.max(length, MIN_BAR_PX)
+    if (drawn > 0) {
+      const x = item.value >= 0 ? zeroX : zeroX - drawn
+      const color = item.value < 0 ? COLOR_NEGATIVE : COLOR_POSITIVE
+      parts.push(`<rect x="${round(x)}" y="${round(centerY - barHeight / 2)}" width="${round(drawn)}" height="${barHeight}" rx="4" fill="${color}"/>`)
+    }
+    /* 数值标签放在条形外侧：正值向右、负值向左，不压住条形本身。 */
+    const valueText = formatValue(item.value, decimals)
+    if (item.value >= 0) {
+      parts.push(textElement(zeroX + drawn + 10, centerY + 8, valueText, { size: fontValue }))
+    } else {
+      parts.push(textElement(zeroX - drawn - 10, centerY + 8, valueText, { size: fontValue, anchor: 'end' }))
+    }
+  })
+
+  parts.push(`<line x1="${round(zeroX)}" y1="${plotTop}" x2="${round(zeroX)}" y2="${plotBottom}" stroke="${COLOR_RULE}" stroke-width="1.5"/>`)
+  parts.push(textElement(zeroX, plotBottom + 26, '0', { size: 17, fill: COLOR_MUTED, anchor: 'middle' }))
+
+  const description = [`水平条形图：${options.title}`, `单位：${options.unit}`, options.note ?? ''].filter(Boolean).join('；')
+  return svgDocument(options.title, description, parts.join(''))
+}
+
+/* ---------------- 纵向柱状图（零线上下） ---------------- */
+
+export function columnChartSvg(options: ColumnChartSvgOptions): string {
+  const decimals = options.decimals ?? 2
+  const items = options.labels.map((label, index) => ({ label, value: finite(options.values[index]) }))
+  const maxPositive = Math.max(0, ...items.map(item => Math.max(0, item.value)))
+  const maxNegative = Math.max(0, ...items.map(item => Math.max(0, -item.value)))
+  const span = maxPositive + maxNegative || 1
+  const plotLeft = 104
+  const plotRight = RIGHT
+  const plotTop = 150
+  const plotBottom = 468
+  const plotHeight = plotBottom - plotTop
+  const zeroY = plotTop + plotHeight * (maxPositive / span)
+  const slot = (plotRight - plotLeft) / Math.max(1, items.length)
+  const barWidth = Math.min(110, slot * 0.42)
+  const fontValue = 21
+  const parts: string[] = [chartHeader(options.title, options.unit)]
+
+  let negativeLabelBottom = plotBottom
+  items.forEach((item, index) => {
+    const centerX = plotLeft + slot * (index + 0.5)
+    const magnitude = Math.abs(item.value)
+    const height = magnitude > 0 ? Math.max(magnitude / span * plotHeight, MIN_BAR_PX) : 0
+    if (height > 0) {
+      const y = item.value >= 0 ? zeroY - height : zeroY
+      const color = item.value < 0 ? COLOR_NEGATIVE : COLOR_POSITIVE
+      parts.push(`<rect x="${round(centerX - barWidth / 2)}" y="${round(y)}" width="${round(barWidth)}" height="${round(height)}" rx="3" fill="${color}"/>`)
+    }
+    /* 柱顶（正值）/ 柱底（负值）标注真实值：量级悬殊时小柱子也读得出数值。 */
+    const valueText = formatValue(item.value, decimals)
+    const valueY = item.value >= 0 ? zeroY - height - 12 : zeroY + height + 28
+    parts.push(textElement(centerX, valueY, valueText, { size: fontValue, anchor: 'middle' }))
+    if (item.value < 0) negativeLabelBottom = Math.max(negativeLabelBottom, valueY + 9)
+  })
+
+  /* 分类名最多两行；存在负值时给柱底的数值标签让出空间。 */
+  const categoryFirstY = Math.max(plotBottom + 38, negativeLabelBottom + 32)
+  items.forEach((item, index) => {
+    const centerX = plotLeft + slot * (index + 0.5)
+    const lines = wrapToLines(item.label, slot - 16, 22, 2)
+    lines.forEach((line, lineIndex) => {
+      parts.push(textElement(centerX, categoryFirstY + lineIndex * 28, line, { size: 22, anchor: 'middle' }))
+    })
+  })
+
+  parts.push(`<line x1="${plotLeft - 16}" y1="${round(zeroY)}" x2="${plotRight}" y2="${round(zeroY)}" stroke="${COLOR_RULE}" stroke-width="1.5"/>`)
+  parts.push(textElement(plotLeft - 26, round(zeroY) + 6, '0', { size: 17, fill: COLOR_MUTED, anchor: 'end' }))
+
+  const description = [`柱状图：${options.title}`, `单位：${options.unit}`, options.note ?? ''].filter(Boolean).join('；')
+  return svgDocument(options.title, description, parts.join(''))
+}
+
+/* ---------------- 报告图表 → SVG ---------------- */
+
+/** 按 ReportChart 的类型/方向分派到对应生成器，保持报告数据口径不变。 */
+export function chartSvg(chart: ReportChart): string {
+  if (chart.kind === 'doughnut') {
+    return doughnutChartSvg({
+      title: chart.title,
+      unit: chart.unit,
+      labels: chart.labels,
+      values: chart.values,
+      centerValue: chart.center?.value ?? '',
+      centerLabel: chart.center?.label ?? '',
+      note: chart.note,
+      colors: chart.colors,
+      shares: chart.shares,
+      decimals: chart.decimals,
+      excluded: chart.excluded,
+    })
+  }
+  const options: BarChartSvgOptions = {
+    title: chart.title,
+    unit: chart.unit,
+    labels: chart.labels,
+    values: chart.values,
+    decimals: chart.decimals,
+    note: chart.note,
+  }
+  return chart.direction === 'vertical' ? columnChartSvg(options) : horizontalBarChartSvg(options)
+}

@@ -891,24 +891,24 @@ describe('CarbonLedger API (e2e)', () => {
     for (const value of Object.values(metadata)) expect(document).toContain(value)
     expect(document).not.toContain('越权修改')
     expect(document).not.toContain('NaN')
-    /* 报告现在包含四张分析图：排放构成、各阶段排放、阶段成本对比、成本构成。 */
-    expect(document.match(/<c:chart\s/g)).toHaveLength(4)
+    /* 报告现在包含四张分析图，全部以 SVG→PNG 位图（word/media/chart1~4.png）嵌入：
+       不依赖 Word 原生图表部件，Word/WPS/预览器显示一致，标签不再重叠。 */
     const relationships = zip.readAsText('word/_rels/document.xml.rels')
+    const imageRefs = [...document.matchAll(/<a:blip[^>]*r:embed="(chartImage\d+)"/g)].map(([, id]) => id)
+    expect(imageRefs).toEqual(['chartImage1', 'chartImage2', 'chartImage3', 'chartImage4'])
+    expect(document).not.toContain('<c:chart')
     for (const number of [1, 2, 3, 4]) {
-      expect(relationships).toContain(`charts/chart${number}.xml`)
-      const chart = zip.readAsText(`word/charts/chart${number}.xml`)
-      expect(chart).not.toContain('NaN')
+      expect(relationships).toContain(`media/chart${number}.png`)
+      expect(zip.getEntry(`word/charts/chart${number}.xml`)).toBeNull()
+      const image = zip.readFile(`word/media/chart${number}.png`)
+      expect(image).not.toBeNull()
+      const metadata = await sharp(image!).metadata()
+      expect(metadata).toMatchObject({ format: 'png' })
+      expect(metadata.width!).toBeGreaterThan(800)
     }
-    /* 前两张（排放构成、排放明细）为环形/条形，后两张（成本对比、成本构成）为柱状/环形。 */
-    expect(zip.readAsText('word/charts/chart1.xml')).toContain('<c:doughnutChart>')
-    expect(zip.readAsText('word/charts/chart2.xml')).toContain('<c:barChart>')
-    expect(zip.readAsText('word/charts/chart3.xml')).toContain('<c:barChart>')
-    expect(zip.readAsText('word/charts/chart4.xml')).toContain('<c:doughnutChart>')
-    /* 图标题按小节改为具体图名，四个图各一张。 */
-    expect(zip.readAsText('word/charts/chart1.xml')).toContain('排放构成')
-    expect(zip.readAsText('word/charts/chart2.xml')).toContain('各阶段排放')
-    expect(zip.readAsText('word/charts/chart3.xml')).toContain('阶段成本对比')
-    expect(zip.readAsText('word/charts/chart4.xml')).toContain('成本构成')
+    for (const caption of ['图 3-1 排放构成', '图 3-2 各阶段排放与回收减碳', '图 3-3 阶段成本对比', '图 3-4 成本构成']) {
+      expect(document).toContain(caption)
+    }
   })
 
   it('报告导出自动留痕：同编号两次导出指纹不同；模板对齐后不再输出导出时间', async () => {

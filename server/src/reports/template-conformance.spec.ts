@@ -8,6 +8,7 @@ import type { ReportSnapshot } from '@carbonledger/shared'
 import { ExcelReportRenderer } from './excel-report.renderer'
 import { PdfReportRenderer } from './pdf-report.renderer'
 import { WordReportRenderer } from './word-report.renderer'
+import { CHART_HEIGHT, CHART_WIDTH } from './chart-svg'
 
 /**
  * 模板一致性契约测试。
@@ -341,28 +342,36 @@ describe('report follows the official template', () => {
 
     /*
      * 分析页四张图全部进入报告：碳排放分析图下 2 张（环形 + 条形），成本分析图下 2 张（柱状 + 环形）。
-     * 图注（图 3-1~3-4）在对应小节标题之后，图本身以 DrawingML chart 部件引用。
+     * 图本身以 SVG→PNG 位图（word/media/chart1~4.png）嵌入：Word/WPS 原生图表标签会重叠、
+     * 坐标轴会随默认布局歪斜，改成位图后各阅读器显示一致。图注（图 3-1~3-4）仍按顺序输出。
      */
-    const chartRefs = [...document.matchAll(/<c:chart[^>]*r:id="(chart\d+)"/g)].map(([, id]) => id)
-    expect(chartRefs).toEqual(['chart1', 'chart2', 'chart3', 'chart4'])
-    const chartParts = chartRefs.map(id => zip.readAsText(`word/charts/${id}.xml`))
-    expect(chartParts.map(xml => xml.includes('<c:doughnutChart>'))).toEqual([true, false, false, true])
-    expect(chartParts.map(xml => xml.includes('<c:barChart>'))).toEqual([false, true, true, false])
-    expect(chartParts[1]).toContain('<c:barDir val="bar"/>')
-    expect(chartParts[2]).toContain('<c:barDir val="col"/>')
+    const chartImages = [1, 2, 3, 4].map(number => zip.readFile(`word/media/chart${number}.png`))
+    expect(chartImages.every(image => image !== null)).toBe(true)
+    for (const image of chartImages) {
+      const metadata = await sharp(image!).metadata()
+      expect(metadata).toMatchObject({ format: 'png', width: CHART_WIDTH, height: CHART_HEIGHT })
+      expect(metadata.width!).toBeGreaterThan(800)
+    }
+    const imageRefs = [...document.matchAll(/<a:blip[^>]*r:embed="(chartImage\d+)"/g)].map(([, id]) => id)
+    expect(imageRefs).toEqual(['chartImage1', 'chartImage2', 'chartImage3', 'chartImage4'])
+    /* 四张图各占一个内联图片段落（本用例没有封面图），不再有 Word 原生图表部件。 */
+    expect(document.match(/<w:drawing>/g)).toHaveLength(4)
+    expect(document).not.toContain('<c:chart')
     const captions = ['图 3-1 排放构成', '图 3-2 各阶段排放与回收减碳', '图 3-3 阶段成本对比', '图 3-4 成本构成']
     const captionPositions = captions.map(caption => paragraphs.indexOf(caption))
     expect(captionPositions.every(index => index >= 0)).toBe(true)
     expect([...captionPositions].sort((a, b) => a - b)).toEqual(captionPositions)
     expect(captionPositions[0]).toBeGreaterThan(paragraphs.indexOf('碳排放分析图'))
     expect(captionPositions[2]).toBeGreaterThan(paragraphs.indexOf('成本分析图'))
-    expect(chartParts[0]).toContain('srgbClr val="4A90D9"')
-    expect(chartParts[1]).toContain('srgbClr val="2F9B80"')
     /* 图注下的注释说明回收项口径：成本构成的回收残值明确标注「不计入」。 */
     expect(paragraphs).toContain('注：回收减碳为负值，不计入排放构成占比。')
     expect(paragraphs).toContain('注：回收残值 -454.37 万元单独抵扣，不计入成本构成占比。')
-    expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('charts/chart4.xml')
-    expect(zip.readAsText('[Content_Types].xml')).toContain('drawingml.chart+xml')
+    const relationships = zip.readAsText('word/_rels/document.xml.rels')
+    for (const number of [1, 2, 3, 4]) expect(relationships).toContain(`media/chart${number}.png`)
+    expect(relationships).not.toContain('charts/chart')
+    const contentTypes = zip.readAsText('[Content_Types].xml')
+    expect(contentTypes).toContain('<Default Extension="png" ContentType="image/png"/>')
+    expect(contentTypes).not.toContain('drawingml.chart+xml')
 
     /* 模板之外的说明性段落（踏勘、导出时间、表注等）不再出现。 */
     expect(paragraphs.some(text => text.includes('项目现场踏勘日期'))).toBe(false)
