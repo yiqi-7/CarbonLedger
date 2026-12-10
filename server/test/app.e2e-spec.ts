@@ -195,7 +195,8 @@ describe('CarbonLedger API (e2e)', () => {
       .set('Authorization', `Bearer ${userToken}`)
       .attach('file', Buffer.from('not-an-image'), { filename: 'fake.png', contentType: 'image/png' })
       .expect(400)
-    expect(imageUpload.body.modelImage).toMatch(/^data:image\/png;base64,/)
+    /* 上传后统一压缩为 WebP 入库，避免原图 base64 把 Project 表与报告快照撑大。 */
+    expect(imageUpload.body.modelImage).toMatch(/^data:image\/webp;base64,/)
     expect(imageUpload.body.modelImageName).toBe('model.png')
     await server()
       .post(`/api/projects/${projectId}/model-image`)

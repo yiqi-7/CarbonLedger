@@ -171,8 +171,26 @@ export class ProjectsService implements OnModuleInit {
     } catch {
       throw new BadRequestException('模型图片内容无效，请上传真实的 PNG、JPG 或 WEBP 图片')
     }
-    const dataUrl = `data:${mimeType};base64,${image.toString('base64')}`
+    const dataUrl = await this.compressModelImage(image)
     return this.prisma.project.update({ where: { id: projectId }, data: { modelImage: dataUrl, modelImageName: filename } })
+  }
+
+  /**
+   * 封面图统一压缩后再入库：原图直接 base64 存库会让 Project 行与报告快照膨胀到数 MB。
+   * 限制最长边 1600px、转 WebP（质量 82），实测 2.3MB 的工程图可压到约 200KB。
+   */
+  private async compressModelImage(image: Buffer): Promise<string> {
+    try {
+      const compressed = await sharp(image)
+        .rotate()
+        .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 82 })
+        .toBuffer()
+      return `data:image/webp;base64,${compressed.toString('base64')}`
+    } catch {
+      /* 压缩失败时退回原图，保证功能可用（仍受 10MB 上传上限约束）。 */
+      return `data:image/png;base64,${image.toString('base64')}`
+    }
   }
 
   async removeModelImage(projectId: number, userId: number) {

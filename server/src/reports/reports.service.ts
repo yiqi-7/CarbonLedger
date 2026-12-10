@@ -62,9 +62,17 @@ export class ReportsService {
         createdByUserId: userId,
         reportNumber: metadata.reportNumber || '',
         dataFingerprint: fingerprint,
-        snapshot: JSON.stringify(snapshot),
+        /* 快照只留痕，不再重复存封面图：图片在 Project 表里，快照里存一份会让每次导出多写几 MB。 */
+        snapshot: JSON.stringify(this.stripVolatileImage(snapshot)),
       },
     })
+  }
+
+  /** 去掉快照里的封面图 base64，只保留其余报告内容。 */
+  private stripVolatileImage(snapshot: ReportSnapshot): ReportSnapshot {
+    const project = snapshot.project
+    if (!project || !('modelImage' in project) || !project.modelImage) return snapshot
+    return { ...snapshot, project: { ...project, modelImage: null } }
   }
 
   /** 组织一次导出所需的快照、元数据与导出信息。 */
