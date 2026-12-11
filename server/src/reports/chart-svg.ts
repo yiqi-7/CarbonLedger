@@ -446,7 +446,8 @@ export function columnChartSvg(options: ColumnChartSvgOptions): string {
   const fontValue = 21
   const parts: string[] = [chartHeader(options.title, options.unit)]
   if (options.annotation) {
-    parts.push(textElement(plotLeft, plotTop - 18, options.annotation, { size: 20, bold: true }))
+    /* 放在图题与绘图区之间，避免和第一根柱子的数值标签重叠。 */
+    parts.push(textElement(plotLeft, plotTop - 40, options.annotation, { size: 20, bold: true }))
   }
 
   let negativeLabelBottom = plotBottom
@@ -598,10 +599,11 @@ export function comboBarLineSvg(options: ComboBarLineSvgOptions): string {
   const plotLeft = MARGIN + 56
   const plotRight = RIGHT - 20
   const slot = (plotRight - plotLeft) / count
-  const barTop = 128
-  const barBottom = 352
-  const lineTop = 430
-  const lineBottom = 548
+  const barTop = 118
+  const barBottom = 330
+  const legendY = 360
+  const lineTop = 400
+  const lineBottom = 520
   const fontValue = 18
   const parts: string[] = [chartHeader(options.title, options.unit)]
   const barColor = options.barColor ?? '#449CC5'
@@ -639,14 +641,16 @@ export function comboBarLineSvg(options: ComboBarLineSvgOptions): string {
     const y = lineTop + (lineBottom - lineTop) * (index / 3)
     parts.push(`<line x1="${round(plotLeft)}" y1="${round(y)}" x2="${round(plotRight)}" y2="${round(y)}" stroke="${COLOR_GRID}" stroke-width="1"/>`)
     /* 折线区纵轴刻度（价格等），小一号灰字。 */
-    parts.push(textElement(plotLeft - 12, round(y) + 5, formatValue(tickValue, 0), { size: 15, fill: COLOR_MUTED, anchor: 'end' }))
+    parts.push(textElement(plotLeft - 10, round(y) + 5, formatValue(tickValue, 0), { size: 14, fill: COLOR_MUTED, anchor: 'end' }))
   }
-  /* 折线图例（下半区左上）。 */
-  let legendX = plotLeft
-  for (const item of options.series) {
-    parts.push(`<rect x="${round(legendX)}" y="${lineTop - 24}" width="18" height="18" rx="3" fill="${item.color}"/>`)
-    parts.push(textElement(legendX + 24, lineTop - 9, `${item.label}（${options.lineUnit}）`, { size: 17, fill: COLOR_MUTED }))
-    legendX += 24 + estimateTextWidth(`${item.label}（${options.lineUnit}）`, 17) + 28
+  /* 折线图例右对齐放在折线区上方，左端留给第一个数据点的数值标签。 */
+  const legendItems = options.series.map(item => ({ ...item, text: `${item.label}（${options.lineUnit}）` }))
+  const legendWidth = legendItems.reduce((sum, item) => sum + 22 + estimateTextWidth(item.text, 16) + 24, 0)
+  let legendX = plotRight - legendWidth
+  for (const item of legendItems) {
+    parts.push(`<rect x="${round(legendX)}" y="${legendY}" width="16" height="16" rx="3" fill="${item.color}"/>`)
+    parts.push(textElement(legendX + 22, legendY + 13, item.text, { size: 16, fill: COLOR_MUTED }))
+    legendX += 22 + estimateTextWidth(item.text, 16) + 24
   }
   options.series.forEach((item, seriesIndex) => {
     const points = item.values.map((value, index) => `${round(xOf(index))},${round(yOf(finite(value)))}`).join(' ')
@@ -657,7 +661,11 @@ export function comboBarLineSvg(options: ComboBarLineSvgOptions): string {
       parts.push(`<circle cx="${cx2}" cy="${cy2}" r="4" fill="#FFFFFF" stroke="${item.color}" stroke-width="2.5"/>`)
       /* 两条系列的数值上下错开：第一条标在点上方、第二条标在下方，避免重叠。 */
       const above = seriesIndex === 0
-      parts.push(textElement(cx2, cy2 + (above ? -10 : 20), formatValue(finite(value), 0), { size: 15, fill: item.color, anchor: 'middle' }))
+      const isFirst = index === 0
+      const isLast = index === item.values.length - 1
+      const anchor: 'start' | 'middle' | 'end' = isFirst ? 'start' : isLast ? 'end' : 'middle'
+      const labelX = isFirst ? cx2 + 6 : isLast ? cx2 - 6 : cx2
+      parts.push(textElement(labelX, cy2 + (above ? -11 : 20), formatValue(finite(value), 0), { size: 14, fill: item.color, anchor }))
     })
   })
 
