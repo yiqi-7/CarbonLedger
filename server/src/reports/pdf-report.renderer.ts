@@ -614,8 +614,9 @@ export class PdfReportRenderer {
       const centerX = left + step * (index + 0.5)
       const bar = Math.abs(value) / span * plotHeight
       if (bar > 0.5) {
-        document.rect(centerX - barWidth / 2, value >= 0 ? zeroY - bar : zeroY, barWidth, bar)
-          .fill(value < 0 ? COLOR_BAR_NEGATIVE : COLOR_BAR)
+        /* 支持按柱指定颜色（项目碳排放总览沿用网页四阶段配色）。 */
+        const color = value < 0 ? COLOR_BAR_NEGATIVE : (chart.barColors?.[index] ?? COLOR_BAR)
+        document.rect(centerX - barWidth / 2, value >= 0 ? zeroY - bar : zeroY, barWidth, bar).fill(color)
       }
       document.fillColor(COLOR_TEXT).fontSize(8).text(
         formatNumber(value, chart.decimals),
