@@ -26,7 +26,8 @@ const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2
  * 分析图在 Word 里的显示尺寸：宽 6.1 英寸（5577840 EMU），按 SVG 画布 1200:620 的比例
  * 折算高度约 3.15 英寸。图片本身 2x 生成（1200×620），在 Word/WPS 里显示一致且清晰。
  */
-const CHART_IMAGE_CX = 5577840
+/* 图表统一按正文宽度嵌入（同一套 1200×620 画布，比例一致，避免大小不一）。 */
+const CHART_IMAGE_CX = CONTENT_WIDTH * 635
 const CHART_IMAGE_CY = Math.round(CHART_IMAGE_CX * CHART_HEIGHT / CHART_WIDTH)
 
 /** 表格列宽比例（按内容分配，渲染时缩放到正文宽度）。 */

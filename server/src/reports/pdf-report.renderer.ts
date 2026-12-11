@@ -319,19 +319,18 @@ export class PdfReportRenderer {
     this.sectionTitle(document, title)
     for (const chart of charts) {
       this.ensureChartSpace(document, this.chartHeight(chart), title)
-      if (chart.kind === 'combo') await this.drawComboChart(document, chart)
-      else if (chart.kind === 'doughnut') this.drawDoughnut(document, chart)
-      else if (chart.kind === 'line') this.drawLineChart(document, chart)
-      else this.drawBarChart(document, chart)
+      /* 所有图表统一走「SVG → PNG」栅格化：与 Word 同一张图、同一尺寸比例，
+         避免矢量图与位图混排时高矮不一。 */
+      await this.drawChartImage(document, chart)
       this.drawChartCaption(document, chart)
     }
   }
 
   /**
-   * 组合图（柱状+折线 / 柱状+环形）：与 Word 用同一张 SVG 栅格化成 PNG 再嵌入，
-   * 避免 PDF 端再维护一套组合布局；白底、网页配色。
+   * 图表统一入口：chart-svg 生成的 1200×620 SVG 栅格化为 PNG 后按正文宽度嵌入，
+   * 与 Word 导出使用同一张图（白底、网页配色、尺寸一致）。
    */
-  private async drawComboChart(document: PDFKit.PDFDocument, chart: ReportChart): Promise<void> {
+  private async drawChartImage(document: PDFKit.PDFDocument, chart: ReportChart): Promise<void> {
     const left = document.page.margins.left
     const width = this.contentWidth(document)
     const png = await sharp(Buffer.from(chartSvg(chart, { hideTitle: true }), 'utf8'))
@@ -344,12 +343,12 @@ export class PdfReportRenderer {
   }
 
   /** 图表块高度估算（含图注与注释）：放不下时整块换页，避免图形被页边界截断。 */
+  /** 图表块高度：全部图表同一比例（正文宽度 × 620/1200），仅图注/注释行数不同。 */
   private chartHeight(chart: ReportChart): number {
-    if (chart.kind === 'combo') return 280
-    if (chart.kind === 'doughnut') return 172
-    /* 折线图带图例、网格与两行分类名，高度与横向条形图接近但略高。 */
-    if (chart.kind === 'line') return 186
-    return chart.direction === 'vertical' ? 200 : 142
+    const width = 499
+    const imageHeight = width * (620 / 1200)
+    const captionLines = 1 + (chart.note ? 1 : 0)
+    return imageHeight + captionLines * 16
   }
 
   private ensureChartSpace(document: PDFKit.PDFDocument, height: number, sectionTitle: string): void {

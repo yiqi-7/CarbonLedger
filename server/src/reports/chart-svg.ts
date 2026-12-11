@@ -718,10 +718,10 @@ export function comboBarDoughnutSvg(options: ComboBarDoughnutSvgOptions): string
   /* ---- 下半区：环形 + 图例 ---- */
   const colors = options.colors ?? REPORT_CHART_COLORS.slices
   const total = options.doughnutValues.reduce((sum, value) => sum + Math.abs(finite(value)), 0)
-  const cx = MARGIN + 130
-  const cy = 496
-  const outer = 78
-  const inner = 46
+  const cx = MARGIN + 140
+  const cy = 500
+  const outer = 96
+  const inner = 56
   parts.push(textElement(MARGIN, 396, `${options.doughnutTitle}（${options.doughnutUnit}）`, { size: 18, bold: true }))
   let angle = -90
   if (total > 0) {
@@ -738,9 +738,9 @@ export function comboBarDoughnutSvg(options: ComboBarDoughnutSvgOptions): string
     parts.push(ringShape(cx, cy, outer, inner, COLOR_EMPTY))
   }
   parts.push(textElement(cx, cy + 8, truncateToWidth(formatValue(total, 2), inner * 2 - 12, 24), { size: fitFontSize(formatValue(total, 2), inner * 2 - 12, 24, 14), bold: true, anchor: 'middle' }))
-  const legendLeft = MARGIN + 260
+  const legendLeft = MARGIN + 290
   options.doughnutLabels.forEach((label, index) => {
-    const y = 430 + index * 30
+    const y = 432 + index * 32
     const color = colors[index % colors.length] ?? COLOR_POSITIVE
     parts.push(`<rect x="${round(legendLeft)}" y="${round(y - 16)}" width="16" height="16" rx="3" fill="${color}"/>`)
     const text = truncateToWidth(label, 360, 18)
