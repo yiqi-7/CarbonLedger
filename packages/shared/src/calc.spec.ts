@@ -65,13 +65,13 @@ describe('建材公式（旧版口径）', () => {
   })
 })
 
-describe('运输公式（旧版口径）', () => {
+describe('运输公式', () => {
   it('排放量 = 运距 × 运输量 × 因子 ÷ 1000', () => {
     expect(transportEmission(50, 10, 0.05)).toBeCloseTo(0.025)
   })
 
-  it('总价 = 运距 × 运输单价 ÷ 10000（旧版原式，不乘运输量）', () => {
-    expect(transportTotalPrice(50, 0.8)).toBeCloseTo(0.004)
+  it('总价 = 运输量 × 运距 × 运输单价 ÷ 10000（万元）', () => {
+    expect(transportTotalPrice(50, 10, 0.8)).toBeCloseTo(0.04)
   })
 })
 
@@ -147,7 +147,7 @@ describe('记录重算（派生字段）', () => {
       transportTotalPrice: 0,
     })
     expect(record.emissionAmount).toBeCloseTo(0.025)
-    expect(record.transportTotalPrice).toBeCloseTo(0.004)
+    expect(record.transportTotalPrice).toBeCloseTo(0.04)
   })
 
   it('施工记录重算（排放 kg）', () => {

@@ -34,7 +34,7 @@ describe('TransportRecordService', () => {
     })
     expect(findMany).toHaveBeenCalledWith({ where: { projectId: 7 } })
     expect(createConfig).toHaveBeenCalledWith({ data: { projectId: 7, vehicleName: '自卸车', energyType: '柴油', emissionFactor: 2 } })
-    expect(createMany).toHaveBeenCalledWith({ data: [expect.objectContaining({ isCustomMaterial: false, emissionAmount: 0.3, transportTotalPrice: (50 * 0.8) / 10000 })] })
+    expect(createMany).toHaveBeenCalledWith({ data: [expect.objectContaining({ isCustomMaterial: false, emissionAmount: 0.3, transportTotalPrice: (50 * 3 * 0.8) / 10000 })] })
   })
 
   it('同键重导覆盖更新：记录数不变、字段更新、保留标准绑定与因子单位、updated 计数为 1', async () => {
@@ -96,7 +96,7 @@ describe('TransportRecordService', () => {
       emissionFactor: 2,
       transportUnitPrice: 0.8,
       emissionAmount: 0.3,
-      transportTotalPrice: (50 * 0.8) / 10000,
+      transportTotalPrice: (50 * 3 * 0.8) / 10000,
     })
     // 导入表里没有的绑定关系与人工维护字段保持原值
     expect(store[0].standardNo).toBe(3)
@@ -166,7 +166,7 @@ describe('TransportRecordService', () => {
     })
   })
 
-  it('keeps owner check, factor lookup, and the legacy total-price formula', async () => {
+  it('keeps owner check, factor lookup, and the total-price formula', async () => {
     const assertOwner = vi.fn().mockResolvedValue(undefined)
     const findFirst = vi.fn().mockResolvedValue({
       vehicleName: '自卸车',
@@ -202,7 +202,7 @@ describe('TransportRecordService', () => {
         transportDistance: 50,
         transportUnitPrice: 0.8,
         emissionAmount: 0.3,
-        transportTotalPrice: (50 * 0.8) / 10000,
+        transportTotalPrice: (50 * 3 * 0.8) / 10000,
       }),
     })
   })

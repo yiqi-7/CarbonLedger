@@ -82,7 +82,7 @@ export function recalcTransportRecord(record: TransportRecord): TransportRecord 
   return {
     ...record,
     emissionAmount: transportEmission(record.transportDistance, record.transportQuantity, record.emissionFactor),
-    transportTotalPrice: transportTotalPrice(record.transportDistance, record.transportUnitPrice),
+    transportTotalPrice: transportTotalPrice(record.transportDistance, record.transportQuantity, record.transportUnitPrice),
   }
 }
 

@@ -549,7 +549,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
         labels: transportLabels,
         values: transportValues,
         series: [{ label: '运输总价', values: transportPrices, color: REPORT_CHART_COLORS.series[1] }],
-        note: '上半区为各运输记录的碳排放，下半区为对应运输总价。',
+        note: '上半区为各运输记录的碳排放，下半区为对应运输总价（运输量 × 运距 × 单价）。',
       },
       {
         key: 'emission-construction',

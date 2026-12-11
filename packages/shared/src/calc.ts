@@ -48,11 +48,15 @@ export function transportEmission(
 }
 
 /**
- * 运输总价（万元）= 运距 × 运输单价 ÷ 10000
- * 注意：严格沿用旧版源码公式（未乘运输量）；单价口径以旧版数据为准。
+ * 运输总价（万元）= 运输量(t) × 运距(km) × 运输单价(元/(t·km)) ÷ 10000
+ * 旧版源码漏乘运输量，导致几十元的总价与运量无关；已按清单表头口径修正。
  */
-export function transportTotalPrice(transportDistance: number, transportUnitPrice: number): number {
-  return (transportDistance * transportUnitPrice) / 10000
+export function transportTotalPrice(
+  transportDistance: number,
+  transportQuantity: number,
+  transportUnitPrice: number,
+): number {
+  return (transportDistance * transportQuantity * transportUnitPrice) / 10000
 }
 
 // ---------- 施工（施工建造阶段） ----------

@@ -104,7 +104,7 @@ export class TransportRecordService {
           transportUnitPrice: record.transportUnitPrice,
           isCustomMaterial: false,
           emissionAmount: transportEmission(record.transportDistance, record.transportQuantity, record.emissionFactor),
-          transportTotalPrice: transportTotalPrice(record.transportDistance, record.transportUnitPrice),
+          transportTotalPrice: transportTotalPrice(record.transportDistance, record.transportQuantity, record.transportUnitPrice),
         })),
       })
     }
@@ -120,7 +120,7 @@ export class TransportRecordService {
           emissionFactor: record.emissionFactor,
           transportUnitPrice: record.transportUnitPrice,
           emissionAmount: transportEmission(record.transportDistance, record.transportQuantity, record.emissionFactor),
-          transportTotalPrice: transportTotalPrice(record.transportDistance, record.transportUnitPrice),
+          transportTotalPrice: transportTotalPrice(record.transportDistance, record.transportQuantity, record.transportUnitPrice),
         },
       })
       await this.audit?.record(
@@ -181,7 +181,7 @@ export class TransportRecordService {
         transportUnitPrice: unitPrice,
         isCustomMaterial: true,
         emissionAmount: transportEmission(distance, quantity, emissionFactor),
-        transportTotalPrice: transportTotalPrice(distance, unitPrice),
+        transportTotalPrice: transportTotalPrice(distance, quantity, unitPrice),
       },
     })
     return created as unknown as TransportRecord
@@ -243,7 +243,7 @@ export class TransportRecordService {
         transportDistance: distance,
         transportUnitPrice: unitPrice,
         emissionAmount: transportEmission(distance, quantity, emissionFactor),
-        transportTotalPrice: transportTotalPrice(distance, unitPrice),
+        transportTotalPrice: transportTotalPrice(distance, quantity, unitPrice),
       },
     })
     return updated as unknown as TransportRecord

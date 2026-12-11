@@ -110,7 +110,7 @@ const stageTables = computed(() => {
     },
     {
       title: '2.2 建材运输阶段',
-      cols: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '排放因子(kgCO₂e/(t·km))', '碳排放量(tCO₂e)', '运输单价（元/km）', '运输总价（万元）'],
+      cols: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '排放因子(kgCO₂e/(t·km))', '碳排放量(tCO₂e)', '运输单价（元/(t·km)）', '运输总价（万元）'],
       numericCols: [2, 3, 5, 6, 7, 8],
       rows: transport.map(r => [r.vehicleName, r.transportedMaterial, n(r.transportQuantity), n(r.transportDistance), r.energyType, n(r.emissionFactor, 6), n(r.emissionAmount), n(r.transportUnitPrice), n(r.transportTotalPrice)]),
       summary: ['汇总', '—', n(sumOf(transport, r => r.transportQuantity)), '—', '—', '—', n(summary.value.transport?.totalEmission), '—', n(sumOf(transport, r => r.transportTotalPrice))],

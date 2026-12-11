@@ -509,7 +509,7 @@ describe('CarbonLedger API (e2e)', () => {
       })
       .expect(201)
     // 排放 = 50 × 10 × 因子 ÷ 1000；总价 = 50 × 0.8 ÷ 10000（旧版式子）
-    expect(record.body.transportTotalPrice).toBeCloseTo(0.004)
+    expect(record.body.transportTotalPrice).toBeCloseTo(0.04)
     transportRecordId = record.body.id
   })
 
@@ -551,7 +551,7 @@ describe('CarbonLedger API (e2e)', () => {
       transportUnitPrice: 2.5, isCustomMaterial: true,
     })
     expect(updated.body.emissionAmount).toBeCloseTo(0.672)
-    expect(updated.body.transportTotalPrice).toBeCloseTo(0.02)
+    expect(updated.body.transportTotalPrice).toBeCloseTo(0.4)
 
     const quantityOnly = await server()
       .patch(`/api/projects/${projectId}/transport-records/${transportRecordId}`)
@@ -563,7 +563,7 @@ describe('CarbonLedger API (e2e)', () => {
       transportDistance: 80, transportUnitPrice: 2.5,
     })
     expect(quantityOnly.body.emissionAmount).toBeCloseTo(1.008)
-    expect(quantityOnly.body.transportTotalPrice).toBeCloseTo(0.02)
+    expect(quantityOnly.body.transportTotalPrice).toBeCloseTo(0.6)
   })
 
   it('运输：Excel 导入行保留车辆和原始因子，仍可修改货物与数量价格', async () => {
@@ -595,7 +595,7 @@ describe('CarbonLedger API (e2e)', () => {
       transportUnitPrice: 3, isCustomMaterial: false,
     })
     expect(updated.body.emissionAmount).toBeCloseTo(0.27)
-    expect(updated.body.transportTotalPrice).toBeCloseTo(0.018)
+    expect(updated.body.transportTotalPrice).toBeCloseTo(0.45)
   })
 
   it('建材与运输：拒绝无效或其他项目的配置，不能通过其他项目路径修改记录', async () => {
@@ -1017,7 +1017,7 @@ describe('CarbonLedger API (e2e)', () => {
         .expect(201)
       expect(transport.body).toMatchObject({ standardNo: 1, energyType: '汽油', emissionFactor: 0.334 })
       expect(transport.body.emissionAmount).toBeCloseTo(0.1336)
-      expect(transport.body.transportTotalPrice).toBeCloseTo(0.02)
+      expect(transport.body.transportTotalPrice).toBeCloseTo(0.2)
       const analysis = await server()
         .get(`/api/projects/${standardProjectId}/analysis`)
         .set('Authorization', `Bearer ${userToken}`)
