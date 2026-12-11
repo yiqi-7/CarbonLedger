@@ -18,7 +18,7 @@ import type { ReportChart } from './report-data'
  * renderer 测试覆盖，这里只检查图形表达。
  */
 
-const COLORS = ['#4A90D9', '#7FB2E5', '#A9CBEC']
+const COLORS = ['#4D8FE9', '#69C4C7', '#63B36C']
 
 function emissionDoughnut(): string {
   return doughnutChartSvg({
@@ -59,8 +59,8 @@ describe('chart svg layout contracts', () => {
     expect(svg).toContain('>0.8%</text>')
     expect(svg).toContain('>0.9%</text>')
     /* 引线：外环定位点 + 折线。 */
-    expect(svg).toMatch(/<polyline[^>]*stroke="#4A90D9"[^>]*\/>/)
-    expect(svg).toMatch(/<circle cx="[\d.]+" cy="[\d.]+" r="3" fill="#4A90D9"\/>/)
+    expect(svg).toMatch(/<polyline[^>]*stroke="#4D8FE9"[^>]*\/>/)
+    expect(svg).toMatch(/<circle cx="[\d.]+" cy="[\d.]+" r="3" fill="#4D8FE9"\/>/)
     /* 环心显示合计值与说明。 */
     expect(svg).toContain('>7603.01</text>')
     expect(svg).toContain('>tCO₂e 三阶段排放</text>')
@@ -86,8 +86,8 @@ describe('chart svg layout contracts', () => {
     expect(svg).toContain('>71.019</text>')
     expect(svg).toContain('>-3132.880</text>')
     /* 正值主色、负值绿色；零线用细灰线，垂直方向不旋转任何文字。 */
-    expect(svg).toContain('fill="#4A90D9"')
-    expect(svg).toContain('fill="#2F9B80"')
+    expect(svg).toContain('fill="#4E89E7"')
+    expect(svg).toContain('fill="#63B36C"')
     expect(svg).toContain(`stroke="#B8CCE0" stroke-width="1.5"`)
     expect(svg).not.toContain('rotate')
     expect(svg).not.toContain('NaN')

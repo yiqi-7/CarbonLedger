@@ -121,6 +121,11 @@ export class ExcelReportRenderer {
   }
 
   private writeChartSheet(sheet: ExcelJS.Worksheet, title: string, chart: ReportChart): void {
+    const isCombo = chart.kind === 'combo'
+    if (isCombo) {
+      this.writeComboChartSheet(sheet, title, chart)
+      return
+    }
     const isDoughnut = chart.kind === 'doughnut'
     const isLine = chart.kind === 'line'
     const series = isLine
@@ -156,6 +161,30 @@ export class ExcelReportRenderer {
     }
     const chartKindLabel = isDoughnut ? '环形图' : isLine ? '折线图' : chart.direction === 'vertical' ? '柱状图' : '条形图'
     this.writeTableSheet(sheet, title, table, `图注：${chart.caption}（${chartKindLabel}）；${chart.note ?? ''}`)
+  }
+
+  /** 组合图数据表：柱状值 + 折线系列 / 环形构成，分别成列。 */
+  private writeComboChartSheet(sheet: ExcelJS.Worksheet, title: string, chart: ReportChart): void {
+    const isBarLine = chart.combo === 'bar-line'
+    const series = chart.series ?? []
+    const headers = isBarLine
+      ? ['分类', `数值（${chart.unit}）`, ...series.map(item => `${item.label}（${chart.lineUnit ?? chart.unit}）`)]
+      : ['分类', `数值（${chart.unit}）`, `${chart.doughnut?.title ?? '构成'}（${chart.doughnut?.unit ?? chart.unit}）`]
+    const rows: string[][] = chart.labels.map((label, index) => {
+      const base = [label, formatNumber(chart.values[index], chart.decimals)]
+      if (isBarLine) return [...base, ...series.map(item => formatNumber(item.values[index], 2))]
+      return [...base, formatNumber(chart.doughnut?.values[index], 2)]
+    })
+    const valueFormat = chart.decimals > 0 ? `0.${'0'.repeat(chart.decimals)}` : '0'
+    const table: ReportTable = {
+      headers,
+      rows,
+      widths: headers.map((_, index) => (index === 0 ? 3000 : 2200)),
+      numeric: headers.map((_, index) => index).slice(1),
+      formats: ['@', ...headers.slice(1).map(() => valueFormat)],
+    }
+    const kindLabel = isBarLine ? '柱状+折线组合图' : '柱状+环形组合图'
+    this.writeTableSheet(sheet, title, table, `图注：${chart.caption}（${kindLabel}）；${chart.note ?? ''}`)
   }
 
   private fillCover(

@@ -110,9 +110,8 @@ describe('report renderer output contracts', () => {
     expect(workbook.worksheets.map(sheet => sheet.name)).toEqual([
       '封面', '声明与签署', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用',
       '3.碳排放及成本计算分阶段汇总', '4. 碳排放总量及强度指标',
-      '5.1 项目碳排放总览', '5.2 建材生产碳排放', '5.3 建材市场价与成交价',
-      '5.4 运输碳排放', '5.5 施工碳排放', '5.6 回收减碳构成',
-      '6.1 阶段成本对比', '6.2 建材成本构成',
+      '5.1 项目碳排放总览', '5.2 建材生产碳排放', '5.3 运输碳排放',
+      '5.4 施工碳排放', '5.5 回收减碳', '6.1 阶段成本对比',
     ])
 
     const cover = workbook.getWorksheet('封面')!
@@ -191,15 +190,15 @@ describe('report renderer output contracts', () => {
     expect(document.match(/<w:tbl>/g)?.length).toBeGreaterThanOrEqual(6)
     /* 分析页四张图以 SVG→PNG 位图嵌入：口径仍是 2 张环形 + 2 张柱状/条形，图注按 图 3-1~3-4 依次出现。 */
     const imageRefs = [...document.matchAll(/<a:blip[^>]*r:embed="(chartImage\d+)"/g)].map(([, id]) => id)
-    expect(imageRefs).toEqual(['chartImage1', 'chartImage2', 'chartImage3', 'chartImage4', 'chartImage5', 'chartImage6', 'chartImage7', 'chartImage8'])
-    expect(document.match(/<w:drawing>/g)).toHaveLength(8)
+    expect(imageRefs).toEqual(['chartImage1', 'chartImage2', 'chartImage3', 'chartImage4', 'chartImage5', 'chartImage6'])
+    expect(document.match(/<w:drawing>/g)).toHaveLength(6)
     expect(document).not.toContain('<c:chart')
     for (const number of [1, 2, 3, 4]) {
       const image = zip.readFile(`word/media/chart${number}.png`)
       expect(image).not.toBeNull()
       expect(await sharp(image!).metadata()).toMatchObject({ format: 'png', width: CHART_WIDTH, height: CHART_HEIGHT })
     }
-    for (const caption of ['图 5-1 项目碳排放总览', '图 5-2 建材生产碳排放', '图 5-3 建材市场价与成交价', '图 5-4 运输碳排放', '图 5-5 施工碳排放', '图 5-6 回收减碳构成', '图 6-1 阶段成本对比', '图 6-2 建材成本构成']) {
+    for (const caption of ['图 5-1 项目碳排放总览', '图 5-2 建材生产碳排放', '图 5-3 运输碳排放', '图 5-4 施工碳排放', '图 5-5 回收减碳', '图 6-1 阶段成本对比']) {
       expect(document).toContain(caption)
     }
     /* 图注之下补注释：回收项不计入构成占比（位图里的图例另有灰显说明）。 */
@@ -411,7 +410,7 @@ describe('report renderer output contracts', () => {
   })
 
   /* 图表数据契约：数值口径与前端分析页一致（构成不计回收、阶段对比含负值）。 */
-  it('builds six emission charts, each covering a distinct dimension', () => {
+  it('builds five emission charts: overview + three combo charts + recycling doughnut', () => {
     const data = snapshot()
     data.project.buildingArea = 100
     const report = buildReportData(data)
@@ -419,33 +418,33 @@ describe('report renderer output contracts', () => {
     expect(charts.map(chart => chart.caption)).toEqual([
       '图 5-1 项目碳排放总览',
       '图 5-2 建材生产碳排放',
-      '图 5-3 建材市场价与成交价',
-      '图 5-4 运输碳排放',
-      '图 5-5 施工碳排放',
-      '图 5-6 回收减碳构成',
+      '图 5-3 运输碳排放',
+      '图 5-4 施工碳排放',
+      '图 5-5 回收减碳',
     ])
     /* 5-1 阶段绝对量（含回收负值） */
     expect(charts[0].kind).toBe('bar')
     expect(charts[0].direction).toBe('vertical')
     expect(charts[0].values).toEqual([1.25, 0.25, 0.0005, -0.1])
-    /* 5-2 建材级排放；5-3 同批材料的价格双系列 */
-    expect(charts[1].kind).toBe('bar')
-    expect(Array.isArray(charts[1].values)).toBe(true)
-    expect(charts[2].kind).toBe('line')
-    expect(charts[2].series?.map(series => series.label)).toEqual(['市场价', '成交价'])
-    expect(charts[2].series?.every(series => series.values.length === charts[2].labels.length)).toBe(true)
-    /* 5-4 运输记录级；5-5 施工机械级（夹具无明细时数组为空，图上显示空状态）。 */
-    expect(charts[3].kind).toBe('bar')
-    expect(Array.isArray(charts[3].values)).toBe(true)
-    expect(charts[4].kind).toBe('bar')
-    expect(Array.isArray(charts[4].values)).toBe(true)
-    /* 5-6 回收材料构成：环形图，有明细时占比合计 100。 */
-    expect(charts[5].kind).toBe('doughnut')
-    const shareTotal = charts[5].shares!.reduce((sum, share) => sum + share, 0)
+    /* 5-2 建材：柱状 + 市场价/成交价双折线 */
+    expect(charts[1].kind).toBe('combo')
+    expect(charts[1].combo).toBe('bar-line')
+    expect(charts[1].series?.map(series => series.label)).toEqual(['市场价', '成交价'])
+    /* 5-3 运输：柱状 + 运输总价折线 */
+    expect(charts[2].kind).toBe('combo')
+    expect(charts[2].combo).toBe('bar-line')
+    expect(charts[2].series?.map(series => series.label)).toEqual(['运输总价'])
+    /* 5-4 施工：柱状 + 台班总价环形 */
+    expect(charts[3].kind).toBe('combo')
+    expect(charts[3].combo).toBe('bar-doughnut')
+    expect(charts[3].doughnut?.title).toBe('台班总价')
+    /* 5-5 回收：环形，有明细时占比合计 100 */
+    expect(charts[4].kind).toBe('doughnut')
+    const shareTotal = charts[4].shares!.reduce((sum, share) => sum + share, 0)
     expect(shareTotal === 0 || Math.abs(shareTotal - 100) < 0.01).toBe(true)
   })
 
-  it('builds two cost charts: stage columns and build-material costs', () => {
+  it('builds one cost chart: stage cost columns', () => {
     const data = snapshot()
     data.summary.cost.costStages = [
       { id: 'build', name: '建材生产', costWanYuan: 5 },
@@ -454,19 +453,12 @@ describe('report renderer output contracts', () => {
       { id: 'recycling', name: '回收', costWanYuan: -1 },
     ]
     const report = buildReportData(data)
-    const [stages, buildCosts] = report.charts.cost
-
+    const [stages] = report.charts.cost
+    expect(report.charts.cost).toHaveLength(1)
     expect(stages.kind).toBe('bar')
     expect(stages.direction).toBe('vertical')
     expect(stages.caption).toBe('图 6-1 阶段成本对比')
     expect(stages.values).toEqual([5, 2, 3, -1])
-
-    /* 6-2 建材级成本：与 6-1 的阶段口径不重复，展示材料排行。 */
-    expect(buildCosts.kind).toBe('bar')
-    expect(buildCosts.direction).toBe('horizontal')
-    expect(buildCosts.caption).toBe('图 6-2 建材成本构成')
-    expect(buildCosts.unit).toBe('万元')
-    expect(buildCosts.values.length).toBeGreaterThanOrEqual(0)
   })
 
   it('falls back for area splits and fills the cover organizations', async () => {

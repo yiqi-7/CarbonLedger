@@ -131,8 +131,8 @@ export interface ReportTable {
   summaryRow?: boolean
 }
 
-/** 报告图表类型：环形图用于构成占比，柱状/条形图用于对比，折线图用于价格类趋势。 */
-export type ReportChartKind = 'doughnut' | 'bar' | 'line'
+/** 报告图表类型：环形图用于构成占比，柱状/条形图用于对比，折线图用于趋势，combo 为柱状+折线/环形的组合图。 */
+export type ReportChartKind = 'doughnut' | 'bar' | 'line' | 'combo'
 
 /** 柱状图方向：横向条形（阶段排放）或纵向柱状（阶段成本对比）。 */
 export type ReportChartDirection = 'horizontal' | 'vertical'
@@ -142,12 +142,18 @@ export type ReportChartDirection = 'horizontal' | 'vertical'
  * 环形图三色同色系，不计入占比的回收项用灰色标记。
  */
 export const REPORT_CHART_COLORS = {
-  positive: '#4A90D9',
-  negative: '#2F9B80',
-  slices: ['#4A90D9', '#7FB2E5', '#A9CBEC'],
+  /* 与网页工作区一致的配色（白底报告沿用网页原色）。 */
+  positive: '#4E89E7',
+  negative: '#63B36C',
+  slices: ['#4D8FE9', '#69C4C7', '#63B36C', '#F19B43', '#B49AFF'],
   excluded: '#9AA8B5',
-  /* 折线图多系列配色（市场价 / 成交价）。 */
-  series: ['#4A90D9', '#2F9B80', '#E0A33E'],
+  series: ['#67b7e8', '#4ad6b0', '#E89223'],
+  /* 项目碳排放总览：建材生产 / 运输 / 施工 / 回收。 */
+  stageBars: ['#E89223', '#4E89E7', '#E89223', '#63B36C'],
+  /* 建材生产柱、施工柱、运输柱。 */
+  build: '#449CC5',
+  construction: '#DF795D',
+  transport: '#4E89E7',
 } as const
 
 /**
@@ -171,8 +177,24 @@ export interface ReportChart {
   decimals: number
   labels: string[]
   values: number[]
-  /** 折线图的多条数据系列（如市场价 / 成交价）；存在时按系列绘制。 */
+  /** 折线图 / 组合图的多条数据系列（如市场价 / 成交价）。 */
   series?: Array<{ label: string; values: number[]; color?: string }>
+  /** 组合图形态：柱状+折线，或柱状+环形。 */
+  combo?: 'bar-line' | 'bar-doughnut'
+  /** 组合图折线的单位（与柱状单位不同时使用，如 元）。 */
+  lineUnit?: string
+  /** 柱状/条形图的指定柱色（网页原配色）。 */
+  barColor?: string
+  /** 纵向柱状图按柱指定颜色（项目碳排放总览的四阶段配色）。 */
+  barColors?: string[]
+  /** 组合图里的环形部分（如台班总价构成）。 */
+  doughnut?: {
+    title: string
+    unit: string
+    labels: string[]
+    values: number[]
+    colors?: string[]
+  }
   /** 环形图扇区配色（与 labels 等长）；柱状图按正负自动取色。 */
   colors?: string[]
   /** 环形图各扇区占比（与 labels 等长，0–100）。 */
@@ -441,17 +463,16 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
   }
 
   /*
-   * 分析图（模板 12.10 版）：
-   * 5. 碳排放分析图 6 张，各表达一个独立维度，互不重复：
-   *   5-1 项目碳排放总览（四阶段绝对量，含回收负值）
-   *   5-2 建材生产碳排放（材料级排放排行）
-   *   5-3 建材市场价与成交价（价格维度，与排放无关）
-   *   5-4 运输碳排放（运输记录级）
-   *   5-5 施工碳排放（机械级）
-   *   5-6 回收减碳构成（回收材料级占比）
-   * 6. 成本分析图 2 张：
-   *   6-1 阶段成本对比（四阶段绝对量，含回收残值）
-   *   6-2 建材成本构成（材料级成本排行）
+   * 分析图（按模板 12.10 版的 8 张网页截图白底重画，去掉重复项后 5 + 1 张）：
+   * 5. 碳排放分析图
+   *   5-1 项目碳排放总览（四阶段柱状，含回收负值）
+   *   5-2 建材生产碳排放（柱状 + 市场价/成交价折线）
+   *   5-3 运输碳排放（柱状 + 运输总价折线）
+   *   5-4 施工碳排放（柱状 + 台班总价环形）
+   *   5-5 回收减碳（环形）
+   * 6. 成本分析图
+   *   6-1 阶段成本对比（四阶段柱状，含回收残值）
+   * （模板里的「运输记录排放趋势」与 5-3 重复、「台班总价环形」单独图与 5-4 重复，均不再单独出图。）
    */
   const lifecycleLabels = lifecycle.map(stage => stageLabel(stage.name))
   const shortVehicle = (value: string | null | undefined): string => {
@@ -460,10 +481,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
   }
   const topEmissionMaterials = [...snapshot.buildMaterials]
     .sort((left, right) => (Number(right.emissionAmount) || 0) - (Number(left.emissionAmount) || 0))
-    .slice(0, 6)
-  const topCostMaterials = [...snapshot.buildMaterials]
-    .sort((left, right) => (Number(right.totalPrice) || 0) - (Number(left.totalPrice) || 0))
-    .slice(0, 6)
+    .slice(0, 5)
   const buildLabels = topEmissionMaterials.map(item => item.materialName || '未命名材料')
   const buildEmissionValues = topEmissionMaterials.map(item => Number(item.emissionAmount) || 0)
   const marketValues = topEmissionMaterials.map(item => toFiniteNumber(item.marketPrice) ?? 0)
@@ -471,8 +489,10 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
   const transportLabels = snapshot.transportRecords
     .map(item => `${shortVehicle(item.vehicleName)} · ${item.transportedMaterial || '未填写货物'}`)
   const transportValues = snapshot.transportRecords.map(item => Number(item.emissionAmount) || 0)
+  const transportPrices = snapshot.transportRecords.map(item => (Number(item.transportTotalPrice) || 0) * 10000)
   const constructionLabels = snapshot.constructionRecords.map(item => item.machineryName || '未命名机械')
   const constructionValues = snapshot.constructionRecords.map(item => (Number(item.emissionAmount) || 0) / 1000)
+  const constructionPrices = snapshot.constructionRecords.map(item => Number(item.totalPrice) || 0)
   const recyclingLabels = snapshot.recyclingRecords.map(item => item.materialName || '未命名材料')
   const recyclingValues = snapshot.recyclingRecords.map(item => Math.abs(Number(item.reductionAmount) || 0))
   const recyclingTotal = recyclingValues.reduce((sum, value) => sum + value, 0)
@@ -490,63 +510,66 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
         decimals: 3,
         labels: lifecycleLabels,
         values: lifecycle.map(stage => stage.emission),
+        barColors: [...REPORT_CHART_COLORS.stageBars],
         note: '回收阶段为减碳量（负值），已从净排放中抵扣。',
       },
       {
-        key: 'emission-build-materials',
+        key: 'emission-build',
         title: '建材生产碳排放',
         caption: '图 5-2 建材生产碳排放',
-        kind: 'bar',
-        direction: 'horizontal',
+        kind: 'combo',
+        combo: 'bar-line',
         unit: 'tCO₂e',
+        lineUnit: '元',
         decimals: 3,
+        barColor: REPORT_CHART_COLORS.build,
         labels: buildLabels,
         values: buildEmissionValues,
-        note: '按材料排放量取前 6 项。',
-      },
-      {
-        key: 'build-prices',
-        title: '建材市场价与成交价',
-        caption: '图 5-3 建材市场价与成交价',
-        kind: 'line',
-        unit: '元',
-        decimals: 2,
-        labels: buildLabels,
-        values: marketValues,
         series: [
-          { label: '市场价', values: marketValues, color: '#4A90D9' },
-          { label: '成交价', values: dealValues, color: '#2F9B80' },
+          { label: '市场价', values: marketValues, color: REPORT_CHART_COLORS.series[0] },
+          { label: '成交价', values: dealValues, color: REPORT_CHART_COLORS.series[1] },
         ],
-        note: '与上图同一批材料；未填写价格的按 0 显示。',
+        note: '上半区为建材排放（按排放量取前 5 项），下半区为同一批材料的市场价/成交价。',
       },
       {
-        key: 'transport-emission',
+        key: 'emission-transport',
         title: '运输碳排放',
-        caption: '图 5-4 运输碳排放',
-        kind: 'bar',
-        direction: 'horizontal',
+        caption: '图 5-3 运输碳排放',
+        kind: 'combo',
+        combo: 'bar-line',
         unit: 'tCO₂e',
+        lineUnit: '元',
         decimals: 3,
+        barColor: REPORT_CHART_COLORS.transport,
         labels: transportLabels,
         values: transportValues,
-        note: '按运输记录逐条列示。',
+        series: [{ label: '运输总价', values: transportPrices, color: REPORT_CHART_COLORS.series[1] }],
+        note: '上半区为各运输记录的碳排放，下半区为对应运输总价。',
       },
       {
-        key: 'construction-emission',
+        key: 'emission-construction',
         title: '施工碳排放',
-        caption: '图 5-5 施工碳排放',
-        kind: 'bar',
-        direction: 'horizontal',
+        caption: '图 5-4 施工碳排放',
+        kind: 'combo',
+        combo: 'bar-doughnut',
         unit: 'tCO₂e',
         decimals: 3,
+        barColor: REPORT_CHART_COLORS.construction,
         labels: constructionLabels,
         values: constructionValues,
-        note: '按施工机械逐项列示。',
+        doughnut: {
+          title: '台班总价',
+          unit: '万元',
+          labels: constructionLabels,
+          values: constructionPrices,
+          colors: [...REPORT_CHART_COLORS.slices],
+        },
+        note: '上半区为各施工机械的碳排放，下半区为对应台班总价构成。',
       },
       {
         key: 'recycling-composition',
-        title: '回收减碳构成',
-        caption: '图 5-6 回收减碳构成',
+        title: '回收减碳',
+        caption: '图 5-5 回收减碳',
         kind: 'doughnut',
         unit: 'tCO₂e',
         decimals: 3,
@@ -571,18 +594,6 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
         labels: lifecycleLabels,
         values: lifecycle.map(stage => stage.cost),
         note: '回收残值为负值，用于抵扣前三阶段成本。',
-      },
-      {
-        key: 'cost-build-materials',
-        title: '建材成本构成',
-        caption: '图 6-2 建材成本构成',
-        kind: 'bar',
-        direction: 'horizontal',
-        unit: '万元',
-        decimals: 2,
-        labels: topCostMaterials.map(item => item.materialName || '未命名材料'),
-        values: topCostMaterials.map(item => Number(item.totalPrice) || 0),
-        note: '按建材总价取前 6 项。',
       },
     ],
   }

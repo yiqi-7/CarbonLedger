@@ -897,11 +897,10 @@ describe('CarbonLedger API (e2e)', () => {
     const relationships = zip.readAsText('word/_rels/document.xml.rels')
     const imageRefs = [...document.matchAll(/<a:blip[^>]*r:embed="(chartImage\d+)"/g)].map(([, id]) => id)
     expect(imageRefs).toEqual([
-      'chartImage1', 'chartImage2', 'chartImage3', 'chartImage4',
-      'chartImage5', 'chartImage6', 'chartImage7', 'chartImage8',
+      'chartImage1', 'chartImage2', 'chartImage3', 'chartImage4', 'chartImage5', 'chartImage6',
     ])
     expect(document).not.toContain('<c:chart')
-    for (const number of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    for (const number of [1, 2, 3, 4, 5, 6]) {
       expect(relationships).toContain(`media/chart${number}.png`)
       expect(zip.getEntry(`word/charts/chart${number}.xml`)).toBeNull()
       const image = zip.readFile(`word/media/chart${number}.png`)
@@ -911,9 +910,8 @@ describe('CarbonLedger API (e2e)', () => {
       expect(metadata.width!).toBeGreaterThan(800)
     }
     for (const caption of [
-      '图 5-1 项目碳排放总览', '图 5-2 建材生产碳排放', '图 5-3 建材市场价与成交价',
-      '图 5-4 运输碳排放', '图 5-5 施工碳排放', '图 5-6 回收减碳构成',
-      '图 6-1 阶段成本对比', '图 6-2 建材成本构成',
+      '图 5-1 项目碳排放总览', '图 5-2 建材生产碳排放', '图 5-3 运输碳排放',
+      '图 5-4 施工碳排放', '图 5-5 回收减碳', '图 6-1 阶段成本对比',
     ]) {
       expect(document).toContain(caption)
     }

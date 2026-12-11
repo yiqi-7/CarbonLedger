@@ -14,7 +14,9 @@ import {
   type ReportMetadata,
   type ReportTable,
 } from './report-data'
+import sharp from 'sharp'
 import { reportImagePng } from './report-image'
+import { chartSvg } from './chart-svg'
 
 const COLOR_TEXT = '#1F3A57'
 const COLOR_MUTED = '#5A7189'
@@ -83,8 +85,8 @@ export class PdfReportRenderer {
     this.table(document, data.indicators, 6.5)
 
     /* 分析页四张图：排放构成（环形）→ 各阶段排放与回收减碳（条形）→ 阶段成本对比（柱状）→ 成本构成（环形）。 */
-    this.chartSection(document, SECTION_TITLES.emissionChart, data.charts.emission)
-    this.chartSection(document, SECTION_TITLES.costChart, data.charts.cost)
+    await this.chartSection(document, SECTION_TITLES.emissionChart, data.charts.emission)
+    await this.chartSection(document, SECTION_TITLES.costChart, data.charts.cost)
 
     this.decoratePages(document, data.cover.title)
     document.end()
@@ -307,7 +309,7 @@ export class PdfReportRenderer {
   /* ---------------- 分析页图表 ---------------- */
 
   /** 图表小节：小节标题 + 依次绘制各图；整图不跨页，换页后重复小节标题。 */
-  private chartSection(document: PDFKit.PDFDocument, title: string, charts: ReportChart[]): void {
+  private async chartSection(document: PDFKit.PDFDocument, title: string, charts: ReportChart[]): Promise<void> {
     if (charts.length === 0) return
     /* 小节标题必须与第一张图同页：剩余空间不足时先换页，避免标题孤零零留在页尾。 */
     const titleHeight = 34
@@ -317,15 +319,33 @@ export class PdfReportRenderer {
     this.sectionTitle(document, title)
     for (const chart of charts) {
       this.ensureChartSpace(document, this.chartHeight(chart), title)
-      if (chart.kind === 'doughnut') this.drawDoughnut(document, chart)
+      if (chart.kind === 'combo') await this.drawComboChart(document, chart)
+      else if (chart.kind === 'doughnut') this.drawDoughnut(document, chart)
       else if (chart.kind === 'line') this.drawLineChart(document, chart)
       else this.drawBarChart(document, chart)
       this.drawChartCaption(document, chart)
     }
   }
 
+  /**
+   * 组合图（柱状+折线 / 柱状+环形）：与 Word 用同一张 SVG 栅格化成 PNG 再嵌入，
+   * 避免 PDF 端再维护一套组合布局；白底、网页配色。
+   */
+  private async drawComboChart(document: PDFKit.PDFDocument, chart: ReportChart): Promise<void> {
+    const left = document.page.margins.left
+    const width = this.contentWidth(document)
+    const png = await sharp(Buffer.from(chartSvg(chart, { hideTitle: true }), 'utf8'))
+      .flatten({ background: '#FFFFFF' })
+      .png()
+      .toBuffer()
+    const height = width * (620 / 1200)
+    document.image(png, left, document.y + 4, { fit: [width, height] })
+    document.y += height + 8
+  }
+
   /** 图表块高度估算（含图注与注释）：放不下时整块换页，避免图形被页边界截断。 */
   private chartHeight(chart: ReportChart): number {
+    if (chart.kind === 'combo') return 280
     if (chart.kind === 'doughnut') return 172
     /* 折线图带图例、网格与两行分类名，高度与横向条形图接近但略高。 */
     if (chart.kind === 'line') return 186

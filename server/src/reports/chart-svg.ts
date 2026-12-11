@@ -61,6 +61,8 @@ export interface BarChartSvgOptions {
   decimals?: number
   /** 图下注释；仅写入 <desc>，正文注释由 Word 段落输出。 */
   note?: string
+  /** 按柱指定颜色（如项目碳排放总览的四阶段配色）；缺省按正负自动取色。 */
+  barColors?: readonly string[]
 }
 
 export type HorizontalBarChartSvgOptions = BarChartSvgOptions
@@ -447,7 +449,9 @@ export function columnChartSvg(options: ColumnChartSvgOptions): string {
     const height = magnitude > 0 ? Math.max(magnitude / span * plotHeight, MIN_BAR_PX) : 0
     if (height > 0) {
       const y = item.value >= 0 ? zeroY - height : zeroY
-      const color = item.value < 0 ? COLOR_NEGATIVE : COLOR_POSITIVE
+      const color = item.value < 0
+        ? COLOR_NEGATIVE
+        : (options.barColors?.[index] ?? COLOR_POSITIVE)
       parts.push(`<rect x="${round(centerX - barWidth / 2)}" y="${round(y)}" width="${round(barWidth)}" height="${round(height)}" rx="3" fill="${color}"/>`)
     }
     /* 柱顶（正值）/ 柱底（负值）标注真实值：量级悬殊时小柱子也读得出数值。 */
@@ -560,6 +564,194 @@ export function lineChartSvg(options: LineChartSvgOptions): string {
   return svgDocument(options.title, description, parts.join(''))
 }
 
+/* ---------------- 组合图：柱状 + 折线（白底、网页配色） ---------------- */
+
+export interface ComboBarLineSvgOptions {
+  title: string
+  /** 柱状数值单位（如 tCO₂e）。 */
+  unit: string
+  /** 折线数值单位（如 元）。 */
+  lineUnit: string
+  labels: string[]
+  values: number[]
+  barColor?: string
+  series: Array<{ label: string; values: number[]; color: string }>
+  decimals?: number
+  note?: string
+}
+
+/**
+ * 柱状 + 折线组合图（对应模板「建材生产碳排放」「运输碳排放」两张截图）：
+ * 上半区画柱、下半区画价格折线，共用横轴分类；白底、网页原配色。
+ */
+export function comboBarLineSvg(options: ComboBarLineSvgOptions): string {
+  const decimals = options.decimals ?? 2
+  const labels = options.labels
+  const count = Math.max(1, labels.length)
+  const plotLeft = MARGIN + 56
+  const plotRight = RIGHT - 20
+  const slot = (plotRight - plotLeft) / count
+  const barTop = 128
+  const barBottom = 352
+  const lineTop = 430
+  const lineBottom = 548
+  const fontValue = 18
+  const parts: string[] = [chartHeader(options.title, options.unit)]
+  const barColor = options.barColor ?? '#449CC5'
+
+  if (labels.length === 0) {
+    parts.push(textElement(CHART_WIDTH / 2, CHART_HEIGHT / 2, '暂无数据', { size: 26, fill: COLOR_MUTED, anchor: 'middle' }))
+    return svgDocument(options.title, `柱状+折线组合图：${options.title}`, parts.join(''))
+  }
+
+  /* ---- 上半区：柱状 ---- */
+  const maxBar = Math.max(0, ...options.values)
+  const barSpan = maxBar || 1
+  const barHeight = barBottom - barTop
+  const barWidth = Math.min(90, slot * 0.42)
+  parts.push(`<line x1="${round(plotLeft)}" y1="${barBottom}" x2="${round(plotRight)}" y2="${barBottom}" stroke="${COLOR_RULE}" stroke-width="1.5"/>`)
+  options.values.forEach((value, index) => {
+    const centerX = plotLeft + slot * (index + 0.5)
+    const height = value > 0 ? Math.max(value / barSpan * barHeight, MIN_BAR_PX) : 0
+    if (height > 0) {
+      parts.push(`<rect x="${round(centerX - barWidth / 2)}" y="${round(barBottom - height)}" width="${round(barWidth)}" height="${round(height)}" rx="3" fill="${barColor}"/>`)
+    }
+    parts.push(textElement(centerX, barBottom - height - 10, formatValue(value, decimals), { size: fontValue, anchor: 'middle' }))
+  })
+
+  /* ---- 下半区：折线（价格） ---- */
+  const allLineValues = options.series.flatMap(item => item.values.map(value => finite(value)))
+  const maxLine = Math.max(0, ...allLineValues)
+  const minLine = Math.min(0, ...allLineValues)
+  const lineSpan = maxLine - minLine || 1
+  const step = labels.length > 1 ? (plotRight - plotLeft) / (labels.length - 1) : 0
+  const xOf = (index: number) => plotLeft + step * index
+  const yOf = (value: number) => lineTop + (1 - (value - minLine) / lineSpan) * (lineBottom - lineTop)
+  for (let index = 0; index <= 3; index += 1) {
+    const y = lineTop + (lineBottom - lineTop) * (index / 3)
+    parts.push(`<line x1="${round(plotLeft)}" y1="${round(y)}" x2="${round(plotRight)}" y2="${round(y)}" stroke="${COLOR_GRID}" stroke-width="1"/>`)
+  }
+  /* 折线图例（下半区左上）。 */
+  let legendX = plotLeft
+  for (const item of options.series) {
+    parts.push(`<rect x="${round(legendX)}" y="${lineTop - 24}" width="18" height="18" rx="3" fill="${item.color}"/>`)
+    parts.push(textElement(legendX + 24, lineTop - 9, `${item.label}（${options.lineUnit}）`, { size: 17, fill: COLOR_MUTED }))
+    legendX += 24 + estimateTextWidth(`${item.label}（${options.lineUnit}）`, 17) + 28
+  }
+  for (const item of options.series) {
+    const points = item.values.map((value, index) => `${round(xOf(index))},${round(yOf(finite(value)))}`).join(' ')
+    parts.push(`<polyline points="${points}" fill="none" stroke="${item.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`)
+    item.values.forEach((value, index) => {
+      parts.push(`<circle cx="${round(xOf(index))}" cy="${round(yOf(finite(value)))}" r="4" fill="#FFFFFF" stroke="${item.color}" stroke-width="2.5"/>`)
+    })
+  }
+
+  /* ---- 横轴分类名（两区共用，画在最下方） ---- */
+  labels.forEach((label, index) => {
+    const lines = wrapToLines(label, slot - 8, 17, 2)
+    lines.forEach((line, lineIndex) => {
+      parts.push(textElement(plotLeft + slot * (index + 0.5), lineBottom + 26 + lineIndex * 20, line, { size: 17, anchor: 'middle' }))
+    })
+  })
+
+  const description = [`柱状+折线组合图：${options.title}`, options.note ?? ''].filter(Boolean).join('；')
+  return svgDocument(options.title, description, parts.join(''))
+}
+
+/* ---------------- 组合图：柱状 + 环形 ---------------- */
+
+export interface ComboBarDoughnutSvgOptions {
+  title: string
+  unit: string
+  labels: string[]
+  values: number[]
+  barColor?: string
+  decimals?: number
+  doughnutTitle: string
+  doughnutUnit: string
+  doughnutLabels: string[]
+  doughnutValues: number[]
+  colors?: readonly string[]
+  note?: string
+}
+
+/**
+ * 柱状 + 环形组合图（对应模板「施工碳排放」截图）：
+ * 上半区画机械排放柱状，下半区左侧画台班总价环形 + 右侧图例；白底、网页原配色。
+ */
+export function comboBarDoughnutSvg(options: ComboBarDoughnutSvgOptions): string {
+  const decimals = options.decimals ?? 2
+  const labels = options.labels
+  const count = Math.max(1, labels.length)
+  const plotLeft = MARGIN + 40
+  const plotRight = RIGHT - 20
+  const slot = (plotRight - plotLeft) / count
+  const barTop = 128
+  const barBottom = 336
+  const fontValue = 18
+  const barColor = options.barColor ?? '#DF795D'
+  const parts: string[] = [chartHeader(options.title, options.unit)]
+
+  if (labels.length === 0) {
+    parts.push(textElement(CHART_WIDTH / 2, CHART_HEIGHT / 2, '暂无数据', { size: 26, fill: COLOR_MUTED, anchor: 'middle' }))
+    return svgDocument(options.title, `柱状+环形组合图：${options.title}`, parts.join(''))
+  }
+
+  const maxBar = Math.max(0, ...options.values)
+  const barSpan = maxBar || 1
+  const barHeight = barBottom - barTop
+  const barWidth = Math.min(80, slot * 0.42)
+  parts.push(`<line x1="${round(plotLeft)}" y1="${barBottom}" x2="${round(plotRight)}" y2="${barBottom}" stroke="${COLOR_RULE}" stroke-width="1.5"/>`)
+  options.values.forEach((value, index) => {
+    const centerX = plotLeft + slot * (index + 0.5)
+    const height = value > 0 ? Math.max(value / barSpan * barHeight, MIN_BAR_PX) : 0
+    if (height > 0) {
+      parts.push(`<rect x="${round(centerX - barWidth / 2)}" y="${round(barBottom - height)}" width="${round(barWidth)}" height="${round(height)}" rx="3" fill="${barColor}"/>`)
+    }
+    parts.push(textElement(centerX, barBottom - height - 10, formatValue(value, decimals), { size: fontValue, anchor: 'middle' }))
+    const lines = wrapToLines(labels[index], slot - 6, 16, 2)
+    lines.forEach((line, lineIndex) => {
+      parts.push(textElement(centerX, barBottom + 24 + lineIndex * 19, line, { size: 16, anchor: 'middle' }))
+    })
+  })
+
+  /* ---- 下半区：环形 + 图例 ---- */
+  const colors = options.colors ?? REPORT_CHART_COLORS.slices
+  const total = options.doughnutValues.reduce((sum, value) => sum + Math.abs(finite(value)), 0)
+  const cx = MARGIN + 130
+  const cy = 496
+  const outer = 78
+  const inner = 46
+  parts.push(textElement(MARGIN, 396, `${options.doughnutTitle}（${options.doughnutUnit}）`, { size: 18, bold: true }))
+  let angle = -90
+  if (total > 0) {
+    options.doughnutValues.forEach((value, index) => {
+      const sweep = Math.abs(finite(value)) / total * 360
+      if (sweep <= 0) return
+      const color = colors[index % colors.length] ?? COLOR_POSITIVE
+      parts.push(sweep >= 359.99
+        ? ringShape(cx, cy, outer, inner, color)
+        : annularSector(cx, cy, outer, inner, angle, angle + sweep, color))
+      angle += sweep
+    })
+  } else {
+    parts.push(ringShape(cx, cy, outer, inner, COLOR_EMPTY))
+  }
+  parts.push(textElement(cx, cy + 8, truncateToWidth(formatValue(total, 2), inner * 2 - 12, 24), { size: fitFontSize(formatValue(total, 2), inner * 2 - 12, 24, 14), bold: true, anchor: 'middle' }))
+  const legendLeft = MARGIN + 260
+  options.doughnutLabels.forEach((label, index) => {
+    const y = 430 + index * 30
+    const color = colors[index % colors.length] ?? COLOR_POSITIVE
+    parts.push(`<rect x="${round(legendLeft)}" y="${round(y - 16)}" width="16" height="16" rx="3" fill="${color}"/>`)
+    const text = truncateToWidth(label, 360, 18)
+    parts.push(textElement(legendLeft + 24, round(y - 1), text, { size: 18 }))
+    parts.push(textElement(RIGHT, round(y - 1), formatValue(finite(options.doughnutValues[index]), 2), { size: 18, anchor: 'end' }))
+  })
+
+  const description = [`柱状+环形组合图：${options.title}`, options.note ?? ''].filter(Boolean).join('；')
+  return svgDocument(options.title, description, parts.join(''))
+}
+
 /* ---------------- 报告图表 → SVG ---------------- */
 
 /** 按 ReportChart 的类型/方向分派到对应生成器，保持报告数据口径不变。 */
@@ -580,6 +772,35 @@ export function chartSvg(chart: ReportChart, renderOptions: { hideTitle?: boolea
       excluded: chart.excluded,
     })
   }
+  if (chart.kind === 'combo' && chart.combo === 'bar-line') {
+    return comboBarLineSvg({
+      title,
+      unit: chart.unit,
+      lineUnit: chart.lineUnit ?? chart.unit,
+      labels: chart.labels,
+      values: chart.values,
+      barColor: chart.barColor,
+      series: (chart.series ?? []).map(item => ({ label: item.label, values: item.values, color: item.color ?? '#4ad6b0' })),
+      decimals: chart.decimals,
+      note: chart.note,
+    })
+  }
+  if (chart.kind === 'combo' && chart.combo === 'bar-doughnut') {
+    return comboBarDoughnutSvg({
+      title,
+      unit: chart.unit,
+      labels: chart.labels,
+      values: chart.values,
+      barColor: chart.barColor,
+      decimals: chart.decimals,
+      doughnutTitle: chart.doughnut?.title ?? '',
+      doughnutUnit: chart.doughnut?.unit ?? '',
+      doughnutLabels: chart.doughnut?.labels ?? [],
+      doughnutValues: chart.doughnut?.values ?? [],
+      colors: chart.doughnut?.colors,
+      note: chart.note,
+    })
+  }
   if (chart.kind === 'line') {
     return lineChartSvg({
       title,
@@ -597,6 +818,7 @@ export function chartSvg(chart: ReportChart, renderOptions: { hideTitle?: boolea
     values: chart.values,
     decimals: chart.decimals,
     note: chart.note,
+    barColors: chart.barColors,
   }
   return chart.direction === 'vertical' ? columnChartSvg(barOptions) : horizontalBarChartSvg(barOptions)
 }

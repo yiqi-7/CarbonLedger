@@ -371,7 +371,7 @@ describe('report follows the official template', () => {
      * 图本身以 SVG→PNG 位图（word/media/chart1~4.png）嵌入：Word/WPS 原生图表标签会重叠、
      * 坐标轴会随默认布局歪斜，改成位图后各阅读器显示一致。图注（图 3-1~3-4）仍按顺序输出。
      */
-    const chartImages = [1, 2, 3, 4, 5, 6, 7, 8].map(number => zip.readFile(`word/media/chart${number}.png`))
+    const chartImages = [1, 2, 3, 4, 5, 6].map(number => zip.readFile(`word/media/chart${number}.png`))
     expect(chartImages.every(image => image !== null)).toBe(true)
     for (const image of chartImages) {
       const metadata = await sharp(image!).metadata()
@@ -379,20 +379,19 @@ describe('report follows the official template', () => {
       expect(metadata.width!).toBeGreaterThan(800)
     }
     const imageRefs = [...document.matchAll(/<a:blip[^>]*r:embed="(chartImage\d+)"/g)].map(([, id]) => id)
-    expect(imageRefs).toEqual(['chartImage1', 'chartImage2', 'chartImage3', 'chartImage4', 'chartImage5', 'chartImage6', 'chartImage7', 'chartImage8'])
-    /* 八张图各占一个内联图片段落（本用例没有封面图），不再有 Word 原生图表部件。 */
-    expect(document.match(/<w:drawing>/g)).toHaveLength(8)
+    expect(imageRefs).toEqual(['chartImage1', 'chartImage2', 'chartImage3', 'chartImage4', 'chartImage5', 'chartImage6'])
+    /* 六张图各占一个内联图片段落（本用例没有项目图片），不再有 Word 原生图表部件。 */
+    expect(document.match(/<w:drawing>/g)).toHaveLength(6)
     expect(document).not.toContain('<c:chart')
     const captions = [
-      '图 5-1 项目碳排放总览', '图 5-2 建材生产碳排放', '图 5-3 建材市场价与成交价',
-      '图 5-4 运输碳排放', '图 5-5 施工碳排放', '图 5-6 回收减碳构成',
-      '图 6-1 阶段成本对比', '图 6-2 建材成本构成',
+      '图 5-1 项目碳排放总览', '图 5-2 建材生产碳排放', '图 5-3 运输碳排放',
+      '图 5-4 施工碳排放', '图 5-5 回收减碳', '图 6-1 阶段成本对比',
     ]
     const captionPositions = captions.map(caption => paragraphs.indexOf(caption))
     expect(captionPositions.every(index => index >= 0)).toBe(true)
     expect([...captionPositions].sort((a, b) => a - b)).toEqual(captionPositions)
-    expect(captionPositions[0]).toBeGreaterThan(paragraphs.indexOf('5. 碳排放分析图'))
-    expect(captionPositions[6]).toBeGreaterThan(paragraphs.indexOf('6. 成本分析图'))
+    expect(captionPositions[0]).toBeGreaterThan(paragraphs.indexOf('碳排放分析图'))
+    expect(captionPositions[5]).toBeGreaterThan(paragraphs.indexOf('成本分析图'))
     /* 图注下的注释说明回收项口径：回收减碳按负值抵扣，不计入构成占比。 */
     expect(paragraphs).toContain('注：回收阶段为减碳量（负值），已从净排放中抵扣。')
     expect(paragraphs).toContain('注：回收残值为负值，用于抵扣前三阶段成本。')
@@ -422,24 +421,25 @@ describe('report follows the official template', () => {
       '封面', '声明与签署', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段',
       '2.3 建造阶段', '2.4 回收利用', '3.碳排放及成本计算分阶段汇总', '4. 碳排放总量及强度指标',
       /* 分析页图表数据表：ExcelJS 不支持原生图表部件，用独立数据表 + 图注代替。 */
-      '5.1 项目碳排放总览', '5.2 建材生产碳排放', '5.3 建材市场价与成交价',
-      '5.4 运输碳排放', '5.5 施工碳排放', '5.6 回收减碳构成',
-      '6.1 阶段成本对比', '6.2 建材成本构成',
+      '5.1 项目碳排放总览', '5.2 建材生产碳排放', '5.3 运输碳排放',
+      '5.4 施工碳排放', '5.5 回收减碳', '6.1 阶段成本对比',
     ])
 
     /* 图表数据表的图注说明与数据口径：回收项标注「不计入」，不进入构成占比。 */
     const chartNames = [
-      '5.1 项目碳排放总览', '5.2 建材生产碳排放', '5.3 建材市场价与成交价',
-      '5.4 运输碳排放', '5.5 施工碳排放', '5.6 回收减碳构成',
-      '6.1 阶段成本对比', '6.2 建材成本构成',
+      '5.1 项目碳排放总览', '5.2 建材生产碳排放', '5.3 运输碳排放',
+      '5.4 施工碳排放', '5.5 回收减碳', '6.1 阶段成本对比',
     ]
     const chartSheets = chartNames.map(name => workbook.getWorksheet(name)!)
     expect(chartSheets.map(sheet => String(sheet.getCell('A1').value))).toEqual(chartNames)
     /* 图表数据表首列表头统一为「分类」；折线图（5.3）为两个系列各一列。 */
     expect(chartSheets[0].getCell('A2').value).toBe('分类')
-    expect(chartSheets[2].getCell('A2').value).toBe('分类')
-    expect(String(chartSheets[2].getCell('B2').value)).toContain('市场价')
-    expect(String(chartSheets[2].getCell('C2').value)).toContain('成交价')
+    /* 5.2 建材：柱状值 + 市场价 / 成交价两列折线系列。 */
+    expect(String(chartSheets[1].getCell('B2').value)).toContain('数值')
+    expect(String(chartSheets[1].getCell('C2').value)).toContain('市场价')
+    expect(String(chartSheets[1].getCell('D2').value)).toContain('成交价')
+    /* 5.3 运输：柱状值 + 运输总价折线。 */
+    expect(String(chartSheets[2].getCell('C2').value)).toContain('运输总价')
 
     const headers = (name: string): string[] => {
       const sheet = workbook.getWorksheet(name)!
