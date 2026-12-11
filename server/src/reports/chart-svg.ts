@@ -618,15 +618,19 @@ export function comboBarLineSvg(options: ComboBarLineSvgOptions): string {
   const barSpan = maxBar || 1
   const barHeight = barBottom - barTop
   const barWidth = Math.min(90, slot * 0.42)
-  parts.push(`<line x1="${round(plotLeft)}" y1="${barBottom}" x2="${round(plotRight)}" y2="${barBottom}" stroke="${COLOR_RULE}" stroke-width="1.5"/>`)
   options.values.forEach((value, index) => {
     const centerX = plotLeft + slot * (index + 0.5)
     const height = value > 0 ? Math.max(value / barSpan * barHeight, MIN_BAR_PX) : 0
     if (height > 0) {
-      parts.push(`<rect x="${round(centerX - barWidth / 2)}" y="${round(barBottom - height)}" width="${round(barWidth)}" height="${round(height)}" rx="3" fill="${barColor}"/>`)
+      parts.push(`<rect x="${round(centerX - barWidth / 2)}" y="${round(barBottom - height)}" width="${round(barWidth)}" height="${round(height)}" fill="${barColor}"/>`)
     }
     parts.push(textElement(centerX, barBottom - height - 10, formatValue(value, decimals), { size: fontValue, anchor: 'middle' }))
   })
+  /* 零轴最后画：轴线连续可见，柱底不会被遮挡。 */
+  parts.push(`<line x1="${round(plotLeft)}" y1="${barBottom}" x2="${round(plotRight)}" y2="${barBottom}" stroke="${COLOR_RULE}" stroke-width="1.5"/>`)
+
+  /* 上半区标注：说明这一段是碳排放量；放在最高柱数值标签之上，避免压字。 */
+  parts.push(textElement(plotLeft, barTop - 46, `碳排放量（${options.unit}）`, { size: 17, fill: COLOR_MUTED }))
 
   /* ---- 下半区：折线（价格） ---- */
   const allLineValues = options.series.flatMap(item => item.values.map(value => finite(value)))
@@ -643,6 +647,9 @@ export function comboBarLineSvg(options: ComboBarLineSvgOptions): string {
     /* 折线区纵轴刻度（价格等），小一号灰字。 */
     parts.push(textElement(plotLeft - 10, round(y) + 5, formatValue(tickValue, 0), { size: 14, fill: COLOR_MUTED, anchor: 'end' }))
   }
+  /* 折线区左侧标注：说明这一段是价格。 */
+  parts.push(textElement(plotLeft, legendY + 13, `价格（${options.lineUnit}）`, { size: 16, fill: COLOR_MUTED }))
+
   /* 折线图例右对齐放在折线区上方，左端留给第一个数据点的数值标签。 */
   const legendItems = options.series.map(item => ({ ...item, text: `${item.label}（${options.lineUnit}）` }))
   const legendWidth = legendItems.reduce((sum, item) => sum + 22 + estimateTextWidth(item.text, 16) + 24, 0)
@@ -724,12 +731,13 @@ export function comboBarDoughnutSvg(options: ComboBarDoughnutSvgOptions): string
   const barSpan = maxBar || 1
   const barHeight = barBottom - barTop
   const barWidth = Math.min(80, slot * 0.42)
-  parts.push(`<line x1="${round(plotLeft)}" y1="${barBottom}" x2="${round(plotRight)}" y2="${barBottom}" stroke="${COLOR_RULE}" stroke-width="1.5"/>`)
+  /* 上半区标注：说明这一段是碳排放量。 */
+  parts.push(textElement(plotLeft, barTop - 46, `碳排放量（${options.unit}）`, { size: 17, fill: COLOR_MUTED }))
   options.values.forEach((value, index) => {
     const centerX = plotLeft + slot * (index + 0.5)
     const height = value > 0 ? Math.max(value / barSpan * barHeight, MIN_BAR_PX) : 0
     if (height > 0) {
-      parts.push(`<rect x="${round(centerX - barWidth / 2)}" y="${round(barBottom - height)}" width="${round(barWidth)}" height="${round(height)}" rx="3" fill="${barColor}"/>`)
+      parts.push(`<rect x="${round(centerX - barWidth / 2)}" y="${round(barBottom - height)}" width="${round(barWidth)}" height="${round(height)}" fill="${barColor}"/>`)
     }
     parts.push(textElement(centerX, barBottom - height - 10, formatValue(value, decimals), { size: fontValue, anchor: 'middle' }))
     const lines = wrapToLines(labels[index], slot - 6, 16, 2)
@@ -737,6 +745,8 @@ export function comboBarDoughnutSvg(options: ComboBarDoughnutSvgOptions): string
       parts.push(textElement(centerX, barBottom + 24 + lineIndex * 19, line, { size: 16, anchor: 'middle' }))
     })
   })
+  /* 零轴最后画：轴线连续可见。 */
+  parts.push(`<line x1="${round(plotLeft)}" y1="${barBottom}" x2="${round(plotRight)}" y2="${barBottom}" stroke="${COLOR_RULE}" stroke-width="1.5"/>`)
 
   /* ---- 下半区：环形 + 图例 ---- */
   const colors = options.colors ?? REPORT_CHART_COLORS.slices
