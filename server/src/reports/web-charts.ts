@@ -218,12 +218,12 @@ function priceLines(
       const value = num(item.points[index])
       if (!(value > 0)) return
       const valueText = fmt(value, item.decimals ?? 0)
-      const width = textWidth(valueText, 14) + 10
+      const width = textWidth(valueText, 15) + 12
       /* 多系列时第一条标在点上方、第二条标在点下方；单系列靠近顶部时翻到下方。 */
       const below = series.length > 1 ? seriesIndex > 0 : point.y - top < 46
       const labelY = below ? point.y + 28 : point.y - 12
       parts.push(`<rect x="${(point.x - width / 2).toFixed(1)}" y="${(labelY - 14).toFixed(1)}" width="${width.toFixed(1)}" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>`)
-      parts.push(text(point.x, labelY, valueText, { size: 14, fill: item.color, anchor: 'middle' }))
+      parts.push(text(point.x, labelY, valueText, { size: 15, fill: item.color, anchor: 'middle' }))
     })
   })
   return parts.join('')
@@ -454,8 +454,8 @@ function constructionChart(chart: ReportChart): string {
     parts.push(donutBlock({
       centerX: 300,
       centerY: 500,
-      outer: 96,
-      inner: 56,
+      outer: 110,
+      inner: 64,
       centerValue: fmt(total, 1),
       centerUnit: donut?.unit ?? '万元',
       rows: rows.slice(0, 6),
