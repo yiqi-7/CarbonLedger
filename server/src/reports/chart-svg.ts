@@ -1,4 +1,5 @@
 import { REPORT_CHART_COLORS, type ReportChart } from './report-data'
+import { webChartSvg } from './web-charts'
 
 /**
  * 分析图 SVG 生成器（纯函数）。
@@ -789,6 +790,15 @@ export function comboBarDoughnutSvg(options: ComboBarDoughnutSvgOptions): string
 
 /** 按 ReportChart 的类型/方向分派到对应生成器，保持报告数据口径不变。 */
 export function chartSvg(chart: ReportChart, renderOptions: { hideTitle?: boolean } = {}): string {
+  /* 报告图表直接迁移自网站「项目概览」页的小图（白底版），见 web-charts.ts；
+     其它图表（如测试用的通用图）仍走旧版生成器。 */
+  const webChart = webChartSvg(chart, renderOptions)
+  if (webChart) return webChart
+  return legacyChartSvg(chart, renderOptions)
+}
+
+/** 旧版通用图表生成入口（保留给单元测试与特殊场景）。 */
+export function legacyChartSvg(chart: ReportChart, renderOptions: { hideTitle?: boolean } = {}): string {
   const title = renderOptions.hideTitle ? '' : chart.title
   if (chart.kind === 'doughnut') {
     return doughnutChartSvg({

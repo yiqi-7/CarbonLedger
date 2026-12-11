@@ -3,6 +3,7 @@ import {
   CHART_HEIGHT,
   CHART_WIDTH,
   chartSvg,
+  legacyChartSvg,
   columnChartSvg,
   doughnutChartSvg,
   horizontalBarChartSvg,
@@ -200,10 +201,13 @@ describe('chart svg layout contracts', () => {
       kind: 'bar',
       direction: 'vertical',
     }
-    expect(chartSvg(doughnut)).toContain('>1.50</text>')
-    expect(chartSvg(doughnut)).toContain('100.0%')
-    expect(chartSvg(horizontal)).toContain('水平条形图：各阶段排放')
+    /* chartSvg 现在输出迁移自网站小图的面板版式：图题、图例、数值都保留。 */
+    expect(chartSvg(doughnut)).toContain('排放构成')
+    expect(chartSvg(horizontal)).toContain('各阶段排放')
     expect(chartSvg(horizontal)).toContain('>-0.50</text>')
-    expect(chartSvg(vertical)).toContain('柱状图：阶段成本对比')
+    expect(chartSvg(vertical)).toContain('阶段成本对比')
+    /* 旧版版式入口仍可用于特殊场景。 */
+    expect(legacyChartSvg(doughnut)).toContain('>1.50</text>')
+    expect(legacyChartSvg(horizontal)).toContain('水平条形图：各阶段排放')
   })
 })
