@@ -2,7 +2,6 @@ import ExcelJS from 'exceljs'
 import type { ReportSnapshot } from '@carbonledger/shared'
 import { CELL_PADDING, fitColumnWidths, wrappedLineCount } from './column-fit'
 import {
-  ACCOUNTING_STANDARD_NAMES,
   buildReportData,
   formatNumber,
   PROJECT_TABLE_HEADERS,
@@ -55,8 +54,12 @@ export class ExcelReportRenderer {
     workbook.creator = '碳建智算平台'
     workbook.created = new Date()
 
+    const imagePng = await reportImagePng(snapshot.project.modelImage)
     const cover = workbook.addWorksheet('封面')
-    await this.fillCover(workbook, cover, snapshot, data)
+    await this.fillCover(cover, data)
+    /* 模板 12.10 版：项目图片放在「声明与签署」页的方框里，不放在封面。 */
+    const declaration = workbook.addWorksheet(SECTION_TITLES.declaration)
+    this.fillDeclaration(workbook, declaration, data, imagePng)
 
     const overview = workbook.addWorksheet(SECTION_TITLES.overview)
     this.writeKeyValueSheet(overview, SECTION_TITLES.overview, data.projectRows)
@@ -155,12 +158,10 @@ export class ExcelReportRenderer {
     this.writeTableSheet(sheet, title, table, `图注：${chart.caption}（${chartKindLabel}）；${chart.note ?? ''}`)
   }
 
-  private async fillCover(
-    workbook: ExcelJS.Workbook,
+  private fillCover(
     sheet: ExcelJS.Worksheet,
-    snapshot: ReportSnapshot,
     data: ReturnType<typeof buildReportData>,
-  ): Promise<void> {
+  ): void {
     /* 封面是版面网格：标题合并 A1:H1、元数据合并 B:F、项目图片按单元格锚定，
        列宽只用于定位，不按内容自适应。 */
     /* 首列要放下「编制人 / 审核人 / 批准人」这类长标签，过窄时右侧对齐会把最左边的字裁掉。 */
@@ -181,8 +182,6 @@ export class ExcelReportRenderer {
       ['委托单位', data.cover.commissioningOrganization],
       ['核算基准期', data.cover.baselinePeriod],
       ['签发日期', data.cover.issueDate],
-      ['编制人 / 审核人 / 批准人', `${data.cover.compiler} / ${data.cover.reviewer} / ${data.cover.approver}`],
-      ['编制依据', ACCOUNTING_STANDARD_NAMES.join('、')],
     ]
     rows.forEach((row, index) => {
       const line = index + 3
@@ -198,10 +197,70 @@ export class ExcelReportRenderer {
       sheet.getRow(line).height = Math.max(20, wrappedLineCount(row[1] || '', mergedWidth) * 15 + 6)
     })
 
-    const imagePng = await reportImagePng(snapshot.project.modelImage)
+  }
+
+  /**
+   * 「声明与签署」工作表：声明条目 + 签署人 + 带细边框方框的项目图片。
+   * 与 Word/PDF 导出保持一致：图片在声明之后、框内居中，没有图片时留空框。
+   */
+  private fillDeclaration(
+    workbook: ExcelJS.Workbook,
+    sheet: ExcelJS.Worksheet,
+    data: ReturnType<typeof buildReportData>,
+    imagePng: Buffer | null,
+  ): void {
+    sheet.columns = Array.from({ length: 8 }, () => ({ width: 18 }))
+    sheet.getCell('A1').value = SECTION_TITLES.declaration
+    sheet.mergeCells('A1:H1')
+    sheet.getCell('A1').font = { name: '微软雅黑', size: 16, bold: true, color: { argb: 'FF1F3A57' } }
+    sheet.getCell('A1').alignment = { horizontal: 'left', vertical: 'middle' }
+    sheet.getRow(1).height = 32
+
+    let line = 3
+    for (const item of data.declaration) {
+      sheet.getCell(`A${line}`).value = `• ${item}`
+      sheet.mergeCells(`A${line}:H${line}`)
+      sheet.getCell(`A${line}`).font = { name: '微软雅黑', size: 10.5, bold: true, color: { argb: 'FF33475B' } }
+      sheet.getCell(`A${line}`).alignment = { horizontal: 'left', vertical: 'top', wrapText: true }
+      sheet.getRow(line).height = Math.max(24, wrappedLineCount(item, 8 * 17) * 16 + 8)
+      line += 1
+    }
+
+    line += 1
+    sheet.getCell(`A${line}`).value = `编制人：${data.cover.compiler}          审核人：${data.cover.reviewer}          批准人：${data.cover.approver}`
+    sheet.mergeCells(`A${line}:H${line}`)
+    sheet.getCell(`A${line}`).font = { name: '微软雅黑', size: 10.5, color: { argb: 'FF33475B' } }
+    sheet.getCell(`A${line}`).alignment = { horizontal: 'left', vertical: 'middle' }
+    sheet.getRow(line).height = 22
+
+    /* 方框：A~H 列 × 14 行，四周细黑边框，图片按比例装进框内。 */
+    const boxTop = line + 2
+    const boxRows = 14
+    for (let row = boxTop; row < boxTop + boxRows; row += 1) {
+      sheet.getRow(row).height = 18
+      for (let col = 1; col <= 8; col += 1) {
+        const cell = sheet.getCell(row, col)
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FF000000' } },
+          left: { style: 'thin', color: { argb: 'FF000000' } },
+          bottom: { style: 'thin', color: { argb: 'FF000000' } },
+          right: { style: 'thin', color: { argb: 'FF000000' } },
+        } as never
+      }
+    }
     if (imagePng) {
       const imageId = workbook.addImage({ buffer: imagePng as never, extension: 'png' })
-      sheet.addImage(imageId, { tl: { col: 0.4, row: 10.2 }, ext: { width: 320, height: 190 } } as never)
+      const boxWidth = 8 * 131 - 24
+      const boxHeight = boxRows * 24 - 24
+      const png = imagePng
+      const width = png.readUInt32BE(16)
+      const height = png.readUInt32BE(20)
+      const scale = Math.min(boxWidth / width, boxHeight / height)
+      const ext = { width: Math.max(80, Math.round(width * scale)), height: Math.max(60, Math.round(height * scale)) }
+      sheet.addImage(imageId, {
+        tl: { col: 0.2, row: boxTop - 1 + 0.2 },
+        ext,
+      } as never)
     }
   }
 

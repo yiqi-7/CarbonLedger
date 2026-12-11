@@ -108,7 +108,7 @@ describe('report renderer output contracts', () => {
     expect(bytes.subarray(0, 2).toString()).toBe('PK')
     /* 工作表名沿用模板小节标题（去掉结尾冒号），章节编号一并保留；分析页图表数据表排在其后。 */
     expect(workbook.worksheets.map(sheet => sheet.name)).toEqual([
-      '封面', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用',
+      '封面', '声明与签署', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段', '2.3 建造阶段', '2.4 回收利用',
       '3.碳排放及成本计算分阶段汇总', '4. 碳排放总量及强度指标',
       '5.1 项目碳排放总览', '5.2 建材生产碳排放', '5.3 建材市场价与成交价',
       '5.4 运输碳排放', '5.5 施工碳排放', '5.6 回收减碳构成',
@@ -118,7 +118,9 @@ describe('report renderer output contracts', () => {
     const cover = workbook.getWorksheet('封面')!
     expect(String(cover.getCell('A1').value)).toContain('项目建筑碳排放及成本计算分析报告')
     expect(cover.getCell('B3').value).toBe('R-001')
-    expect(cover.getImages()).toHaveLength(1)
+    /* 项目图片在「声明与签署」页的方框里，不再放封面。 */
+    expect(cover.getImages()).toHaveLength(0)
+    expect(workbook.getWorksheet('声明与签署')!.getImages()).toHaveLength(1)
 
     const overview = workbook.getWorksheet('1. 项目概况')!
     const overviewRows = rowPairs(overview)
@@ -208,7 +210,7 @@ describe('report renderer output contracts', () => {
     expect(zip.readAsText('[Content_Types].xml')).toContain('<Default Extension="png" ContentType="image/png"/>')
   })
 
-  it('embeds the snapshot model image on the Word cover with a valid image relationship', async () => {
+  it('embeds the snapshot model image in a bordered box after the declaration', async () => {
     const image = await modelImage()
     const zip = new AdmZip(await new WordReportRenderer().render(snapshot(image), wordMetadata))
     const document = zip.readAsText('word/document.xml')
@@ -217,8 +219,11 @@ describe('report renderer output contracts', () => {
     expect(embedded).toEqual(Buffer.from(image.split(',')[1], 'base64'))
     expect(await sharp(embedded).metadata()).toMatchObject({ format: 'png', width: 2, height: 2 })
     expect(document).toContain('r:embed="coverImage"')
-    expect(document.indexOf('r:embed="coverImage"')).toBeLessThan(document.indexOf('声明与签署'))
-    expect(document.indexOf('w:type="page"')).toBeGreaterThan(document.indexOf('r:embed="coverImage"'))
+    /* 模板 12.10 版：项目图片在「声明与签署」之后，不是封面。 */
+    expect(document.indexOf('r:embed="coverImage"')).toBeGreaterThan(document.indexOf('声明与签署'))
+    expect(document.indexOf('r:embed="coverImage"')).toBeLessThan(document.indexOf('1. 项目概况'))
+    /* 图片被单格细边框表格围起来。 */
+    expect(document).toContain('<w:tblBorders><w:top w:val="single" w:sz="6" w:color="000000"/>')
     expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('Id="coverImage" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/model.png"')
     expect(zip.readAsText('[Content_Types].xml')).toContain('<Default Extension="png" ContentType="image/png"/>')
   })

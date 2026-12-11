@@ -419,7 +419,7 @@ describe('report follows the official template', () => {
     await workbook.xlsx.load(bytes as never)
 
     expect(workbook.worksheets.map(sheet => sheet.name)).toEqual([
-      '封面', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段',
+      '封面', '声明与签署', '1. 项目概况', '2.1 建材生产阶段', '2.2 建材运输阶段',
       '2.3 建造阶段', '2.4 回收利用', '3.碳排放及成本计算分阶段汇总', '4. 碳排放总量及强度指标',
       /* 分析页图表数据表：ExcelJS 不支持原生图表部件，用独立数据表 + 图注代替。 */
       '5.1 项目碳排放总览', '5.2 建材生产碳排放', '5.3 建材市场价与成交价',
@@ -462,7 +462,8 @@ describe('report follows the official template', () => {
     const shared = new AdmZip(bytes).readAsText('xl/sharedStrings.xml')
     expect(shared).toContain('《建筑碳排放计算标准》GB/T 51366-2019')
     expect(shared).not.toMatch(FORBIDDEN)
-    expect(shared).not.toContain('数据来源')
+    /* 声明正文含「数据来源可追溯」，模板外的「数据来源：」注记行不应出现。 */
+    expect(shared).not.toContain('数据来源：')
   })
 
   it('emits a multi-page PDF with extractable CJK text handled by an embedded font', async () => {

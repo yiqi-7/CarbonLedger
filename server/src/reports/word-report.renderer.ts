@@ -58,7 +58,6 @@ export class WordReportRenderer {
     blocks.push(this.p('CoverMeta', `核算基准期：${data.cover.baselinePeriod}`))
     blocks.push(this.p('CoverMeta', `签发日期：${data.cover.issueDate}`))
     const coverImage = await reportImagePng(snapshot.project.modelImage)
-    if (coverImage) blocks.push(this.coverImageDrawing(coverImage))
     blocks.push(this.pageBreak())
 
     /* ---------- 声明与签署 ---------- */
@@ -69,6 +68,10 @@ export class WordReportRenderer {
       data.cover.reviewer,
       data.cover.approver,
     ]], WIDTHS.sign, { headerFill: true }))
+
+    /* 模板 12.10 版：项目图片放在「声明与签署」下方的方框里（无图时显示占位文字）。 */
+    blocks.push(this.projectImageBox(coverImage))
+
     blocks.push(this.pageBreak())
 
     /* ---------- 1. 项目概况 ---------- */
@@ -255,13 +258,46 @@ export class WordReportRenderer {
       .toBuffer()
   }
 
-  private coverImageDrawing(image: Buffer): string {
-    const width = image.readUInt32BE(16)
-    const height = image.readUInt32BE(20)
-    const scale = Math.min(5200000 / width, 2600000 / height)
-    const cx = Math.round(width * scale)
-    const cy = Math.round(height * scale)
-    return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="360" w:after="240"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="100" name="项目图片"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="model.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="coverImage"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`
+
+
+  /**
+   * 项目图片框：单格表格加细边框，图片按比例装进框内并居中；
+   * 没有图片时按模板填「项目图片位置」占位文字。
+   */
+  private projectImageBox(image: Buffer | null): string {
+    const border = '<w:top w:val="single" w:sz="6" w:color="000000"/><w:left w:val="single" w:sz="6" w:color="000000"/>'
+      + '<w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/>'
+    const boxHeight = 4600
+    let content: string
+    if (image) {
+      const width = image.readUInt32BE(16)
+      const height = image.readUInt32BE(20)
+      /* 图片四周留 120 twips 内边距。 */
+      const maxCx = (CONTENT_WIDTH - 480) * 635
+      const maxCy = (boxHeight - 240) * 635
+      const scale = Math.min(maxCx / width, maxCy / height)
+      const cx = Math.round(width * scale)
+      const cy = Math.round(height * scale)
+      content = '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing>'
+        + '<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">'
+        + `<wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="101" name="项目图片"/>`
+        + '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+        + '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="model.png"/>'
+        + '<pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="coverImage"/>'
+        + '<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/>'
+        + `<a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln><a:noFill/></a:ln></pic:spPr></pic:pic>`
+        + '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>'
+    } else {
+      content = '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/><w:rPr><w:color w:val="B07A00"/><w:sz w:val="24"/></w:rPr></w:pPr>'
+        + '<w:r><w:rPr><w:color w:val="B07A00"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">项目图片位置</w:t></w:r></w:p>'
+    }
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + CONTENT_WIDTH + '" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/>'
+      + `<w:tblBorders>${border}</w:tblBorders><w:tblCellMar><w:top w:w="120" w:type="dxa"/><w:bottom w:w="120" w:type="dxa"/>`
+      + '<w:left w:w="120" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+      + `<w:tblGrid><w:gridCol w:w="${CONTENT_WIDTH}"/></w:tblGrid>`
+      + `<w:tr><w:trPr><w:trHeight w:val="${boxHeight}" w:hRule="atLeast"/><w:cantSplit/></w:trPr>`
+      + `<w:tc><w:tcPr><w:tcW w:w="${CONTENT_WIDTH}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${content}</w:tc></w:tr></w:tbl>`
+      + '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:rPr><w:sz w:val="8"/></w:rPr></w:pPr></w:p>'
   }
 
   private toDocx(

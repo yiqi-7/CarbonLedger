@@ -60,9 +60,9 @@ export class PdfReportRenderer {
 
     const imagePng = await reportImagePng(snapshot.project.modelImage)
 
-    this.cover(document, data, imagePng)
+    this.cover(document, data)
     document.addPage()
-    this.declaration(document, data)
+    this.declaration(document, data, imagePng)
     document.addPage()
 
     this.sectionTitle(document, SECTION_TITLES.overview)
@@ -111,22 +111,12 @@ export class PdfReportRenderer {
   private cover(
     document: PDFKit.PDFDocument,
     data: ReturnType<typeof buildReportData>,
-    imagePng: Buffer | null,
   ): void {
     const width = this.contentWidth(document)
     const left = document.page.margins.left
     /* 封面字段与模板一致：标题 + 报告编号、编制单位、委托单位、核算基准期、签发日期。 */
     document.fillColor(COLOR_TEXT).fontSize(22).text(data.cover.title, left, 150, { width, align: 'center' })
-
-    if (imagePng) {
-      const top = document.y + 36
-      const imageWidth = Math.min(width * 0.62, 320)
-      const height = Math.min(200, imageWidth * 0.62)
-      document.image(imagePng, left + (width - imageWidth) / 2, top, { fit: [imageWidth, height] })
-      document.y = top + height + 16
-    } else {
-      document.moveDown(3)
-    }
+    document.moveDown(3)
 
     const coverRows: Array<[string, string]> = [
       ['报告编号', data.cover.reportNumber],
@@ -142,7 +132,7 @@ export class PdfReportRenderer {
     }
   }
 
-  private declaration(document: PDFKit.PDFDocument, data: ReturnType<typeof buildReportData>): void {
+  private declaration(document: PDFKit.PDFDocument, data: ReturnType<typeof buildReportData>, imagePng: Buffer | null): void {
     this.sectionTitle(document, SECTION_TITLES.declaration)
     for (const line of data.declaration) this.bulletParagraph(document, line)
     document.moveDown(0.8)
@@ -150,6 +140,43 @@ export class PdfReportRenderer {
       `编制人：${data.cover.compiler}          审核人：${data.cover.reviewer}          批准人：${data.cover.approver}`,
       { width: this.contentWidth(document) },
     )
+    this.projectImageBox(document, imagePng)
+  }
+
+  /**
+   * 项目图片框：细黑边框的方框（模板 12.10 版：图片放在「声明与签署」之后）；
+   * 没有图片时在框内居中显示「项目图片位置」。
+   */
+  private projectImageBox(document: PDFKit.PDFDocument, imagePng: Buffer | null): void {
+    const left = document.page.margins.left
+    const width = this.contentWidth(document)
+    const top = document.y + 16
+    const bottomLimit = this.printableBottom(document) - 10
+    const height = Math.min(300, bottomLimit - top)
+    if (height < 120) {
+      document.addPage()
+      this.sectionTitle(document, SECTION_TITLES.declaration)
+      this.projectImageBox(document, imagePng)
+      return
+    }
+    document.lineWidth(0.8).strokeColor('#000000').rect(left, top, width, height).stroke()
+    if (imagePng) {
+      const maxWidth = width - 24
+      const maxHeight = height - 24
+      let imageWidth = maxWidth
+      let imageHeight = imageWidth * 0.66
+      if (imageHeight > maxHeight) {
+        imageHeight = maxHeight
+        imageWidth = imageHeight / 0.66
+      }
+      document.image(imagePng, left + (width - imageWidth) / 2, top + (height - imageHeight) / 2, {
+        fit: [imageWidth, imageHeight],
+      })
+    } else {
+      document.fillColor('#B07A00').fontSize(12)
+        .text('项目图片位置', left, top + height / 2 - 8, { width, align: 'center' })
+    }
+    document.y = top + height
   }
 
   /**
