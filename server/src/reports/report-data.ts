@@ -187,6 +187,10 @@ export interface ReportChart {
   barColor?: string
   /** 纵向柱状图按柱指定颜色（项目碳排放总览的四阶段配色）。 */
   barColors?: string[]
+  /** 图内角标（如净排放总量）。 */
+  annotation?: string
+  /** 环形图图例第一列表头（回收图用「回收材料」）。 */
+  labelHeader?: string
   /** 组合图里的环形部分（如台班总价构成）。 */
   doughnut?: {
     title: string
@@ -511,6 +515,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
         labels: lifecycleLabels,
         values: lifecycle.map(stage => stage.emission),
         barColors: [...REPORT_CHART_COLORS.stageBars],
+        annotation: `净排放 ${formatNumber(netEmission, 3)} tCO₂e`,
         note: '回收阶段为减碳量（负值），已从净排放中抵扣。',
       },
       {
@@ -578,6 +583,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
         colors: [...REPORT_CHART_COLORS.slices],
         shares: recyclingShares,
         center: { label: 'tCO₂e 回收减碳', value: formatNumber(recyclingTotal, 3) },
+        labelHeader: '回收材料',
         note: '回收减碳为负值抵扣项，不计入排放构成占比。',
       },
     ],

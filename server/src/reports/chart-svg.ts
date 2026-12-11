@@ -48,6 +48,8 @@ export interface DoughnutChartSvgOptions {
   decimals?: number
   /** 不计入占比的单独项（回收减碳 / 回收残值），图例灰显。 */
   excluded?: { label: string; value: number; note: string }
+  /** 图例第一列表头（默认「阶段」，回收图用「回收材料」）。 */
+  labelHeader?: string
 }
 
 export interface BarChartSvgOptions {
@@ -63,6 +65,8 @@ export interface BarChartSvgOptions {
   note?: string
   /** 按柱指定颜色（如项目碳排放总览的四阶段配色）；缺省按正负自动取色。 */
   barColors?: readonly string[]
+  /** 图内角标（如「净排放 569.906 tCO₂e」），画在绘图区左上方。 */
+  annotation?: string
 }
 
 export type HorizontalBarChartSvgOptions = BarChartSvgOptions
@@ -257,7 +261,7 @@ function doughnutLegend(
   const firstRowY = 280
   const labelWidth = valueRight - 220 - labelX
   const parts: string[] = [
-    textElement(labelX, headerY, '阶段', { size: 16, fill: COLOR_MUTED }),
+    textElement(labelX, headerY, options.labelHeader ?? '阶段', { size: 16, fill: COLOR_MUTED }),
     textElement(valueRight, headerY, `数值（${options.unit}）`, { size: 16, fill: COLOR_MUTED, anchor: 'end' }),
     textElement(shareRight, headerY, '占比', { size: 16, fill: COLOR_MUTED, anchor: 'end' }),
     `<line x1="${swatchX}" y1="${headerY + 13}" x2="${shareRight}" y2="${headerY + 13}" stroke="${COLOR_GRID}" stroke-width="1.5"/>`,
@@ -441,6 +445,9 @@ export function columnChartSvg(options: ColumnChartSvgOptions): string {
   const barWidth = Math.min(110, slot * 0.42)
   const fontValue = 21
   const parts: string[] = [chartHeader(options.title, options.unit)]
+  if (options.annotation) {
+    parts.push(textElement(plotLeft, plotTop - 18, options.annotation, { size: 20, bold: true }))
+  }
 
   let negativeLabelBottom = plotBottom
   items.forEach((item, index) => {
@@ -628,8 +635,11 @@ export function comboBarLineSvg(options: ComboBarLineSvgOptions): string {
   const xOf = (index: number) => plotLeft + step * index
   const yOf = (value: number) => lineTop + (1 - (value - minLine) / lineSpan) * (lineBottom - lineTop)
   for (let index = 0; index <= 3; index += 1) {
+    const tickValue = maxLine - lineSpan * (index / 3)
     const y = lineTop + (lineBottom - lineTop) * (index / 3)
     parts.push(`<line x1="${round(plotLeft)}" y1="${round(y)}" x2="${round(plotRight)}" y2="${round(y)}" stroke="${COLOR_GRID}" stroke-width="1"/>`)
+    /* 折线区纵轴刻度（价格等），小一号灰字。 */
+    parts.push(textElement(plotLeft - 12, round(y) + 5, formatValue(tickValue, 0), { size: 15, fill: COLOR_MUTED, anchor: 'end' }))
   }
   /* 折线图例（下半区左上）。 */
   let legendX = plotLeft
@@ -638,13 +648,18 @@ export function comboBarLineSvg(options: ComboBarLineSvgOptions): string {
     parts.push(textElement(legendX + 24, lineTop - 9, `${item.label}（${options.lineUnit}）`, { size: 17, fill: COLOR_MUTED }))
     legendX += 24 + estimateTextWidth(`${item.label}（${options.lineUnit}）`, 17) + 28
   }
-  for (const item of options.series) {
+  options.series.forEach((item, seriesIndex) => {
     const points = item.values.map((value, index) => `${round(xOf(index))},${round(yOf(finite(value)))}`).join(' ')
     parts.push(`<polyline points="${points}" fill="none" stroke="${item.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`)
     item.values.forEach((value, index) => {
-      parts.push(`<circle cx="${round(xOf(index))}" cy="${round(yOf(finite(value)))}" r="4" fill="#FFFFFF" stroke="${item.color}" stroke-width="2.5"/>`)
+      const cx2 = round(xOf(index))
+      const cy2 = round(yOf(finite(value)))
+      parts.push(`<circle cx="${cx2}" cy="${cy2}" r="4" fill="#FFFFFF" stroke="${item.color}" stroke-width="2.5"/>`)
+      /* 两条系列的数值上下错开：第一条标在点上方、第二条标在下方，避免重叠。 */
+      const above = seriesIndex === 0
+      parts.push(textElement(cx2, cy2 + (above ? -10 : 20), formatValue(finite(value), 0), { size: 15, fill: item.color, anchor: 'middle' }))
     })
-  }
+  })
 
   /* ---- 横轴分类名（两区共用，画在最下方） ---- */
   labels.forEach((label, index) => {
@@ -770,6 +785,7 @@ export function chartSvg(chart: ReportChart, renderOptions: { hideTitle?: boolea
       shares: chart.shares,
       decimals: chart.decimals,
       excluded: chart.excluded,
+      labelHeader: chart.labelHeader,
     })
   }
   if (chart.kind === 'combo' && chart.combo === 'bar-line') {
@@ -819,6 +835,7 @@ export function chartSvg(chart: ReportChart, renderOptions: { hideTitle?: boolea
     decimals: chart.decimals,
     note: chart.note,
     barColors: chart.barColors,
+    annotation: chart.annotation,
   }
   return chart.direction === 'vertical' ? columnChartSvg(barOptions) : horizontalBarChartSvg(barOptions)
 }
