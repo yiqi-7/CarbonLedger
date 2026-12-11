@@ -301,7 +301,7 @@ export class PdfReportRenderer {
   private chartHeight(chart: ReportChart): number {
     if (chart.kind === 'doughnut') return 172
     /* 折线图带图例、网格与两行分类名，高度与横向条形图接近但略高。 */
-    if (chart.kind === 'line') return 168
+    if (chart.kind === 'line') return 186
     return chart.direction === 'vertical' ? 200 : 142
   }
 
@@ -421,11 +421,12 @@ export class PdfReportRenderer {
   private drawLineChart(document: PDFKit.PDFDocument, chart: ReportChart): void {
     const left = document.page.margins.left
     const available = this.contentWidth(document)
-    const height = 112
+    const height = 104
     const top = document.y + 6
     const plotLeft = left + 46
     const plotRight = left + available - 8
-    const plotTop = top + 18
+    /* 图例占顶部一行，绘图区从图例下方开始，避免首点数值标签压住图例。 */
+    const plotTop = top + 36
     const plotBottom = plotTop + height
     /* 没有数据点时只画一行占位说明，避免坐标计算出 NaN。 */
     if (chart.labels.length === 0) {
@@ -450,8 +451,11 @@ export class PdfReportRenderer {
     /* 横向网格：4 条刻度线。 */
     const ticks = 4
     for (let index = 0; index <= ticks; index += 1) {
-      const y = yOf(maxValue - span * (index / ticks))
+      const tickValue = maxValue - span * (index / ticks)
+      const y = yOf(tickValue)
       document.moveTo(plotLeft, y).lineTo(plotRight, y).lineWidth(0.5).strokeColor(COLOR_LINE).stroke()
+      document.fillColor(COLOR_MUTED).fontSize(6.5)
+        .text(this.formatAxisValue(tickValue, chart.decimals), left, y - 4, { width: 40, align: 'right', lineBreak: false })
     }
 
     /* 图例：左上角一行小方块 + 系列名。 */
@@ -478,9 +482,10 @@ export class PdfReportRenderer {
     if (primary) {
       primary.values.forEach((value, index) => {
         const last = primary.values.length - 1
-        const start = index === 0 ? xOf(index) - 2 : index === last ? xOf(index) - 30 : xOf(index) - 16
+        /* 首点向右、末点向左偏出 8pt，避免压住纵轴刻度与画布边缘。 */
+        const start = index === 0 ? xOf(index) + 8 : index === last ? xOf(index) - 40 : xOf(index) - 16
         const align = index === 0 ? 'left' : index === last ? 'right' : 'center'
-        document.fillColor(COLOR_TEXT).fontSize(7).text(this.formatAxisValue(value, chart.decimals), start, yOf(value) - 10, { width: 32, align, lineBreak: false })
+        document.fillColor(COLOR_TEXT).fontSize(7.5).text(this.formatAxisValue(value, chart.decimals), start, yOf(value) - 13, { width: 32, align, lineBreak: false })
       })
     }
 
