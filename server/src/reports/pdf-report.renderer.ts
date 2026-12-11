@@ -338,8 +338,8 @@ export class PdfReportRenderer {
       .png()
       .toBuffer()
     const height = width * (620 / 1200)
-    document.image(png, left, document.y + 4, { fit: [width, height] })
-    document.y += height + 8
+    document.image(png, left, document.y + 6, { fit: [width, height] })
+    document.y += height + 12
   }
 
   /** 图表块高度估算（含图注与注释）：放不下时整块换页，避免图形被页边界截断。 */
@@ -347,8 +347,9 @@ export class PdfReportRenderer {
   private chartHeight(chart: ReportChart): number {
     const width = 499
     const imageHeight = width * (620 / 1200)
-    const captionLines = 1 + (chart.note ? 1 : 0)
-    return imageHeight + captionLines * 16
+    /* 图注一行 + 注释按 60 字/行折算 + 图间空隙 18pt + 图上下留白。 */
+    const noteLines = chart.note ? Math.max(1, Math.ceil(chart.note.length / 60)) : 0
+    return imageHeight + 14 + 12 + noteLines * 11 + 18
   }
 
   private ensureChartSpace(document: PDFKit.PDFDocument, height: number, sectionTitle: string): void {
@@ -366,10 +367,9 @@ export class PdfReportRenderer {
     document.moveDown(0.2)
     if (chart.note) {
       document.fontSize(7.5).fillColor(COLOR_MUTED).text(`注：${chart.note}`, left, document.y, { width })
-      document.moveDown(0.45)
-    } else {
-      document.moveDown(0.3)
     }
+    /* 图与图之间留出明显空隙（约 18pt），避免上一个图注紧贴下一个图。 */
+    document.y += 18
   }
 
   /** 环形图：三阶段同色系扇区 + 中心汇总 + 右侧图例（回收项灰显并标注「不计入」）。 */

@@ -241,7 +241,7 @@ export class WordReportRenderer {
    */
   private chartBlock(index: number, chart: ReportChart): string {
     const name = this.xml(chart.caption)
-    return `<w:p><w:pPr><w:keepLines/><w:keepNext/><w:jc w:val="center"/><w:spacing w:before="60" w:after="0"/></w:pPr><w:r><w:drawing>`
+    return `<w:p><w:pPr><w:keepLines/><w:keepNext/><w:jc w:val="center"/><w:spacing w:before="240" w:after="0"/></w:pPr><w:r><w:drawing>`
       + `<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${CHART_IMAGE_CX}" cy="${CHART_IMAGE_CY}"/>`
       + `<wp:docPr id="${200 + index}" name="${name}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">`
       + '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">'
