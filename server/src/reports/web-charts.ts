@@ -3,12 +3,16 @@ import { REPORT_CHART_COLORS } from './report-data'
 
 /**
  * 报告分析图：直接从网站「项目概览」页（OverviewView.vue）的 sc-* 小图迁移版式——
- * 面板头（方块 + 标题 + 分隔线）、居中图例、左侧 5 档刻度 + 网格线、柱状/折线/环形、
- * 图例列表，全部按网页原结构复刻，只把深蓝底换成白底、文字改深色；配色沿用网页原色。
- * 画布统一 1200×620，Word/PDF 以同一尺寸嵌入。
+ * 面板头（方块 + 标题 + 分隔线）、居中图例、左侧刻度 + 网格线、柱状/折线/环形、图例列表。
+ * 只把深蓝底换成白底、文字改深色，配色沿用网页原色。
+ *
+ * 版式统一：画布 1200×620，正文区固定为 y=56（头部分隔线）到 y=604（底部内边距），
+ * 每张图按内容在该区域内居中铺满，避免出现大块空白的"缩在角落"效果。
  */
 const W = 1200
 const H = 620
+const BODY_TOP = 56
+const BODY_BOTTOM = 604
 
 const COLOR_TEXT = '#1F3A57'
 const COLOR_MUTED = '#5A7189'
@@ -84,15 +88,14 @@ function wrap(value: string, maxWidth: number, size: number, maxLines = 2): stri
   return lines
 }
 
-/** 5 档刻度：返回 [top, 3/4, 1/2, 1/4]（底边 0 不标，与网站 .sc-yaxis 一致）。 */
+/** 刻度步长（1/2/2.5/5×10^n），返回 [top, …, step]，长度 = divisions+1。 */
 function ticksOf(max: number, divisions = 4): number[] {
   const safe = Math.max(num(max), 0)
-  if (!(safe > 0)) return [0, 0, 0, 0, 0]
+  if (!(safe > 0)) return Array.from({ length: divisions + 1 }, () => 0)
   const rough = safe / divisions
   const magnitude = 10 ** Math.floor(Math.log10(rough))
   const step = [1, 2, 2.5, 5, 10].map(k => k * magnitude).find(k => k >= rough) ?? 10 * magnitude
-  const top = step * divisions
-  return Array.from({ length: divisions + 1 }, (_, index) => top - step * index)
+  return Array.from({ length: divisions + 1 }, (_, index) => (divisions - index) * step)
 }
 
 function tickLabel(value: number): string {
@@ -131,7 +134,7 @@ function legend(y: number, items: Array<{ color: string; label: string }>): stri
   return parts.join('')
 }
 
-/** 左侧 5 档刻度 + 网格线。 */
+/** 左侧刻度 + 网格线；返回刻度值。 */
 function axis(plotLeft: number, plotRight: number, top: number, bottom: number, max: number): { parts: string; ticks: number[] } {
   const ticks = ticksOf(max)
   const height = bottom - top
@@ -150,15 +153,12 @@ interface BarsOptions {
   colors: string | string[]
   top: number
   bottom: number
-  /** 数值标在柱内（运输图）还是柱顶。 */
   valueInside?: boolean
   decimals?: number
-  /** 柱顶编号之外的分类名，最多两行。 */
   nameLines?: (label: string) => string[]
-  /** 名称区的起始 y（默认 bottom + 26）。 */
   nameTop?: number
-  /** 需要返回柱中心坐标。 */
-  withCenters?: boolean
+  /** 柱宽上限，默认 64。 */
+  maxBarWidth?: number
 }
 
 function bars(options: BarsOptions): { parts: string; centers: number[]; slot: number } {
@@ -167,19 +167,18 @@ function bars(options: BarsOptions): { parts: string; centers: number[]; slot: n
   const right = W - 32
   const count = Math.max(1, labels.length)
   const slot = (right - left) / count
-  const barWidth = Math.min(64, slot * 0.42)
+  const barWidth = Math.min(options.maxBarWidth ?? 64, slot * 0.42)
   const height = options.bottom - options.top
-  const max = Math.max(0, ...values.map(value => Math.abs(num(value))))
-  const span = max || 1
+  const max = Math.max(0, ...values.map(value => Math.abs(num(value)))) || 1
   const decimals = options.decimals ?? 1
   const parts: string[] = []
   const centers: number[] = []
-  const nameTop = options.nameTop ?? options.bottom + 26
+  const nameTop = options.nameTop ?? options.bottom + 28
   labels.forEach((label, index) => {
     const centerX = left + slot * (index + 0.5)
     centers.push(centerX)
     const value = num(values[index])
-    const barHeight = Math.max((Math.abs(value) / span) * height, 2)
+    const barHeight = Math.max((Math.abs(value) / max) * height, 2)
     const color = Array.isArray(options.colors) ? (options.colors[index] ?? COLOR_TEXT) : options.colors
     parts.push(`<rect x="${(centerX - barWidth / 2).toFixed(1)}" y="${(options.bottom - barHeight).toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="1" fill="${color}"/>`)
     const valueText = fmt(value, decimals)
@@ -196,7 +195,7 @@ function bars(options: BarsOptions): { parts: string; centers: number[]; slot: n
   return { parts: parts.join(''), centers, slot }
 }
 
-/** 价格折线（多系列共用同一比例尺），带数值小胶囊，避免压在柱子上看不清。 */
+/** 价格折线（多系列共用比例尺），数值用白色小胶囊避让柱子。 */
 function priceLines(
   centers: number[],
   series: Array<{ color: string; points: number[]; decimals?: number }>,
@@ -220,8 +219,8 @@ function priceLines(
       if (!(value > 0)) return
       const valueText = fmt(value, item.decimals ?? 0)
       const width = textWidth(valueText, 14) + 10
-      /* 多系列时第二条画在点下方；单系列时贴近顶部则翻到点下方，避免压住柱顶数值。 */
-      const below = seriesIndex > 0 || point.y - top < 46
+      /* 多系列时第一条标在点上方、第二条标在点下方；单系列靠近顶部时翻到下方。 */
+      const below = series.length > 1 ? seriesIndex > 0 : point.y - top < 46
       const labelY = below ? point.y + 28 : point.y - 12
       parts.push(`<rect x="${(point.x - width / 2).toFixed(1)}" y="${(labelY - 14).toFixed(1)}" width="${width.toFixed(1)}" height="19" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>`)
       parts.push(text(point.x, labelY, valueText, { size: 14, fill: item.color, anchor: 'middle' }))
@@ -238,18 +237,24 @@ function annularSector(cx: number, cy: number, outer: number, inner: number, fro
   return `<path d="M ${point(outer, from)} A ${outer} ${outer} 0 ${large} 1 ${point(outer, to)} L ${point(inner, to)} A ${inner} ${inner} 0 ${large} 0 ${point(inner, from)} Z" fill="${fill}"/>`
 }
 
-/** 环形图（网站 .sc-donut + .sc-legend-list）。 */
-function donutRow(options: {
-  cx: number
-  cy: number
+interface DonutListRow {
+  label: string
+  value: number
+  color: string
+}
+
+/** 环形 + 右侧图例列表（网站 .sc-donut-row / .sc-legend-list）；整体在正文区垂直居中。 */
+function donutBlock(options: {
+  centerX: number
+  centerY: number
   outer: number
   inner: number
   centerValue: string
   centerUnit: string
-  rows: Array<{ label: string; value: number; color: string }>
+  rows: DonutListRow[]
   listLeft: number
-  listTop: number
-  rowGap?: number
+  listRight: number
+  rowGap: number
   decimals?: number
   unitSuffix?: string
 }): string {
@@ -260,22 +265,25 @@ function donutRow(options: {
     options.rows.forEach(row => {
       const sweep = (Math.abs(num(row.value)) / total) * 360
       if (sweep <= 0) return
-      parts.push(annularSector(options.cx, options.cy, options.outer, options.inner, angle, angle + Math.min(sweep, 359.9), row.color))
+      parts.push(annularSector(options.centerX, options.centerY, options.outer, options.inner, angle, angle + Math.min(sweep, 359.9), row.color))
       angle += sweep
     })
   } else {
-    parts.push(annularSector(options.cx, options.cy, options.outer, options.inner, 0, 359.9, '#E9F0F7'))
+    parts.push(annularSector(options.centerX, options.centerY, options.outer, options.inner, 0, 359.9, '#E9F0F7'))
   }
-  parts.push(text(options.cx, options.cy + 6, options.centerValue, { size: 32, bold: true, anchor: 'middle' }))
-  parts.push(text(options.cx, options.cy + 34, options.centerUnit, { size: 16, fill: COLOR_MUTED, anchor: 'middle' }))
-  const rowGap = options.rowGap ?? 44
+  parts.push(text(options.centerX, options.centerY + 4, options.centerValue, { size: 34, bold: true, anchor: 'middle' }))
+  parts.push(text(options.centerX, options.centerY + 34, options.centerUnit, { size: 16, fill: COLOR_MUTED, anchor: 'middle' }))
+
+  const rowGap = options.rowGap
+  const rowsHeight = (options.rows.length - 1) * rowGap
+  const listTop = options.centerY - rowsHeight / 2 + 6
   options.rows.forEach((row, index) => {
-    const y = options.listTop + index * rowGap
-    parts.push(`<rect x="${options.listLeft}" y="${(y - 12).toFixed(1)}" width="12" height="12" rx="2" fill="${row.color}"/>`)
-    const name = wrap(row.label, 300, 18, 1)[0]
-    parts.push(text(options.listLeft + 22, y, name, { size: 18 }))
+    const y = listTop + index * rowGap
+    parts.push(`<rect x="${options.listLeft}" y="${(y - 13).toFixed(1)}" width="12" height="12" rx="2" fill="${row.color}"/>`)
+    const nameWidth = Math.max(120, options.listRight - options.listLeft - 200)
+    parts.push(text(options.listLeft + 22, y, wrap(row.label, nameWidth, 18, 1)[0], { size: 18 }))
     const valueText = fmt(row.value, options.decimals ?? 1)
-    parts.push(text(W - 30, y, options.unitSuffix ? `${valueText} ${options.unitSuffix}` : valueText, { size: 18, bold: true, anchor: 'end' }))
+    parts.push(text(options.listRight, y, options.unitSuffix ? `${valueText} ${options.unitSuffix}` : valueText, { size: 18, bold: true, anchor: 'end' }))
   })
   return parts.join('')
 }
@@ -292,8 +300,8 @@ function overviewChart(chart: ReportChart): string {
     REPORT_CHART_COLORS.stageBars[3],
   ]
   const labels = ['建材生产', '运输', '施工', '回收']
-  const plotTop = 140
-  const plotBottom = 520
+  const plotTop = 160
+  const plotBottom = BODY_BOTTOM - 68
   const height = plotBottom - plotTop
   const maxUp = Math.max(0, ...values)
   const maxDown = Math.max(0, ...values.map(value => Math.max(0, -value)))
@@ -302,56 +310,41 @@ function overviewChart(chart: ReportChart): string {
   const right = W - 32
   const count = Math.max(1, values.length)
   const slot = (right - left) / count
-  const barWidth = Math.min(64, slot * 0.34)
+  const barWidth = Math.min(76, slot * 0.34)
   const parts: string[] = [
     head(chart.title),
-    text(W / 2, 96, `碳排放量 ${fmt(total, 1)} tCO₂e`, { size: 22, bold: true, anchor: 'middle' }),
+    text(W / 2, 108, `碳排放量 ${fmt(total, 1)} tCO₂e`, { size: 24, bold: true, anchor: 'middle' }),
   ]
-  /* 4 条网格线 + 零轴。 */
   for (let index = 0; index < 4; index += 1) {
     const y = plotTop + (height / 4) * index
     parts.push(`<line x1="${left}" y1="${y.toFixed(1)}" x2="${right}" y2="${y.toFixed(1)}" stroke="${COLOR_GRID}" stroke-width="1"/>`)
   }
   parts.push(`<line x1="${left}" y1="${zeroY.toFixed(1)}" x2="${right}" y2="${zeroY.toFixed(1)}" stroke="${COLOR_ZERO}" stroke-width="1.2"/>`)
-  /* 刻度：上=正最大，下=负最大。 */
   const upSpan = zeroY - plotTop
   const downSpan = plotBottom - zeroY
   for (let index = 0; index <= 2; index += 1) {
-    const value = (maxUp / 2) * (2 - index)
     const y = plotTop + (upSpan / 2) * index
-    parts.push(text(left - 12, y + 5, tickLabel(value), { size: 15, fill: COLOR_MUTED, anchor: 'end' }))
+    parts.push(text(left - 12, y + 5, tickLabel((maxUp / 2) * (2 - index)), { size: 15, fill: COLOR_MUTED, anchor: 'end' }))
   }
   for (let index = 1; index <= 2; index += 1) {
-    const value = -(maxDown / 2) * index
     const y = zeroY + (downSpan / 2) * index
-    parts.push(text(left - 12, y + 5, tickLabel(value), { size: 15, fill: COLOR_MUTED, anchor: 'end' }))
+    parts.push(text(left - 12, y + 5, tickLabel(-(maxDown / 2) * index), { size: 15, fill: COLOR_MUTED, anchor: 'end' }))
   }
-  midAxis(parts, labels, values, colors, { left, slot, barWidth, zeroY, plotTop, plotBottom, maxUp, maxDown })
-  return svgDoc(chart.title, parts.join(''))
-}
-
-function midAxis(
-  parts: string[],
-  labels: string[],
-  values: number[],
-  colors: string[],
-  layout: { left: number; slot: number; barWidth: number; zeroY: number; plotTop: number; plotBottom: number; maxUp: number; maxDown: number },
-): void {
   values.forEach((value, index) => {
-    const centerX = layout.left + layout.slot * (index + 0.5)
-    const sideSpan = value >= 0 ? layout.zeroY - layout.plotTop : layout.plotBottom - layout.zeroY
-    const sideMax = value >= 0 ? layout.maxUp || 1 : layout.maxDown || 1
+    const centerX = left + slot * (index + 0.5)
+    const sideSpan = value >= 0 ? upSpan : downSpan
+    const sideMax = value >= 0 ? (maxUp || 1) : (maxDown || 1)
     const barHeight = Math.max((Math.abs(value) / sideMax) * sideSpan, 2)
-    const barY = value >= 0 ? layout.zeroY - barHeight : layout.zeroY
-    parts.push(`<rect x="${(centerX - layout.barWidth / 2).toFixed(1)}" y="${barY.toFixed(1)}" width="${layout.barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" fill="${colors[index] ?? COLOR_TEXT}"/>`)
-    /* 负值柱的数值画在柱内底部，避免压住下方分类名。 */
+    const barY = value >= 0 ? zeroY - barHeight : zeroY
+    parts.push(`<rect x="${(centerX - barWidth / 2).toFixed(1)}" y="${barY.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" fill="${colors[index] ?? COLOR_TEXT}"/>`)
     if (value >= 0) {
-      parts.push(text(centerX, barY - 10, fmt(value, 1), { size: 16, bold: true, anchor: 'middle' }))
+      parts.push(text(centerX, barY - 12, fmt(value, 1), { size: 17, bold: true, anchor: 'middle' }))
     } else {
-      parts.push(text(centerX, barY + barHeight - 12, fmt(value, 1), { size: 16, bold: true, fill: '#FFFFFF', anchor: 'middle' }))
+      parts.push(text(centerX, barY + barHeight - 14, fmt(value, 1), { size: 17, bold: true, fill: '#FFFFFF', anchor: 'middle' }))
     }
-    parts.push(text(centerX, layout.plotBottom + 32, labels[index] ?? '', { size: 16, fill: COLOR_MUTED, anchor: 'middle' }))
+    parts.push(text(centerX, plotBottom + 34, labels[index] ?? '', { size: 17, fill: COLOR_MUTED, anchor: 'middle' }))
   })
+  return svgDoc(chart.title, parts.join(''))
 }
 
 /* ---------------- 2. 建材生产碳排放 ---------------- */
@@ -360,34 +353,35 @@ function buildChart(chart: ReportChart): string {
   const series = chart.series ?? []
   const market = series[0]?.values.map(value => num(value)) ?? []
   const deal = series[1]?.values.map(value => num(value)) ?? []
-  const barPlot = bars({
+  const plot = bars({
     labels: chart.labels,
     values: chart.values,
     colors: '#449CC5',
-    top: 112,
-    bottom: 352,
+    top: 118,
+    bottom: 330,
     decimals: 1,
+    nameTop: 356,
+    maxBarWidth: 70,
   })
   const parts: string[] = [
     head(chart.title),
-    legend(84, [{ color: '#4E89E7', label: '碳排放量（tCO₂e）' }]),
-    axis(96, W - 32, 112, 352, Math.max(0, ...chart.values.map(value => num(value)))).parts,
-    barPlot.parts,
-    `<line x1="24" y1="404" x2="${W - 24}" y2="404" stroke="${COLOR_RULE}" stroke-width="1"/>`,
-    legend(432, [
+    legend(88, [{ color: '#4E89E7', label: '碳排放量（tCO₂e）' }]),
+    axis(96, W - 32, 118, 330, Math.max(0, ...chart.values.map(value => num(value)))).parts,
+    plot.parts,
+    `<line x1="24" y1="392" x2="${W - 24}" y2="392" stroke="${COLOR_RULE}" stroke-width="1"/>`,
+    legend(422, [
       { color: '#4E89E7', label: '市场价（元）' },
       { color: '#4ad6b0', label: '成交价（元）' },
     ]),
   ]
   if (series.length) {
-    parts.push(priceLines(barPlot.centers, [
+    parts.push(priceLines(plot.centers, [
       { color: '#67b7e8', points: market, decimals: 0 },
       { color: '#4ad6b0', points: deal, decimals: 0 },
-    ], 456, 566))
+    ], 448, 566))
   }
   chart.labels.forEach((label, index) => {
-    const lines = wrap(label, barPlot.slot - 8, 14, 1)
-    parts.push(text(barPlot.centers[index], 590, lines[0], { size: 14, fill: COLOR_MUTED, anchor: 'middle' }))
+    parts.push(text(plot.centers[index], 592, wrap(label, plot.slot - 8, 14, 1)[0], { size: 14, fill: COLOR_MUTED, anchor: 'middle' }))
   })
   return svgDoc(chart.title, parts.join(''))
 }
@@ -403,25 +397,27 @@ function transportChart(chart: ReportChart): string {
     values: chart.values,
     colors: '#4E89E7',
     top: 150,
-    bottom: 500,
+    bottom: BODY_BOTTOM - 104,
     decimals: 2,
     valueInside: true,
+    nameTop: BODY_BOTTOM - 70,
+    maxBarWidth: 84,
     nameLines: label => {
       const [vehicle, material] = String(label).split(' · ')
-      return [wrap(vehicle ?? label, 190, 14, 1)[0], wrap(material ?? '', 190, 13, 1)[0]].filter(Boolean)
+      return [wrap(vehicle ?? label, 220, 15, 1)[0], wrap(material ?? '', 220, 14, 1)[0]].filter(Boolean)
     },
   })
   const parts: string[] = [
     head(chart.title),
-    legend(84, [
+    legend(88, [
       { color: '#69C4C7', label: '碳排放量（tCO₂e）' },
       ...(hasLine ? [{ color: '#4ad6b0', label: '运输总价（元）' }] : []),
     ]),
-    axis(96, W - 32, 150, 500, Math.max(0, ...chart.values.map(value => num(value)))).parts,
+    axis(96, W - 32, 150, BODY_BOTTOM - 104, Math.max(0, ...chart.values.map(value => num(value)))).parts,
     plot.parts,
   ]
   if (hasLine) {
-    parts.push(priceLines(plot.centers, [{ color: '#4ad6b0', points: prices, decimals: 0 }], 170, 486))
+    parts.push(priceLines(plot.centers, [{ color: '#4ad6b0', points: prices, decimals: 0 }], 168, BODY_BOTTOM - 118))
   }
   return svgDoc(chart.title, parts.join(''))
 }
@@ -440,30 +436,32 @@ function constructionChart(chart: ReportChart): string {
     labels: chart.labels,
     values: chart.values,
     colors: '#DF795D',
-    top: 150,
+    top: 140,
     bottom: 300,
     decimals: 1,
+    nameTop: 326,
+    maxBarWidth: 70,
   })
   const parts: string[] = [
     head(chart.title),
-    legend(84, [{ color: '#69C4C7', label: '碳排放量（tCO₂e）' }]),
-    axis(96, W - 32, 150, 300, Math.max(0, ...chart.values.map(value => num(value)))).parts,
+    legend(88, [{ color: '#69C4C7', label: '碳排放量（tCO₂e）' }]),
+    axis(96, W - 32, 140, 300, Math.max(0, ...chart.values.map(value => num(value)))).parts,
     plot.parts,
-    `<line x1="24" y1="360" x2="${W - 24}" y2="360" stroke="${COLOR_RULE}" stroke-width="1"/>`,
-    legend(388, [{ color: '#f5a623', label: `${donut?.title ?? '台班总价'}（${donut?.unit ?? '万元'}）` }]),
+    `<line x1="24" y1="352" x2="${W - 24}" y2="352" stroke="${COLOR_RULE}" stroke-width="1"/>`,
+    legend(382, [{ color: '#f5a623', label: `${donut?.title ?? '台班总价'}（${donut?.unit ?? '万元'}）` }]),
   ]
   if (rows.length) {
-    parts.push(donutRow({
-      cx: 260,
-      cy: 470,
+    parts.push(donutBlock({
+      centerX: 300,
+      centerY: 500,
       outer: 96,
       inner: 56,
       centerValue: fmt(total, 1),
       centerUnit: donut?.unit ?? '万元',
       rows: rows.slice(0, 6),
-      listLeft: 470,
-      listTop: 424,
-      rowGap: 30,
+      listLeft: 600,
+      listRight: W - 40,
+      rowGap: 34,
       decimals: 1,
     }))
   }
@@ -481,17 +479,17 @@ function recyclingChart(chart: ReportChart): string {
   const total = rows.reduce((sum, row) => sum + row.value, 0)
   const parts: string[] = [
     head(chart.title),
-    donutRow({
-      cx: 260,
-      cy: 330,
-      outer: 128,
-      inner: 76,
+    donutBlock({
+      centerX: 340,
+      centerY: (BODY_TOP + BODY_BOTTOM) / 2,
+      outer: 148,
+      inner: 88,
       centerValue: fmt(total, 2),
       centerUnit: 'tCO₂e',
       rows: rows.slice(0, 5),
-      listLeft: 540,
-      listTop: 170,
-      rowGap: 48,
+      listLeft: 620,
+      listRight: W - 60,
+      rowGap: 56,
       decimals: 2,
       unitSuffix: 'tCO₂e',
     }),
@@ -504,8 +502,8 @@ function recyclingChart(chart: ReportChart): string {
 function costChart(chart: ReportChart): string {
   const values = chart.values.map(value => num(value))
   const labels = ['建材生产阶段', '建材运输阶段', '建造阶段', '回收阶段']
-  const plotTop = 140
-  const plotBottom = 470
+  const plotTop = 150
+  const plotBottom = BODY_BOTTOM - 70
   const height = plotBottom - plotTop
   const maxUp = Math.max(0, ...values)
   const maxDown = Math.max(0, ...values.map(value => Math.max(0, -value)))
@@ -514,7 +512,7 @@ function costChart(chart: ReportChart): string {
   const right = W - 32
   const count = Math.max(1, values.length)
   const slot = (right - left) / count
-  const barWidth = Math.min(64, slot * 0.34)
+  const barWidth = Math.min(76, slot * 0.34)
   const parts: string[] = [
     head(chart.title),
     text(W - 30, 34, `单位：${chart.unit}`, { size: 16, fill: COLOR_MUTED, anchor: 'end' }),
@@ -542,12 +540,12 @@ function costChart(chart: ReportChart): string {
     const barY = value >= 0 ? zeroY - barHeight : zeroY
     parts.push(`<rect x="${(centerX - barWidth / 2).toFixed(1)}" y="${barY.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" fill="${value >= 0 ? '#4E89E7' : '#63B36C'}"/>`)
     if (value >= 0) {
-      parts.push(text(centerX, barY - 10, fmt(value, 2), { size: 17, bold: true, anchor: 'middle' }))
+      parts.push(text(centerX, barY - 12, fmt(value, 2), { size: 17, bold: true, anchor: 'middle' }))
     } else {
-      parts.push(text(centerX, barY + barHeight - 12, fmt(value, 2), { size: 17, bold: true, fill: '#FFFFFF', anchor: 'middle' }))
+      parts.push(text(centerX, barY + barHeight - 14, fmt(value, 2), { size: 17, bold: true, fill: '#FFFFFF', anchor: 'middle' }))
     }
     wrap(labels[index] ?? '', slot - 10, 16, 2).forEach((line, lineIndex) => {
-      parts.push(text(centerX, plotBottom + 34 + lineIndex * 20, line, { size: 16, fill: COLOR_MUTED, anchor: 'middle' }))
+      parts.push(text(centerX, plotBottom + 36 + lineIndex * 20, line, { size: 16, fill: COLOR_MUTED, anchor: 'middle' }))
     })
   })
   return svgDoc(chart.title, parts.join(''))
