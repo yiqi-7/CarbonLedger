@@ -57,9 +57,10 @@ const TEMPLATE_HEADINGS = [
   '2.3 建造阶段',
   '2.4 回收利用',
   '3.碳排放及成本计算分阶段汇总',
-  '4. 碳排放总量及强度指标',
-  '5. 碳排放分析图',
-  '6. 成本分析图',
+  /* 4~6 章在模板里是 Word 自动编号（1,2,3… 起始 4），正文文字不含手写序号。 */
+  '碳排放总量及强度指标',
+  '碳排放分析图',
+  '成本分析图',
 ]
 
 /** 模板声明的三条正文（第 1 条前另有编制依据条目）。 */
@@ -356,8 +357,14 @@ describe('report follows the official template', () => {
     expect(indicators[1]).toHaveLength(6)
 
     /* 图表标题紧随数据汇总之后。 */
-    expect(paragraphs.indexOf('5. 碳排放分析图')).toBeGreaterThan(paragraphs.indexOf('4. 碳排放总量及强度指标'))
-    expect(paragraphs.indexOf('6. 成本分析图')).toBeGreaterThan(paragraphs.indexOf('5. 碳排放分析图'))
+    expect(paragraphs.indexOf('碳排放分析图')).toBeGreaterThan(paragraphs.indexOf('碳排放总量及强度指标'))
+    expect(paragraphs.indexOf('成本分析图')).toBeGreaterThan(paragraphs.indexOf('碳排放分析图'))
+    /* 4~6 章使用 Word 编号列表（1,2,3… 起始 4）：numbering.xml + numPr 必须存在。 */
+    const numbering = zip.readAsText('word/numbering.xml')
+    expect(numbering).toContain('<w:start w:val="4"/>')
+    expect(numbering).toContain('<w:numFmt w:val="decimal"/>')
+    const numberedHeadings = [...document.matchAll(/<w:p><w:pPr><w:pStyle w:val="Heading1"\/><w:numPr><w:ilvl w:val="0"\/><w:numId w:val="1"\/><\/w:numPr>/g)]
+    expect(numberedHeadings).toHaveLength(3)
 
     /*
      * 分析页四张图全部进入报告：碳排放分析图下 2 张（环形 + 条形），成本分析图下 2 张（柱状 + 环形）。
