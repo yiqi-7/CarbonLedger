@@ -349,8 +349,8 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
 
   const transportTotalEmission = Number(summary.transport?.totalEmission) || 0
   const transportTable: ReportTable = {
-    headers: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子 (kgCO₂/t·km)', '碳排放量', '运输单价（元/(t·km)）', '运输总价（元）', '占比'],
-    widths: [1400, 1000, 640, 640, 780, 1100, 930, 1560, 1050, 538],
+    headers: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子 (kgCO₂/t·km)', '碳排放量', '运输单价(元/t·km)', '运输总价（元）', '占比'],
+    widths: [1330, 950, 640, 640, 780, 1100, 930, 1750, 950, 568],
     numeric: [2, 3, 5, 6, 7, 8, 9],
     formats: ['@', '@', '0.000', '0.000', '@', '0.000', '0.000', '0.00', '0.00', '0.0'],
     rows: [
