@@ -306,6 +306,18 @@ describe('report renderer output contracts', () => {
     expect(document).not.toMatch(/NaN|Infinity/)
   })
 
+  it('dedupes province and city repeated inside the address field', () => {
+    const data = snapshot()
+    data.project.province = '浙江省'
+    data.project.cityDistrict = '宁波市'
+    data.project.address = '浙江省 宁波市'
+    data.project.floorCount = '地上30层/地下5层'
+    data.project.buildingHeight = ''
+    const report = buildReportData(data)
+    expect(report.projectRows.find(row => row[0] === '项目地址')?.[1]).toBe('浙江省 宁波市')
+    expect(report.projectRows.find(row => row[0] === '层数/高度')?.[1]).toBe('地上30层/地下5层，建筑高度【填写】米')
+  })
+
   it('formats Word numbers with fixed decimals, no float tails and no exponent notation', async () => {
     const data = snapshot()
     data.project.buildingArea = 86400

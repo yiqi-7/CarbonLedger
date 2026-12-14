@@ -264,15 +264,18 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
   const project = snapshot.project
   const summary = snapshot.summary
   const buildingArea = toFiniteNumber(project.buildingArea) ?? 0
-  /* 地址去重：address 里常已包含「省 市」，避免出现「浙江省 宁波市 浙江省 宁波市」。 */
-  const addressParts: string[] = []
+  /*
+   * 地址去重：address 里常已包含「省 市」，按分词去重，避免出现「浙江省 宁波市 浙江省 宁波市」。
+   */
+  const addressTokens: string[] = []
   for (const part of [project.province, project.cityDistrict, project.address]) {
-    const text = String(part ?? '').trim()
-    if (!text) continue
-    if (addressParts.some(existing => existing.includes(text))) continue
-    addressParts.push(text)
+    for (const token of String(part ?? '').trim().split(/\s+/)) {
+      if (!token) continue
+      if (addressTokens.some(existing => existing.includes(token) || token.includes(existing))) continue
+      addressTokens.push(token)
+    }
   }
-  const projectAddress = addressParts.join(' ')
+  const projectAddress = addressTokens.join(' ')
 
   const costById = new Map<string, number>()
   for (const stage of summary.cost?.costStages ?? []) {
