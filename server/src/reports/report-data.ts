@@ -76,7 +76,7 @@ export const emissionText = (value: unknown) => formatNumber(value, 3)
 export const factorText = (value: unknown) => formatNumber(value, 3)
 export const wanYuanText = (value: unknown) => formatNumber(value, 2)
 export const yuanText = (value: unknown) => formatNumber(value, 2)
-export const percentText = (value: unknown) => formatNumber(value, 1)
+export const percentText = (value: unknown) => `${formatNumber(value, 1)}%`
 export const unitAreaText = (value: unknown) => formatNumber(value, 2)
 export const unitCostText = (value: unknown) => formatNumber(value, 0)
 export const quantityText = (value: unknown) =>

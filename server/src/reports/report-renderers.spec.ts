@@ -267,8 +267,8 @@ describe('report renderer output contracts', () => {
     expect(lifecycle.slice(1).map(row => row[1])).toEqual(['1.250', '0.250', '2.500', '-0.100', '3.900'])
     expect(lifecycle.slice(1).map(row => row[2])).toEqual(['5.00', '2.00', '3.00', '-1.00', '9.00'])
     // 占比分母为正排放/正成本之和；回收与再利用为减碳抵扣，不参与占比
-    expect(lifecycle.slice(1).map(row => row[3])).toEqual(['31.3', '6.3', '62.5', '不计入', '-'])
-    expect(lifecycle.slice(1).map(row => row[4])).toEqual(['50.0', '20.0', '30.0', '不计入', '-'])
+    expect(lifecycle.slice(1).map(row => row[3])).toEqual(['31.3%', '6.3%', '62.5%', '不计入', '-'])
+    expect(lifecycle.slice(1).map(row => row[4])).toEqual(['50.0%', '20.0%', '30.0%', '不计入', '-'])
     const build = tables.find(rows => rows[0][0] === '材料名称')!
     expect(build.at(-1)!.slice(0, 1)).toEqual(['汇总'])
     expect(build.at(-1)![4]).toBe('1.250')
@@ -348,11 +348,11 @@ describe('report renderer output contracts', () => {
     expect(runs.filter(run => /\d\.\d{5,}/.test(run))).toEqual([])
 
     const build = tables.find(rows => rows[0][0] === '材料名称')!
-    expect(build[1].slice(2)).toEqual(['324 t', '1240.000', '401.760', '—', '900.00', '29.16', '0.000', '0.000', '51.0'])
+    expect(build[1].slice(2)).toEqual(['324 t', '1240.000', '401.760', '—', '900.00', '29.16', '0.000', '0.000', '51.0%'])
     const transport = tables.find(rows => rows[0][0] === '车辆')!
-    expect(transport[1].slice(5)).toEqual(['0.334', '2.044', '0.80', '24.00', '13.2'])
+    expect(transport[1].slice(5)).toEqual(['0.334', '2.044', '0.80', '24.00', '13.2%'])
     const construction = tables.find(rows => rows[0][0] === '机械名称')!
-    expect(construction[1].slice(3)).toEqual(['52.93 kg', '1693.76 kg', '2.632', '4.458', '1120.00', '3.58', '43.6'])
+    expect(construction[1].slice(3)).toEqual(['52.93 kg', '1693.76 kg', '2.632', '4.458', '1120.00', '3.58', '43.6%'])
     const recycling = tables.find(rows => rows[0][0] === '回收材料')!
     expect(recycling[1].slice(2)).toEqual(['65.4 t', '478.000', '0.800', '25.009', '2600.00', '17.00'])
     const lifecycle = tables.find(rows => rows[0][0] === '阶段')!
@@ -361,8 +361,8 @@ describe('report renderer output contracts', () => {
     expect(lifecycle.slice(1).map(row => row[2])).toEqual(['198.76', '0.00', '3.58', '-74.75', '127.59'])
     expect(lifecycle.at(-1)!.slice(1)).toEqual(['498.981', '127.59', '-', '-'])
     // 分母分别为正排放 813.839…、正成本 202.344；回收与再利用不参与占比，显示“不计入”
-    expect(lifecycle.slice(1).map(row => row[3])).toEqual(['96.8', '1.9', '1.3', '不计入', '-'])
-    expect(lifecycle.slice(1).map(row => row[4])).toEqual(['98.2', '0.0', '1.8', '不计入', '-'])
+    expect(lifecycle.slice(1).map(row => row[3])).toEqual(['96.8%', '1.9%', '1.3%', '不计入', '-'])
+    expect(lifecycle.slice(1).map(row => row[4])).toEqual(['98.2%', '0.0%', '1.8%', '不计入', '-'])
     /* 单位面积强度移到第 4 节指标表：788.102 t ÷ 86400 ㎡ × 1000 = 9.12 kgCO₂e/㎡。 */
     const indicators = tables.find(rows => rows[0][0] === '项目净碳排放总量(tCO2e）')!
     expect(indicators[1][0]).toBe('498.981')
