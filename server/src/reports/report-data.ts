@@ -76,7 +76,7 @@ export const emissionText = (value: unknown) => formatNumber(value, 3)
 export const factorText = (value: unknown) => formatNumber(value, 3)
 export const wanYuanText = (value: unknown) => formatNumber(value, 2)
 export const yuanText = (value: unknown) => formatNumber(value, 2)
-export const percentText = (value: unknown) => `${formatNumber(value, 1)}%`
+export const percentText = (value: unknown) => formatNumber(value, 1)
 export const unitAreaText = (value: unknown) => formatNumber(value, 2)
 export const unitCostText = (value: unknown) => formatNumber(value, 0)
 export const quantityText = (value: unknown) =>
@@ -324,7 +324,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
   /* 模板 12.10 版：2.1/2.2/2.3 每张表末列新增「占比」（该行碳排放占本阶段合计的比例，%）。 */
   const buildTotalEmission = Number(summary.build?.totalEmission) || 0
   const buildTable: ReportTable = {
-    headers: ['材料名称', '类型', '用量', '碳排放因子', '碳排放量', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数', '占比'],
+    headers: ['材料名称', '类型', '用量', '碳排放因子', '碳排放量', '市场价（元）', '成交价（元）', '总价（万元）', '回收因子', '回收系数', '占比（%）'],
     widths: [1650, 780, 900, 900, 1000, 760, 760, 760, 650, 650, 628],
     numeric: [4, 5, 6, 7, 8, 9, 10],
     formats: ['@', '@', '@', '0.000', '0.000', '0.00', '0.00', '0.00', '0.000', '0.000', '0.0'],
@@ -349,7 +349,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
 
   const transportTotalEmission = Number(summary.transport?.totalEmission) || 0
   const transportTable: ReportTable = {
-    headers: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子 (kgCO₂/t·km)', '碳排放量', '运输单价(元/t·km)', '运输总价（元）', '占比'],
+    headers: ['车辆', '运输货物', '运输量（t）', '运距（km）', '能源类型', '碳排放因子 (kgCO₂/t·km)', '碳排放量', '运输单价(元/t·km)', '运输总价（元）', '占比（%）'],
     widths: [1308, 950, 640, 640, 780, 1100, 930, 1750, 900, 640],
     numeric: [2, 3, 5, 6, 7, 8, 9],
     formats: ['@', '@', '0.000', '0.000', '@', '0.000', '0.000', '0.00', '0.00', '0.0'],
@@ -373,7 +373,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
 
   const constructionTotalEmission = (Number(summary.construction?.totalEmission) || 0) / 1000
   const constructionTable: ReportTable = {
-    headers: ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源总耗', '碳排放因子', '碳排放量', '台班单价（元）', '台班总价（万元）', '占比'],
+    headers: ['机械名称', '台班数', '能源类型', '单位台班能耗', '能源总耗', '碳排放因子', '碳排放量', '台班单价（元）', '台班总价（万元）', '占比（%）'],
     widths: [1600, 700, 700, 1000, 1000, 900, 950, 800, 1100, 628],
     numeric: [1, 3, 4, 5, 6, 7, 8, 9],
     formats: ['@', '0.000', '@', '@', '@', '0.000', '0.000', '0.00', '0.00', '0.0'],
