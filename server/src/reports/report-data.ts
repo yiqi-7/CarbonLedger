@@ -264,10 +264,15 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
   const project = snapshot.project
   const summary = snapshot.summary
   const buildingArea = toFiniteNumber(project.buildingArea) ?? 0
-  const projectAddress = [project.province, project.cityDistrict, project.address]
-    .map(part => (part ?? '').trim())
-    .filter(Boolean)
-    .join(' ')
+  /* 地址去重：address 里常已包含「省 市」，避免出现「浙江省 宁波市 浙江省 宁波市」。 */
+  const addressParts: string[] = []
+  for (const part of [project.province, project.cityDistrict, project.address]) {
+    const text = String(part ?? '').trim()
+    if (!text) continue
+    if (addressParts.some(existing => existing.includes(text))) continue
+    addressParts.push(text)
+  }
+  const projectAddress = addressParts.join(' ')
 
   const costById = new Map<string, number>()
   for (const stage of summary.cost?.costStages ?? []) {
