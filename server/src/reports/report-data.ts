@@ -610,6 +610,21 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
     ? (/项目$/.test(projectName) ? projectName : `${projectName}项目`)
     : `${BLANK}项目`
 
+    /*
+     * 层数/高度：层数、高度都是自由文本，可能已自带「层」「米」单位（如「地上30层/地下5层」），
+     * 不能再无条件拼单位，否则会出现「地下5层层」这种叠字。
+     */
+    const floorHeightText = (floorValue?: string | null, heightValue?: string | null): string => {
+    const floorRaw = String(floorValue ?? '').trim()
+    const heightRaw = String(heightValue ?? '').trim()
+    const floor = floorRaw ? (/层/.test(floorRaw) ? floorRaw : `${floorRaw}层`) : ''
+    const height = heightRaw ? (/(米|m|M)$/.test(heightRaw) ? heightRaw : `${heightRaw}米`) : ''
+    if (floor && height) return `${floor}，建筑高度${height}`
+    if (floor) return `${floor}，建筑高度${BLANK}米`
+    if (height) return `建筑高度${height}`
+    return BLANK
+    }
+
   return {
     cover: {
       title: `${titleSubject}建筑碳排放及成本计算分析报告`,
@@ -641,7 +656,7 @@ export function buildReportData(snapshot: ReportSnapshot, metadata: ReportMetada
       ['地上/地下建筑面积', areaSplit()],
       ['结构形式', project.structureType || DASH],
       /* 模板 12.10 版新增「层数/高度」：层与高度都缺失时保留【填写】占位。 */
-      ['层数/高度', `${project.floorCount?.trim() || BLANK}层${project.buildingHeight?.trim() || BLANK}米`],
+      ['层数/高度', floorHeightText(project.floorCount, project.buildingHeight)],
       ['设计使用年限', yearText(project.designLife)],
       /* 模板 12.10 版：「核算期」改为起止年份（优先取核算基准期，其次取开工/计划竣工年份）。 */
       ['核算期', `${yearOf(project.reportBaselineStart) || yearOf(project.startDate) || BLANK}年到${yearOf(project.reportBaselineEnd) || yearOf(project.plannedCompletionDate) || BLANK}年`],
