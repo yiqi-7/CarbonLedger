@@ -146,7 +146,7 @@ export class PdfReportRenderer {
   }
 
   /**
-   * 项目图片框：细黑边框的方框（模板 12.10 版：图片放在「声明与签署」之后）；
+   * 项目图片区（隐框）：图片放在「声明与签署」之后，按正文宽度居中；
    * 没有图片时在框内居中显示「项目图片位置」。
    */
   private projectImageBox(document: PDFKit.PDFDocument, imagePng: Buffer | null): void {
@@ -161,7 +161,6 @@ export class PdfReportRenderer {
       this.projectImageBox(document, imagePng)
       return
     }
-    document.lineWidth(0.8).strokeColor('#000000').rect(left, top, width, height).stroke()
     if (imagePng) {
       const maxWidth = width - 24
       const maxHeight = height - 24

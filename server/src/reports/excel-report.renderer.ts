@@ -229,7 +229,7 @@ export class ExcelReportRenderer {
   }
 
   /**
-   * 「声明与签署」工作表：声明条目 + 签署人 + 带细边框方框的项目图片。
+   * 「声明与签署」工作表：声明条目 + 签署人 + 隐框区域内的项目图片。
    * 与 Word/PDF 导出保持一致：图片在声明之后、框内居中，没有图片时留空框。
    */
   private fillDeclaration(
@@ -267,14 +267,9 @@ export class ExcelReportRenderer {
     const boxRows = 14
     for (let row = boxTop; row < boxTop + boxRows; row += 1) {
       sheet.getRow(row).height = 18
+      /* 隐框：只保留图片占位高度，不画单元格边框。 */
       for (let col = 1; col <= 8; col += 1) {
-        const cell = sheet.getCell(row, col)
-        cell.border = {
-          top: { style: 'thin', color: { argb: 'FF000000' } },
-          left: { style: 'thin', color: { argb: 'FF000000' } },
-          bottom: { style: 'thin', color: { argb: 'FF000000' } },
-          right: { style: 'thin', color: { argb: 'FF000000' } },
-        } as never
+        sheet.getCell(row, col)
       }
     }
     if (imagePng) {

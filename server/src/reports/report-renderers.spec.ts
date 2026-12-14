@@ -221,8 +221,8 @@ describe('report renderer output contracts', () => {
     /* 模板 12.10 版：项目图片在「声明与签署」之后，不是封面。 */
     expect(document.indexOf('r:embed="coverImage"')).toBeGreaterThan(document.indexOf('声明与签署'))
     expect(document.indexOf('r:embed="coverImage"')).toBeLessThan(document.indexOf('1. 项目概况'))
-    /* 图片被单格细边框表格围起来。 */
-    expect(document).toContain('<w:tblBorders><w:top w:val="single" w:sz="6" w:color="000000"/>')
+    /* 图片放在隐框单格表格里（不再显示可见边框）。 */
+    expect(document).toContain('<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/></w:tblBorders>')
     expect(zip.readAsText('word/_rels/document.xml.rels')).toContain('Id="coverImage" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/model.png"')
     expect(zip.readAsText('[Content_Types].xml')).toContain('<Default Extension="png" ContentType="image/png"/>')
   })

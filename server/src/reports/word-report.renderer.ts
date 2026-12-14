@@ -262,12 +262,12 @@ export class WordReportRenderer {
 
 
   /**
-   * 项目图片框：单格表格加细边框，图片按比例装进框内并居中；
+   * 项目图片框：单格表格（隐框）内按比例居中放置图片；
    * 没有图片时按模板填「项目图片位置」占位文字。
    */
   private projectImageBox(image: Buffer | null): string {
-    const border = '<w:top w:val="single" w:sz="6" w:color="000000"/><w:left w:val="single" w:sz="6" w:color="000000"/>'
-      + '<w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/>'
+    /* 隐框：单格表格保留版式与留白，但不画可见边框。 */
+    const border = '<w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/>'
     const boxHeight = 4600
     let content: string
     if (image) {
